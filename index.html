@@ -490,6 +490,16 @@ const GIOCHI = [
     url: "./blackjack/"
   },
   {
+    nome: "Solitario",
+    tipo: "carte",
+    descrizione: "Il solitario di sempre, da solo o in gara con gli amici: tutti con le stesse carte, vince chi le porta per primo sulle basi.",
+    giocatori: "1–8",
+    durata: "5–10 min",
+    colore: "#ff8c69",
+    icona: "solitario",
+    url: "./solitario/"
+  },
+  {
     nome: "Prato",
     tipo: "videogiochi",
     descrizione: "Videogioco incrementale in pixel art: taglia l'erba, guadagna monete, compra attrezzi e sblocca i prati delle quattro stagioni. Da solo o insieme agli amici nello stesso prato.",
@@ -513,6 +523,13 @@ const FILTRI = [
 
 /* ---------- illustrazioni (SVG originali) ---------- */
 const ICONE = {
+  solitario: `
+    <svg viewBox="0 0 150 130" aria-hidden="true">
+      <rect x="22" y="96" width="106" height="12" rx="6" fill="#1d1a2f" opacity=".35"/>
+      <g transform="rotate(-14 46 64)"><rect x="22" y="30" width="46" height="66" rx="7" fill="#e8633f" stroke="#fff3ee" stroke-width="3"/><rect x="31" y="39" width="28" height="48" rx="6" fill="none" stroke="rgba(255,255,255,.6)" stroke-width="2.5"/></g>
+      <g transform="rotate(-2 75 60)"><rect x="52" y="24" width="46" height="66" rx="7" fill="#fff" stroke="#1d1a2f" stroke-width="3"/><text x="59" y="44" font-family="Fredoka,sans-serif" font-weight="700" font-size="17" fill="#1d1a2f">K</text><text x="75" y="78" text-anchor="middle" font-family="Arial,sans-serif" font-size="26" fill="#1d1a2f">♠</text></g>
+      <g transform="rotate(13 104 64)"><rect x="82" y="30" width="46" height="66" rx="7" fill="#fff" stroke="#1d1a2f" stroke-width="3"/><text x="89" y="50" font-family="Fredoka,sans-serif" font-weight="700" font-size="17" fill="#d6293b">A</text><text x="105" y="84" text-anchor="middle" font-family="Arial,sans-serif" font-size="26" fill="#d6293b">♥</text></g>
+    </svg>`,
   prato: `
     <svg viewBox="0 0 150 130" aria-hidden="true" shape-rendering="crispEdges">
       <rect x="14" y="62" width="122" height="50" fill="#2f8f3f"/>
@@ -771,6 +788,7 @@ const SINONIMI = {
   ultima: "uno",
   texas: "poker holdem fiches bluff",
   blackjack: "21 ventuno banco",
+  solitario: "solitaire klondike patience pazienza solitari carte da solo",
   yahtzee: "yahtzee",
   navale: "navi flotta",
   codice: "codenames spie",

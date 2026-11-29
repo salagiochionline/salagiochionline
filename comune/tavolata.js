@@ -121,6 +121,7 @@
     { id: 'nomicosecitta', nome: 'Nomi, Cose, Città', colore: '#ffe066', ico: '✏️', stats: 'ncc-stats', nomeK: 'ncc-name' },
     { id: 'texasholdem', nome: "Texas Hold'em", colore: '#51cf66', ico: '♣️', stats: 'th-stats', nomeK: 'th-name', max: 300 },
     { id: 'blackjack', nome: 'Blackjack', colore: '#fab005', ico: '🂱', stats: 'bj-stats', nomeK: 'bj-name' },
+    { id: 'solitario', nome: 'Solitario', colore: '#ff8c69', ico: '🂮', stats: 'so-stats', nomeK: 'so-name' },
     /* Prato: gioco incrementale. Ogni "partita" è una sessione di gioco; inc = niente vittorie */
     { id: 'prato', nome: 'Prato', colore: '#7fdc5a', ico: '🌱', stats: 'pr-stats', nomeK: 'pr-name', inc: true }
   ];
@@ -624,6 +625,7 @@
     yatzy: rs => ({ extra: [['🏆 Record di punti', fin(maxOf(rs, r => Math.max(0, ...(r.scores || [0]))))], ['🎲 Yatzy fatti', sumOf(rs, r => r.st && r.st.yatzy)]] }),
     altobasso: rs => ({ extra: [['⬇️ Punteggio più basso', fin(minOf(rs.filter(r => !r.removed && r.rounds <= 1), r => r.total))]] }),
     blackjack: rs => ({ extra: [['🪙 Record di fiches', fin(maxOf(rs, r => r.chips)), v => v === '–' ? v : it(v)]] }),
+    solitario: rs => ({ extra: [['🏁 Smazzate finite', rs.filter(r => r.done).length], ['⏱ Record di tempo', fin(minOf(rs.filter(r => r.done && r.time > 0), r => r.time)), v => { if (v === '–') return v; const x = Math.round(v / 1000); return Math.floor(x / 60) + ':' + String(x % 60).padStart(2, '0'); }]] }),
     battaglianavale: rs => ({ extra: [['🚢 Navi affondate', sumOf(rs, r => r.st && r.st.sinks)], ['🛡️ Vittorie perfette', sumOf(rs, r => r.st && r.st.perfect)]] }),
     paroleincodice: rs => ({ extra: [['🤝 Pareggi', rs.filter(r => r.draw).length]] }),
     chepiccioni: rs => ({ vinte: rs.filter(r => r.champ || (r.rounds && r.rounds.length === 1 && r.rounds[0].won)).length, extra: [['🐦 Manche vinte', sumOf(rs, r => (r.rounds || []).filter(x => x.won).length)]] }),
