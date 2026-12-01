@@ -53,6 +53,14 @@
   .stat { background: #3a2470; box-shadow: inset 0 2px 0 #4c3290, 0 0 0 2px #1c1233; padding: 8px 10px; min-width: 0; }
   .stat b { display: block; color: #fff2a3; font-weight: normal; }
   .stat span { display: block; font: 13px/1.3 system-ui, -apple-system, "Segoe UI", sans-serif; color: #c9bcff; margin-top: 3px; }
+  .trofs { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+  .trof { display: grid; grid-template-columns: 30px 1fr; column-gap: 8px; align-items: center; background: #2a1a55; box-shadow: 0 0 0 2px #1c1233; padding: 7px 8px; min-width: 0; opacity: .55; }
+  .trof.ok { background: #3a2470; box-shadow: inset 0 2px 0 #ffd257, 0 0 0 2px #1c1233; opacity: 1; }
+  .trof img, .trof i { grid-row: span 2; width: 30px; height: 30px; image-rendering: pixelated; filter: grayscale(1) brightness(.7); }
+  .trof.ok img { filter: none; }
+  .trof i { font: 20px/30px PratoPixel, monospace; text-align: center; color: #8d86b8; font-style: normal; }
+  .trof span { font-size: 10px; line-height: 1.2; color: #fff2a3; overflow-wrap: anywhere; }
+  .trof small { font: 11px/1.25 system-ui, -apple-system, "Segoe UI", sans-serif; color: #c9bcff; }
   .seat { display: flex; align-items: center; gap: 10px; background: #3a2470; padding: 6px 8px; margin: 0 0 6px; box-shadow: 0 0 0 2px #1c1233; }
   .seat .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .av { width: 34px; height: 34px; flex: none; display: grid; place-items: center; font: 20px/1 PratoPixel, monospace; color: #1c1233; box-shadow: 0 0 0 2px #1c1233; overflow: hidden; }
@@ -782,7 +790,8 @@ addEventListener('keydown', (e) => {
     if (state.screen === 'game') { e.preventDefault(); togglePause(); }
     return;
   }
-  if (state.pause) { if (e.code === 'Escape') { if (state.settings) state.settings = false; else state.pause = false; sfx.close(); } return; }
+  if (state.screen === 'finale') { if (e.code === 'Space' || e.code === 'Enter' || e.code === 'Escape') { e.preventDefault(); finaleSkip(); } return; }
+  if (state.pause) { if (e.code === 'Escape') { if (state.trophies) state.trophies = false; else if (state.settings) state.settings = false; else state.pause = false; sfx.close(); } return; }
   if (state.screen === 'home' && state.settings) { if (e.code === 'Escape') { state.settings = false; sfx.close(); } return; }
   if (state.screen === 'home') { if (!state.settings && e.code === 'Enter' && (!e.target || e.target === document.body)) startGame(); return; }
   if (state.screen === 'lobby') return;
@@ -797,7 +806,7 @@ addEventListener('keydown', (e) => {
 });
 function togglePause() {
   if (state.screen !== 'game') return;
-  state.pause = !state.pause; state.settings = false; state.shop = false; state.tree = false; state.uiT = state.time; state.pause ? sfx.open() : sfx.close();
+  state.pause = !state.pause; state.settings = false; state.trophies = false; state.shop = false; state.tree = false; state.uiT = state.time; state.pause ? sfx.open() : sfx.close();
 }
 // mouse e dita sulla tela dell'interfaccia (coordinate dei menu)
 uiv.addEventListener('pointermove', (e) => { mouse.x = e.clientX / US; mouse.y = e.clientY / US; });
@@ -1185,7 +1194,7 @@ function newGame() {
   // partita nuova anche sugli altri dispositivi: nuova "epoca" e via i salvataggi vecchi dall'elenco sincronizzato
   closeSession();
   resetting = true;   // da qui niente più salvataggi della partita vecchia
-  const keep = { vol: state.vol, help: state.help, shakeOn: state.shakeOn, ep: Date.now(), ts: Date.now() };
+  const keep = { vol: state.vol, help: state.help, shakeOn: state.shakeOn, ep: Date.now(), ts: Date.now(), ach: state.ach, achInit: true };
   try { localStorage.setItem(SAVE_KEY, JSON.stringify(keep)); } catch (e) { /* niente */ }
   writeRecs(readRecs().filter((r) => !r.sv));
   try { localStorage.removeItem(LAWN_KEY); } catch (e) { /* niente */ }
@@ -1299,6 +1308,7 @@ const state = {
   swingT: 0, swing: 0, spin: 0,
   ep: 0, cnt: { cells: 0, gold: 0, mole: 0, weed: 0, dog: 0 }, best: { rate: 0 },
   coop: null, travelShared: false, wt: 0,
+  ach: {}, achInit: false, finale: null, trophies: false,   // trofei (per sempre) e scena del finale
 };
 const xpNeed = (l) => Math.ceil(150 * Math.pow(1.45, l - 1));
 
@@ -1404,6 +1414,7 @@ function noise(t, dur, o = {}) {
 function musicTick() {
   const c = AU.ctx;
   if (!c || c.state !== 'running') return;
+  if (state.screen === 'finale') { AU.next = Math.max(AU.next, c.currentTime + 0.1); return; }   // nei finali suona la loro canzone
   const song = SONGS[(state.screen === 'home' || state.screen === 'lobby') && !state.coop ? 0 : mapIdx] || SONGS[0];
   const e8 = 60 / song.bpm / 2;
   while (AU.next < c.currentTime + 0.3) {
@@ -1462,6 +1473,7 @@ const sfx = {
   cicada() { if (!canPlay('cicada', 2)) return; const t = AU.ctx.currentTime; for (let i = 0; i < 14; i++) noise(t + i * 0.09, 0.07, { f: 4800 + Math.random() * 600, q: 6, vol: 0.02 }); },
   crow() { if (!canPlay('crow', 3)) return; const t = AU.ctx.currentTime; for (let i = 0; i < 2; i++) tone(520, t + i * 0.3, 0.2, { type: 'sawtooth', vol: 0.012, lp: 1200, slide: 380 }); },
   snip() { if (!canPlay('snip', 0.12)) return; const t = AU.ctx.currentTime; noise(t, 0.035, { type: 'highpass', f: 5200, vol: 0.06 }); tone(2400, t + 0.012, 0.03, { type: 'square', vol: 0.012, lp: 5000 }); },
+  trophy() { if (!canPlay('trophy', 0.5)) return; const t = AU.ctx.currentTime; [[72, 0], [76, 0.08], [79, 0.16], [84, 0.24], [88, 0.38]].forEach(([m, d]) => tone(mtof(m), t + d, 0.4, { type: 'triangle', vol: 0.07 })); tone(mtof(96), t + 0.38, 0.8, { type: 'sine', vol: 0.03 }); },
   pop() { if (!canPlay('pop', 0.12)) return; const t = AU.ctx.currentTime; tone(600, t, 0.08, { vol: 0.06, slide: 1200 }); },
 };
 // suono continuo dell'attrezzo: segue quanta erba stai tagliando
@@ -1546,7 +1558,7 @@ function saveData() {
   const solo = !state.coop;
   return {
     coins: state.coins, earned: state.earned, runEarned: state.runEarned, seeds: state.seeds, seedUpg: state.seedUpg, rebirths: state.rebirths, playTime: state.playTime, ended: state.ended, vol: state.vol, help: state.help, shakeOn: state.shakeOn, upg: state.upg, skills: state.skills, tools: state.tools, tool: state.tool, map: state.map, maps: state.maps, level: state.level, xp: state.xp, points: state.points,
-    day: solo ? state.day : state.coop.myDay, t: solo ? state.t : state.coop.myT, ep: state.ep || 0, ver: 3, done: state.done, cnt: state.cnt, best: state.best, ts: Date.now(),
+    day: solo ? state.day : state.coop.myDay, t: solo ? state.t : state.coop.myT, ep: state.ep || 0, ver: 3, done: state.done, cnt: state.cnt, best: state.best, ts: Date.now(), ach: state.ach, achInit: state.achInit,
   };
 }
 function save() {
@@ -1570,6 +1582,9 @@ function applySave(d) {
   state.ep = +d.ep || 0;
   state.cnt = Object.assign({ cells: 0, gold: 0, mole: 0, weed: 0, dog: 0 }, d.cnt || {});
   state.best = Object.assign({ rate: 0 }, d.best || {});
+  // trofei: si uniscono (quelli di questo dispositivo + quelli del salvataggio), non si perdono mai
+  if (d.ach && typeof d.ach === 'object') for (const [k, v] of Object.entries(d.ach)) if (TROFEO[k] && !state.ach[k]) state.ach[k] = +v || Date.now();
+  if (d.achInit) state.achInit = true;
   state.done = {}; for (const m of MAPS) if (d.done && d.done[m.id]) state.done[m.id] = 1;
   if (d.lawns && typeof d.lawns === 'object') { lawnStore = d.lawns; try { localStorage.setItem(LAWN_KEY, JSON.stringify(lawnStore)); } catch (e) { } }
   {
@@ -1675,9 +1690,12 @@ function update(dt) {
     cam.x += Math.sin(state.time * 0.1) * 6 * dt; cam.y += Math.cos(state.time * 0.13) * 4 * dt;
     updateParticles(dt);
     if (state.screen === 'end' && Math.random() < dt * 4) firework();
+    if (state.screen === 'finale') updateFinale(dt);
     return;
   }
   if (!state.pause) state.playTime += dt;
+  checkTrophies(dt);
+  if (state.coop && othersAlive() > 0) state.cnt.tog = (state.cnt.tog || 0) + dt;
   if (state.banner) { state.banner.t += dt; if (state.banner.t > 2.4) state.banner = null; }
   // da soli negozio, abilità e menu mettono in pausa il prato; insieme il prato va avanti (sei solo fermo)
   const frozen = state.shop || state.tree || state.pause;
@@ -1901,7 +1919,10 @@ function lawnDone() {
     sfx.fanfare();
     state.travelSoon = 4.5;
   } else {
-    state.ended = true; state.screen = 'end'; state.screenT = 0; sfx.fanfare();
+    state.ended = true;
+    // la prima volta: la scena speciale con la canzoncina; dalla seconda, la schermata di sempre
+    if (!state.ach.fine) startFinale('fine', 'end');
+    else { state.screen = 'end'; state.screenT = 0; sfx.fanfare(); }
   }
   save(); syncSave(true);
 }
@@ -2233,6 +2254,8 @@ function draw() {
   else if (state.screen === 'home' || state.screen === 'lobby') drawHome();
   else if (state.screen === 'travel') drawTravel();
   else if (state.screen === 'end') drawEnd();
+  else if (state.screen === 'finale') drawFinale();
+  if (state.screen === 'game' || state.screen === 'end') drawTrophyToast();
   if (state.screen !== 'game') { for (const p of particles) if (p.ui) { vg.fillStyle = p.col; vg.fillRect(Math.round(p.x), Math.round(p.y), 2, 2); } mouse.clicked = false; }
   useWorld();
 }
@@ -2307,7 +2330,7 @@ function line(x0, y0, x1, y1, col, w) {
 }
 
 // ---------------- icone pixel (10x10) ----------------
-const ICON_PAL = { k: P.ink, y: P.gold, Y: P.goldHi, o: P.goldLo, w: P.white, g: '#a9a7c2', r: P.red, b: '#4aa8ff', B: '#2a6fd0', G: '#4cc35a', D: '#2f8f3f' };
+const ICON_PAL = { R: P.redHi, k: P.ink, y: P.gold, Y: P.goldHi, o: P.goldLo, w: P.white, g: '#a9a7c2', r: P.red, b: '#4aa8ff', B: '#2a6fd0', G: '#4cc35a', D: '#2f8f3f' };
 const ICON_MAPS = {
   scissors: ['.k.....k..', 'kwk...kwk.', '.kwk.kwk..', '..kwkwk...', '...kgk....', '..krkrk...', '.krk.krk..', 'kr.k.k.rk.', 'kr.k.k.rk.', '.kk...kk..'],
   torch: ['......yo..', '.....yYyo.', '....kyYYo.', 'kkkkkkyo..', 'kgggggk...', 'kgkkkgk...', 'kgk.krrk..', 'kk..krrk..', '....krrk..', '....kkkk..'],
@@ -2336,6 +2359,10 @@ const ICON_MAPS = {
   flag: ['..kkkkk...', '..krrrrk..', '..krRrrrk.', '..krrrrk..', '..kkkkk...', '..kw......', '..kw......', '..kw......', '.kkwkk....', 'kGGGGGk...'],
   hay: ['..kkkkk...', '.kyyyyyk..', 'kyYyoyyyk.', 'kyyooyYyk.', 'kyoyyoyyk.', 'kyyooyyyk.', 'kyYyyyYyk.', '.kyyyyyk..', '..kkkkk...', '..........'],
   seed: ['....kk....', '...kYyk...', '..kYyyok..', '..kyyyok..', '.kYyyyyok.', '.kyyyyyok.', '.kyyyyook.', '..kyyook..', '...kook...', '....kk....'],
+  trophy: ['.kkkkkkkk.', 'kkYYyyyokk', 'k.kYyyok.k', 'k.kYyyok.k', '.kkkYyokk.', '...kYok...', '....kk....', '...kyok...', '..kyyyok..', '..kkkkkk..'],
+  bone: ['..........', '.kk....kk.', 'kwwk..kwwk', 'kwwwkkwwgk', '.kwwwwwwk.', '.kwwwwwgk.', 'kwwgkkwwgk', 'kwgk..kggk', '.kk....kk.', '..........'],
+  crown: ['..........', '.k..kk..k.', 'kYk.kk.kYk', 'kYykyYkyok', 'kYyyyyyyok', 'kyyryybyok', 'kyyyyyyyok', 'kkkkkkkkkk', '.kooooook.', '.kkkkkkkk.'],
+  heart: ['..........', '..kk..kk..', '.kRrkkrrk.', 'kRwrrrrrrk', 'kRrrrrrrrk', '.krrrrrrk.', '..krrrrk..', '...krrk...', '....kk....', '..........'],
   coin: ['..kkkkk...', '.kyyyyyk..', 'kyYyyyyok.', 'kyYyooyok.', 'kyYyooyok.', 'kyyyyyyok.', 'kyyyyyook.', '.koooook..', '..kkkkk...', '..........'],
 };
 const icons = {};
@@ -2966,6 +2993,520 @@ function drawEnd() {
 }
 
 
+// ============================================================
+//  TROFEI E FINALI (1/12/2026)
+//  - I trofei si sbloccano una volta per sempre: restano anche con "Nuova partita" e viaggiano
+//    nel salvataggio dell'account (si uniscono, non si perdono mai).
+//  - La PRIMA volta che finisci la Fattoria parte una scena speciale con la canzoncina di vittoria;
+//    le volte dopo c'è la schermata di fine gioco di sempre.
+//  - Finale segreto: quando TUTTI i potenziamenti dei semi (rinascite) sono al massimo.
+// ============================================================
+const TROFEI = [
+  { id: 'primo', name: 'PRIMO TAGLIO', desc: 'TAGLIA IL TUO PRIMO CIUFFO', icon: 'scissors', ok: () => state.cnt.cells >= 1 },
+  { id: 'tosa', name: 'MOTORE ACCESO', desc: 'COMPRA IL TOSAERBA', icon: 'mower', ok: () => !!state.tools.mower },
+  { id: 'giardino', name: 'GIARDINO IN ORDINE', desc: 'FINISCI IL GIARDINO', icon: 'leaf', ok: () => !!state.done.garden },
+  { id: 'parco', name: 'PARCO PULITO', desc: 'FINISCI IL PARCO', icon: 'clover', ok: () => !!state.done.park },
+  { id: 'golf', name: 'BUCA IN UNO', desc: 'FINISCI IL CAMPO DA GOLF', icon: 'flag', ok: () => !!state.done.golf },
+  { id: 'fine', name: 'FINE DEL RACCOLTO', desc: 'FINISCI LA FATTORIA E GUARDA IL FINALE', icon: 'hay' },
+  { id: 'diecimila', name: 'DIECIMILA CIUFFI', desc: 'TAGLIA 10.000 CIUFFI', icon: 'trimmer', ok: () => state.cnt.cells >= 1e4 },
+  { id: 'milione', name: 'UN MILIONE DI CIUFFI', desc: 'TAGLIA 1.000.000 DI CIUFFI', icon: 'scythe', ok: () => state.cnt.cells >= 1e6 },
+  { id: 'oro', name: "CERCATORE D'ORO", desc: "TAGLIA 500 CIUFFI D'ORO", icon: 'star', ok: () => state.cnt.gold >= 500 },
+  { id: 'ricco', name: 'MILIONARIO', desc: 'GUADAGNA 1M DI MONETE IN TUTTO', icon: 'coin', ok: () => state.earned >= 1e6 },
+  { id: 'ricchissimo', name: 'MILIARDARIO', desc: 'GUADAGNA 1B DI MONETE IN TUTTO', icon: 'gift', ok: () => state.earned >= 1e9 },
+  { id: 'fuoco', name: 'TROPPO CALDO', desc: 'COMPRA IL LANCIAFIAMME', icon: 'torch', ok: () => !!state.tools.flame },
+  { id: 'attrezzi', name: 'COLLEZIONISTA', desc: 'ABBI TUTTI GLI ATTREZZI INSIEME', icon: 'blower', ok: () => TOOLS.every((t) => state.tools[t.id]) },
+  { id: 'talpe', name: 'ACCHIAPPATALPE', desc: 'PRENDI 5 TALPE', icon: 'eye', ok: () => state.cnt.mole >= 5 },
+  { id: 'erbacce', name: 'TAGLIALEGNA', desc: 'ABBATTI 3 ERBACCE GIGANTI', icon: 'blade', ok: () => state.cnt.weed >= 3 },
+  { id: 'cane', name: 'AMICO A 4 ZAMPE', desc: 'RACCOGLI LE MONETE SCAVATE DA UN CANE', icon: 'bone', ok: () => state.cnt.dog >= 1 },
+  { id: 'pioggia', name: 'STAGIONE DELLE PIOGGE', desc: 'ASPETTA CHE PASSINO 10 PIOGGE', icon: 'drop', ok: () => (state.cnt.rains || 0) >= 10 },
+  { id: 'livello', name: 'GIARDINIERE ESPERTO', desc: 'ARRIVA AL LIVELLO 20', icon: 'book', ok: () => state.level >= 20 },
+  { id: 'abilita', name: 'SAPIENTONE', desc: 'IMPARA 10 LIVELLI DI ABILITA', icon: 'rainbow', ok: () => Object.values(state.skills).reduce((a, b) => a + b, 0) >= 10 },
+  { id: 'insieme', name: 'IN COMPAGNIA', desc: "TAGLIA L'ERBA CON UN AMICO PER 2 MINUTI", icon: 'heart', ok: () => (state.cnt.tog || 0) >= 120 },
+  { id: 'rinascita', name: 'RINATO', desc: 'FAI LA PRIMA RINASCITA', icon: 'seed', ok: () => state.rebirths >= 1 },
+  { id: 'fenice', name: 'FENICE', desc: 'FAI 10 RINASCITE', icon: 'flame2', ok: () => state.rebirths >= 10 },
+  { id: 'onda', name: 'ONDA VERDE', desc: 'COMPRA IL SEME ONDA VERDE', icon: 'wave', ok: () => su('wave') >= 1 },
+  { id: 'segreto', name: 'IL PRATO INFINITO', desc: 'TUTTI I SEMI AL MASSIMO: HAI VISTO IL FINALE SEGRETO', icon: 'crown', hidden: true },
+];
+const TROFEO = Object.fromEntries(TROFEI.map((t) => [t.id, t]));
+const trophyCount = () => TROFEI.filter((t) => state.ach[t.id]).length;
+const allSeedsMax = () => SEEDS.every((u) => su(u.id) >= u.max);
+const trophyQ = [];
+let trophyShow = null, trophyTick = 0;
+function unlockTrophy(id, quiet) {
+  if (!TROFEO[id] || state.ach[id]) return false;
+  state.ach[id] = Date.now();
+  if (!quiet) trophyQ.push(id);
+  save(); syncSoon();
+  return true;
+}
+// controllo una volta al secondo mentre si gioca
+function checkTrophies(dt) {
+  trophyTick -= dt;
+  if (trophyTick > 0) return;
+  trophyTick = 1;
+  // la prima volta dopo l'arrivo dei trofei: quelli già meritati arrivano in silenzio, con un solo avviso
+  const quiet = !state.achInit && (state.earned > 50 || state.rebirths > 0);
+  let n = 0;
+  for (const tr of TROFEI) if (tr.ok && !state.ach[tr.id]) { let ok = false; try { ok = tr.ok(); } catch (e) { } if (ok && unlockTrophy(tr.id, quiet)) n++; }
+  if (quiet) {
+    state.achInit = true; save();
+    if (n) state.banner = { text: 'TROFEI!', sub: 'NE HAI GIA ' + n + ' DI ' + TROFEI.length + ': GUARDALI NEL MENU', t: 0 };
+  }
+  if (allSeedsMax() && !state.ach.segreto && !state.coop && state.screen === 'game') startFinale('segreto', 'game');
+}
+// avviso "trofeo sbloccato" che scende dall'alto
+function drawTrophyToast() {
+  if (state.screen === 'finale') return;
+  if (!trophyShow && trophyQ.length) { trophyShow = { id: trophyQ.shift(), t0: state.time }; sfx.trophy(); }
+  if (!trophyShow) return;
+  const tr = TROFEO[trophyShow.id], k = state.time - trophyShow.t0;
+  if (k > 3.8) { trophyShow = null; return; }
+  const name = tr.name, w = Math.max(150, Math.max(textW(name), textW('TROFEO SBLOCCATO!')) + 44), h = 30;
+  const x0 = Math.round(VW / 2 - w / 2), y = Math.round(k < 0.35 ? lerp(-h - 4, 46, easeBack(k / 0.35)) : k > 3.4 ? lerp(46, -h - 4, (k - 3.4) / 0.4) : 46);
+  panel(x0, y, w, h, 'gold');
+  px(vg, x0 + 5, y + 5, P.ink, 22, 20); px(vg, x0 + 6, y + 6, '#6a3d0e', 20, 18);
+  vg.drawImage(icons[tr.icon] || icons.trophy, x0 + 6, y + 6, 20, 20);
+  text('TROFEO SBLOCCATO!', x0 + 32, y + 6, P.white);
+  text(name, x0 + 32, y + 17, '#fff2a3');
+  if (k < 1.2 && Math.sin(state.time * 30) > 0) { px(vg, x0 + w - 8, y + 4, P.white, 1, 3); px(vg, x0 + w - 9, y + 5, P.white, 3, 1); }
+}
+// griglia dei trofei (dal menu di pausa)
+let trophySel = 0;
+function drawTrophies() {
+  const cols = 6, rows = Math.ceil(TROFEI.length / cols), tw = 40, th = 34, gap = 4;
+  const w = cols * (tw + gap) - gap + 16, gridH = rows * (th + gap) - gap;
+  const hasF = !!state.ach.fine, hasS = !!state.ach.segreto;
+  const h = 26 + gridH + 8 + 36 + 6 + (hasF || hasS ? 26 : 0) + 28;
+  const cx = Math.round(VW / 2), x0 = Math.round(cx - w / 2), y0 = Math.max(2, Math.round(VH / 2 - h / 2));
+  popTransform(state.uiT, cx, y0 + h / 2);
+  panel(x0, y0, w, h);
+  vg.drawImage(icons.trophy, x0 + 8, y0 + 7);
+  text('TROFEI', x0 + 22, y0 + 9, P.goldHi);
+  text(trophyCount() + '/' + TROFEI.length, x0 + w - 8, y0 + 9, '#c8ffb0', 1, 'right');
+  const gy = y0 + 24;
+  TROFEI.forEach((tr, i) => {
+    const tx = x0 + 8 + (i % cols) * (tw + gap), ty = gy + Math.floor(i / cols) * (th + gap);
+    const got = !!state.ach[tr.id], hov = inside(tx, ty, tw, th);
+    if (hov && (mouse.clicked || !IS_TOUCH)) { if (mouse.clicked && trophySel !== i) sfx.click(); trophySel = i; if (mouse.clicked) mouse.clicked = false; }
+    const sel = trophySel === i;
+    panel(tx, ty, tw, th, got ? (sel ? 'gold' : 'green') : (sel ? 'purple' : 'dark'));
+    const ix = tx + Math.round(tw / 2) - 10, iy = ty + Math.round(th / 2) - 11;
+    if (got) vg.drawImage(icons[tr.icon], ix, iy + (sel ? Math.round(Math.sin(state.time * 6)) : 0), 20, 20);
+    else if (tr.hidden) text('?', tx + tw / 2, ty + th / 2 - 7, '#8d86b8', 2, 'center');
+    else { vg.globalAlpha = 0.28; vg.drawImage(icons[tr.icon], ix, iy, 20, 20); vg.globalAlpha = 1; }
+  });
+  const tr = TROFEI[trophySel] || TROFEI[0], got = !!state.ach[tr.id];
+  let y = gy + gridH + 8;
+  panel(x0 + 8, y, w - 16, 36, 'dark');
+  text(got || !tr.hidden ? tr.name : '???', x0 + 14, y + 6, got ? P.goldHi : '#b9a8ff');
+  if (got) { const d = new Date(state.ach[tr.id]); textRaw(d.getDate() + '/' + (d.getMonth() + 1) + '/' + d.getFullYear(), x0 + w - 14, y + 6, '#9dff7a', 1, 'right'); }
+  text(got || !tr.hidden ? tr.desc : 'UN TROFEO SEGRETO...', x0 + 14, y + 20, P.white);
+  y += 42;
+  if (hasF || hasS) {
+    if (hasF && bigButton('RIVEDI IL FINALE', hasS ? cx - 64 : cx, y, 120, 'green')) { state.trophies = false; state.pause = false; startFinale('fine', 'game'); return; }
+    if (hasS && bigButton('FINALE SEGRETO', hasF ? cx + 64 : cx, y, 120, 'gold')) { state.trophies = false; state.pause = false; startFinale('segreto', 'game'); return; }
+    y += 26;
+  }
+  if (bigButton('INDIETRO', cx, y, 100, 'gray')) { state.trophies = false; state.uiT = state.time; sfx.close(); }
+}
+
+// ---------------- canzoncine dei finali (generate dal codice, come il resto della musica) ----------------
+const NOTE_N = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+const nota = (s) => 12 * (+s.slice(-1) + 1) + NOTE_N[s[0]] + (s[1] === '#' ? 1 : s[1] === 'b' ? -1 : 0);
+const ACC = { C: [48, 52, 55], G: [43, 47, 50], Am: [45, 48, 52], F: [41, 45, 48], Em: [40, 43, 47], E: [40, 44, 47, 51], Csm: [37, 40, 44, 47], A: [45, 49, 52, 56], B: [47, 51, 54, 57] };
+const CANZONI = {
+  // vittoria: allegra, in Do, con fanfara, basso saltellante e batteria
+  fine: {
+    bpm: 132, chords: ['C', 'C', 'C', 'G', 'Am', 'F', 'C', 'G', 'F', 'G', 'F', 'G', 'Em', 'Am', 'F', 'C'],
+    mel: [
+      'C5 . C5 . C5 G5 - -', 'E5 - G5 - C6 - - -',
+      'E5 G5 C6 G5 E5 - G5 -', 'D5 G5 B5 G5 D5 - G5 -', 'C5 E5 A5 E5 C5 - E5 G5', 'A5 - G5 - F5 - E5 -',
+      'E5 G5 C6 - B5 C6 D6 -', 'B5 - G5 - D5 - G5 -', 'A5 G5 F5 A5 C6 - A5 -', 'B5 - D6 - G5 - - -',
+      'A5 - C6 - F6 - E6 D6', 'D6 - B5 - G5 - A5 B5', 'G5 - E5 - B5 - G5 -', 'A5 - C6 - E6 - D6 C6', 'C6 - A5 - B5 - D6 -', 'C6 - - - - - - -',
+    ],
+    lead: { type: 'square', vol: 0.045, lp: 2600 }, swing: false,
+  },
+  // segreto: sognante, campanelle e arpa, più lenta
+  segreto: {
+    bpm: 92, chords: ['E', 'Csm', 'A', 'B', 'E', 'Csm', 'A', 'B', 'A', 'B', 'E'],
+    mel: [
+      'B5 - - - G#5 - - -', 'E5 - - - - - G#5 -', 'A5 - C#6 - B5 - - -', 'F#5 - - - - - - -',
+      'B5 - E6 - D#6 - B5 -', 'C#6 - - - G#5 - - -', 'A5 - C#6 - E6 - F#6 -', 'D#6 - - - B5 - - -',
+      'C#6 - E6 - A6 - G#6 -', 'F#6 - D#6 - B5 - F#6 -', 'E6 - - - - - - -',
+    ],
+    lead: { type: 'sine', vol: 0.07, lp: 0 }, dreamy: true,
+  },
+};
+// gli eventi della canzone si programmano poco alla volta (così si può fermare quando si salta la scena)
+function buildSong(id) {
+  const S = CANZONI[id], e8 = 60 / S.bpm / 2, ev = [];
+  const add = (t, f) => ev.push({ t, f });
+  S.chords.forEach((name, bar) => {
+    const ch = ACC[name], t0 = bar * 8 * e8, last = bar === S.chords.length - 1;
+    // melodia (le "-" allungano la nota)
+    const tok = S.mel[bar].split(/\s+/);
+    tok.forEach((n, i) => {
+      if (n === '-' || n === '.') return;
+      let len = 1; while (tok[i + len] === '-') len++;
+      const m = nota(n), t = t0 + i * e8, d = len * e8 * (S.dreamy ? 1.6 : 0.92);
+      add(t, (dest, at) => {
+        tone(mtof(m), at, d, Object.assign({ a: S.dreamy ? 0.02 : 0.01, dest }, S.lead));
+        if (S.dreamy) { tone(mtof(m + 12), at, d * 0.7, { type: 'triangle', vol: 0.018, a: 0.005, dest }); tone(mtof(m + 24), at, 0.6, { type: 'sine', vol: 0.012, dest }); }
+        else tone(mtof(m), at, d, { type: 'triangle', vol: 0.03, a: 0.01, dest });
+      });
+    });
+    // accordo tenuto
+    add(t0, (dest, at) => { for (const n of ch) tone(mtof(n + 24), at, e8 * (last ? 14 : 8.2), { type: S.dreamy ? 'sine' : 'triangle', vol: S.dreamy ? 0.03 : 0.022, a: S.dreamy ? 0.5 : 0.05, lp: 1800, dest }); });
+    if (S.dreamy) {
+      // arpa che sale e scende
+      for (let i = 0; i < 8; i++) { const n = ch[[0, 1, 2, 3, 2, 1, 2, 3][i] % ch.length] + 36 + (i > 3 ? 12 : 0); add(t0 + i * e8, (dest, at) => tone(mtof(n), at, e8 * 2.2, { type: 'sine', vol: 0.028, a: 0.004, dest })); }
+      add(t0, (dest, at) => tone(mtof(ch[0]), at, e8 * 7, { type: 'sine', vol: 0.12, a: 0.3, dest }));
+      if (bar >= 4) add(t0, (dest, at) => noise(at, 0.25, { type: 'lowpass', f: 140, vol: 0.12, dest }));
+      if (bar >= 4 && !last) add(t0 + 4 * e8, (dest, at) => noise(at, 1.2, { type: 'highpass', f: 6000, vol: 0.02, a: 0.4, dest }));
+    } else {
+      const fan = bar < 2;
+      // basso saltellante
+      if (!fan) [[0, 0], [3, 0], [4, 7], [6, 12]].forEach(([s, iv]) => add(t0 + s * e8, (dest, at) => tone(mtof(ch[0] - 12 + iv), at, e8 * 1.2, { type: 'triangle', vol: 0.16, a: 0.005, dest })));
+      else [0, 5].forEach((s) => add(t0 + s * e8, (dest, at) => { for (const n of [0, 7, 12]) tone(mtof(ch[0] + n), at, e8 * 2.5, { type: 'sawtooth', vol: 0.025, lp: 1400, dest }); }));
+      // arpeggio a sedicesimi
+      if (!fan && !last) for (let i = 0; i < 16; i++) { const n = ch[i % 3] + (i % 6 < 3 ? 36 : 24); add(t0 + i * e8 / 2, (dest, at) => tone(mtof(n), at, e8 * 0.45, { type: 'square', vol: 0.008, lp: 3000, dest })); }
+      // batteria
+      for (let s = 0; s < 8; s++) {
+        const t = t0 + s * e8;
+        if (s === 0 || s === 4 || (fan && s === 5)) add(t, (dest, at) => { noise(at, 0.14, { type: 'lowpass', f: 150, vol: 0.2, dest }); tone(110, at, 0.12, { vol: 0.12, slide: 45, dest }); });
+        if (!fan && (s === 2 || s === 6)) add(t, (dest, at) => noise(at, 0.16, { type: 'bandpass', f: 1900, q: 0.8, vol: 0.07, dest }));
+        if (!fan) add(t, (dest, at) => noise(at, 0.04, { type: 'highpass', f: 8000, vol: 0.022, dest }));
+      }
+      if (bar === 0 || bar === 2 || bar === 10 || last) add(t0, (dest, at) => noise(at, 1.4, { type: 'highpass', f: 5000, vol: 0.06, dest }));   // piatto
+    }
+    if (last) add(t0 + 8 * e8, (dest, at) => { for (const n of ch) tone(mtof(n + 36), at, 2.5, { type: 'triangle', vol: 0.02, dest }); });
+  });
+  ev.sort((a, b) => a.t - b.t);
+  return ev;
+}
+const SONG = { ev: null, i: 0, t0: 0, g: null };
+function songStart(id) {
+  songStop();
+  audioInit();
+  const c = AU.ctx; if (!c) return;
+  SONG.g = c.createGain(); SONG.g.gain.value = 1; SONG.g.connect(AU.music);
+  SONG.ev = buildSong(id); SONG.i = 0; SONG.t0 = c.currentTime + 0.15;
+}
+function songTick() {
+  const c = AU.ctx; if (!c || !SONG.ev || c.state !== 'running') return;
+  while (SONG.i < SONG.ev.length && SONG.t0 + SONG.ev[SONG.i].t < c.currentTime + 0.4) {
+    const e = SONG.ev[SONG.i++], at = Math.max(c.currentTime, SONG.t0 + e.t);
+    try { e.f(SONG.g, at); } catch (x) { }
+  }
+}
+function songStop() {
+  if (!SONG.g) { SONG.ev = null; return; }
+  const g = SONG.g, c = AU.ctx;
+  SONG.ev = null; SONG.g = null;
+  try { g.gain.setTargetAtTime(0, c.currentTime, 0.25); setTimeout(() => { try { g.disconnect(); } catch (e) { } }, 1500); } catch (e) { }
+}
+
+// ---------------- le due scene ----------------
+const FINALE_LEN = { fine: 31, segreto: 31 };
+function startFinale(kind, ret) {
+  if (state.finale) return;
+  state.shop = state.tree = state.pause = state.settings = state.trophies = false;
+  state.finale = { kind, ret, t: 0, skip: -9, wasEnd: ret === 'end', confetti: 0, leaves: [], stars: null };
+  state.screen = 'finale'; state.screenT = 0;
+  // numeri del riassunto: fermati adesso (contano su in fretta nella scena)
+  state.finale.stats = [
+    ['CIUFFI TAGLIATI', state.cnt.cells || 0], ['MONETE GUADAGNATE', state.earned], ['GIORNI PASSATI', state.day],
+    ['TALPE PRESE', state.cnt.mole || 0], ['PIOGGE', state.cnt.rains || 0], ['TROFEI', -1],
+  ];
+  particles.length = 0;
+  songStart(kind);
+  syncBody();
+}
+function endFinale() {
+  const F = state.finale; if (!F) return;
+  songStop();
+  state.finale = null;
+  if (F.kind === 'fine') unlockTrophy('fine');
+  else { unlockTrophy('segreto'); }
+  particles.length = 0;
+  if (F.ret === 'home') { state.screen = 'home'; state.screenT = 0; syncBody(); renderHome(); return; }
+  if (F.ret === 'end') { state.screen = 'end'; state.screenT = 0; }
+  else { state.screen = 'game'; state.screenT = 0; }
+  syncBody();
+  save(); syncSave(true);
+}
+// saltare: serve premere due volte (così non si perde il finale per sbaglio)
+function finaleSkip() {
+  const F = state.finale; if (!F) return;
+  if (F.t > FINALE_LEN[F.kind] - 6 || state.time - F.skip < 2.2) { endFinale(); return; }
+  F.skip = state.time; sfx.click();
+}
+function updateFinale(dt) {
+  const F = state.finale; if (!F) return;
+  F.t += dt;
+  songTick();
+  const L = FINALE_LEN[F.kind];
+  if (F.kind === 'fine') {
+    if (F.t > 5.4 && F.t < 6.2 && F.confetti < 2) { F.confetti++; confetti(0, UW * 0.05); confetti(UW, -UW * 0.05); }
+    const night = clamp((F.t - 11) / 6, 0, 1);
+    if (F.t > 5.6 && F.t < L - 2 && Math.random() < dt * (0.8 + night * 2.4)) firework();
+  } else {
+    if (F.t > 6 && Math.random() < dt * 30) F.leaves.push({ x: Math.random() * UW, y: -6, vx: (Math.random() - 0.5) * 12, vy: 14 + Math.random() * 16, ph: Math.random() * 6, c: Math.random() < 0.5 ? P.gold : P.goldHi });
+    for (let i = F.leaves.length - 1; i >= 0; i--) { const l = F.leaves[i]; l.ph += dt * 3; l.x += (l.vx + Math.sin(l.ph) * 10) * dt; l.y += l.vy * dt; if (l.y > UH + 4) F.leaves.splice(i, 1); }
+    if (F.t > 20 && F.t < L - 2 && Math.random() < dt * 1.2) firework();
+  }
+  if (F.t > L + 4) endFinale();   // se nessuno preme niente, va avanti da solo
+}
+function confetti(x, vx0) {
+  for (let q = 0; q < 60; q++) {
+    const a = -Math.PI / 2 + (Math.random() - 0.5) * 1.2, sp = 160 + Math.random() * 140;
+    particles.push({ ui: true, x, y: UH * 0.9, z: 0, vx: Math.cos(a) * sp * 0.6 + vx0 * 2 + (x > UW / 2 ? -60 : 60), vy: Math.sin(a) * sp, vz: 0, t: 0, life: 2.4, col: ['#ffd23f', '#ff8fc8', '#9fd0ff', '#9dff7a', '#ffffff', '#ff7d5e'][q % 6] });
+  }
+}
+// cagnolino e talpa più grandi (stessi disegni dell'evento nel prato, a scala s)
+function drawDogBig(x, y, s, f, leg, sit) {
+  const b = (dx, dy, col, w, h) => px(vg, Math.round(x + dx * s), Math.round(y + dy * s), col, w * s, h * s);
+  b(-6, -8, P.ink, 13, 6); b(-5, -7, '#c98a4a', 11, 4);
+  b(f * 5 - 2, -12, P.ink, 6, 6); b(f * 5 - 1, -11, '#c98a4a', 4, 4);
+  b(f * 7, -9, P.ink, 1, 1); b(f * 3, -12, '#8a5a2a', 2, 2);
+  b(-f * 7, -10 + (leg ? 0 : 1), P.ink, 2, 3);
+  if (sit) { b(-5, -3, P.ink, 3, 3); b(2, -3, P.ink, 2, 3); }
+  else { b(-4 + leg, -3, P.ink, 2, 3); b(3 - leg, -3, P.ink, 2, 3); }
+}
+function drawMoleBig(x, y, s, up) {
+  const b = (dx, dy, col, w, h) => px(vg, Math.round(x + dx * s), Math.round(y + dy * s), col, w * s, h * s);
+  b(-7, -2, P.ink, 14, 5); b(-6, -2, '#7a4a2e', 12, 4); b(-4, -2, '#9a6a44', 8, 1);
+  const h = Math.round(up * 7);
+  if (h > 0) { b(-4, -2 - h, P.ink, 9, h + 1); b(-3, -1 - h, '#5a4a6a', 7, h); b(-1, -h, '#ff9ab0', 3, 2); b(-3, -h, P.ink, 1, 1); b(3, -h, P.ink, 1, 1); }
+}
+const smooth = (a, b, t) => { const k = clamp((t - a) / (b - a), 0, 1); return k * k * (3 - 2 * k); };
+function mixCol(a, b, k) {
+  const pa = parseInt(a.slice(1), 16), pb = parseInt(b.slice(1), 16);
+  const ch = (s) => Math.round(((pa >> s) & 255) * (1 - k) + ((pb >> s) & 255) * k);
+  return `rgb(${ch(16)},${ch(8)},${ch(0)})`;
+}
+function drawStars(F, alpha, gold) {
+  if (!F.stars) { const r = rng(77); F.stars = Array.from({ length: 90 }, () => [r(), r() * 0.62, r() * 6, r() < 0.15]); }
+  if (alpha <= 0) return;
+  for (const [sx, sy, ph, big] of F.stars) {
+    const tw = 0.5 + 0.5 * Math.sin(F.t * 2.2 + ph);
+    vg.globalAlpha = alpha * (0.35 + 0.65 * tw);
+    const x = Math.round(sx * VW), y = Math.round(sy * VH);
+    px(vg, x, y, gold ? '#fff2a3' : '#ffffff');
+    if (big) { px(vg, x - 1, y, gold ? P.gold : '#c9c7ff', 3, 1); px(vg, x, y - 1, gold ? P.gold : '#c9c7ff', 1, 3); }
+  }
+  vg.globalAlpha = 1;
+}
+function disc(x, y, r, col) { vg.fillStyle = col; for (let dy = -r; dy <= r; dy++) { const w = Math.floor(Math.sqrt(r * r - dy * dy)); vg.fillRect(Math.round(x - w), Math.round(y + dy), w * 2 + 1, 1); } }
+// cartolina con il ricordo di un prato
+function drawPostcard(i, x, y, k) {
+  const m = MAPS[i], w = 80, h = 54;
+  if (k <= 0) return;
+  const yy = Math.round(y + (1 - easeBack(Math.min(1, k))) * -60);
+  vg.save(); vg.translate(Math.round(x), yy + [0, 4, -2, 3][i]);
+  px(vg, 1, 2, 'rgba(20,10,50,0.45)', w, h);
+  px(vg, 0, 0, P.ink, w, h); px(vg, 1, 1, '#fff8e8', w - 2, h - 2);
+  // il prato a strisce, un albero, il cielo della stagione
+  const sky = ['#9fd0ff', '#7fc4ff', '#ffb27a', '#c9d6ff'][i];
+  px(vg, 4, 4, sky, w - 8, 18);
+  for (let s = 0; s < 5; s++) px(vg, 4, 22 + s * 4, s % 2 ? m.cut.cut : mixCol(m.cut.cut, '#ffffff', 0.25), w - 8, 4);
+  px(vg, 4, 22, m.tall.mid, w - 8, 1);
+  const tr = m.trees[0];
+  px(vg, 13, 14, P.trunk, 2, 8); disc(14, 12, 5, tr[1]); disc(13, 11, 3, tr[2]);
+  if (i === 3) { for (let s = 0; s < 9; s++) px(vg, 6 + ((s * 23) % 60), 5 + ((s * 13) % 15), '#ffffff'); }
+  if (i === 2) { px(vg, 52, 10, P.white, 1, 12); px(vg, 53, 10, P.red, 5, 3); }
+  vg.drawImage(icons[m.icon], w - 15, 5);
+  px(vg, 4, h - 15, P.panel, w - 8, 11);
+  text(m.name, w / 2, h - 13, P.white, 1, 'center');
+  vg.restore();
+  // timbro "FATTO!"
+  if (k > 1.25) { const sx = Math.round(x + w - 14), sy = yy + [0, 4, -2, 3][i] + h - 22; px(vg, sx - 1, sy - 1, P.ink, 16, 11); px(vg, sx, sy, '#3fbf5a', 14, 9); text('OK', sx + 7, sy + 1, P.white, 1, 'center'); }
+}
+function drawFinaleFine(F) {
+  const t = F.t, cx = Math.round(VW / 2);
+  const night = smooth(11, 17, t);
+  const hy = Math.round(VH * 0.66);
+  // cielo che passa dal tramonto alla notte
+  const sky = vg.createLinearGradient(0, 0, 0, hy);
+  sky.addColorStop(0, mixCol('#5b34b8', '#0f0a2a', night)); sky.addColorStop(0.6, mixCol('#c35a9a', '#24164f', night)); sky.addColorStop(1, mixCol('#ffa66a', '#3a2470', night));
+  vg.fillStyle = sky; vg.fillRect(0, 0, VW, hy);
+  drawStars(F, night, false);
+  // sole che tramonta, luna che sale
+  const sunY = lerp(hy - VH * 0.32, hy + 14, smooth(0, 15, t));
+  disc(VW * 0.78, sunY, 16, '#ff8f5a'); disc(VW * 0.78, sunY, 13, '#ffd23f'); disc(VW * 0.78 - 4, sunY - 4, 5, '#fff2a3');
+  if (t > 14) { const my = lerp(hy + 14, VH * 0.2, smooth(14, 22, t)); disc(VW * 0.17, my, 12, '#e8e6ff'); disc(VW * 0.17 + 4, my - 3, 3, '#c9c7e8'); disc(VW * 0.17 - 4, my + 4, 2, '#c9c7e8'); }
+  // colline (i colori della Fattoria d'inverno) e alberi lontani
+  const m = MAPS[3];
+  for (let x = 0; x < VW; x += 2) {
+    const h1 = 22 + Math.sin(x * 0.018) * 10 + Math.sin(x * 0.05) * 3, h2 = 10 + Math.sin(x * 0.033 + 2) * 6;
+    px(vg, x, hy - h1, mixCol('#6a5aa8', '#2a1f5a', night), 2, h1);
+    px(vg, x, hy - h2, mixCol(m.tall.base, '#1f3a3a', night * 0.7), 2, h2);
+  }
+  // prato tutto tagliato a strisce: resta solo l'ultimo ciuffo, al centro
+  const gx = t < 5 ? lerp(-30, cx - 22, smooth(0.4, 5, t)) : cx - 22;
+  const gy = hy + Math.round((VH - hy) * 0.45);
+  const rows = 6, rh = Math.ceil((VH - hy) / rows);
+  for (let r = 0; r < rows; r++) px(vg, 0, hy + r * rh, mixCol(r % 2 ? P.cut : P.cutLight, r % 2 ? '#2a5a4a' : '#356a52', night * 0.75), VW, rh);
+  const tuftX = cx + 34;
+  if (t < 4.95) {
+    for (let q = -3; q <= 3; q++) { const sw = Math.round(Math.sin(t * 4 + q) * 1.5), hgt = 14 - Math.abs(q) * 2; line(tuftX + q * 3, gy, tuftX + q * 3 + sw, gy - hgt, P.ink, 4); }
+    for (let q = -3; q <= 3; q++) { const sw = Math.round(Math.sin(t * 4 + q) * 1.5), hgt = 14 - Math.abs(q) * 2; line(tuftX + q * 3, gy, tuftX + q * 3 + sw, gy - hgt, q % 2 ? P.tallHi : P.tallTip, 2); }
+    if (t > 3.6) { const a = Math.sin(t * 8) > 0 ? 1 : 0.5; vg.globalAlpha = a; text('ULTIMO CIUFFO!', tuftX, gy - 34, P.goldHi, 1, 'center'); vg.globalAlpha = 1; }
+  } else if (!F.cut) {
+    F.cut = true; sfx.snip(); sfx.chop();
+    for (let q = 0; q < 40; q++) particles.push({ ui: true, x: tuftX, y: gy - 8, z: 0, vx: (Math.random() - 0.5) * 220, vy: -80 - Math.random() * 160, vz: 0, t: 0, life: 1.2, col: [P.tallTip, P.tallHi, '#d6ffc4', P.goldHi][q % 4] });
+  }
+  // cartoline dei quattro prati
+  const pcY = Math.round(VH * 0.08), pcW = 80, pcGap = Math.min(10, Math.max(2, (VW - 4 * pcW) / 5));
+  const out = smooth(4.6, 5.3, t);
+  if (out < 1) {
+    vg.globalAlpha = 1 - out;
+    for (let i = 0; i < 4; i++) drawPostcard(i, cx - 2 * pcW - 1.5 * pcGap + i * (pcW + pcGap), pcY - out * 40, (t - 0.8 - i * 0.8) / 0.45);
+    vg.globalAlpha = 1;
+  }
+  // il giardiniere con il tosaerba
+  const walking = t < 5;
+  const dir = walking ? 'right' : t < 5.3 ? 'right' : 'down';
+  const frames = framesFor(myColor());
+  const fr = walking ? Math.floor(t * 8) % 4 : 0;
+  const hop = t > 5.5 && t < 6.9 ? Math.abs(Math.sin((t - 5.5) * Math.PI * 2 / 0.7)) * 12 : (t > 19 && t < 19.8 ? Math.abs(Math.sin((t - 19) * Math.PI / 0.8)) * 8 : 0);
+  const img = frames[dir][fr];
+  vg.fillStyle = 'rgba(20,10,50,0.3)'; ellipse(gx + img.width, gy + 2, 14, 4);
+  const mw = mowerFrames.right;
+  if (walking) {
+    // erba tagliata che vola via dietro al tosaerba
+    if (Math.random() < 0.6) particles.push({ ui: true, x: gx + 44, y: gy - 6, z: 0, vx: -40 - Math.random() * 60, vy: -60 - Math.random() * 60, vz: 0, t: 0, life: 0.7, col: [P.cut, P.tallTip, '#d6ffc4'][(Math.random() * 3) | 0] });
+    vg.drawImage(mw, Math.round(gx + 24), gy - mw.height * 2 + 4, mw.width * 2, mw.height * 2);
+  } else vg.drawImage(mowerFrames.down, Math.round(gx + 34), gy - mowerFrames.down.height * 2 + 6, mowerFrames.down.width * 2, mowerFrames.down.height * 2);
+  vg.drawImage(img, Math.round(gx), Math.round(gy - img.height * 2 + 2 - hop - (walking && fr % 2 ? 2 : 0)), img.width * 2, img.height * 2);
+  // il cane arriva di corsa e si siede vicino, la talpa saluta da una buca
+  if (t > 15) {
+    const dk = smooth(15, 18, t), dx = lerp(VW + 30, cx + 58, dk), sit = dk >= 1;
+    drawDogBig(dx, gy + 2, 2, -1, sit ? 0 : (Math.sin(t * 20) > 0 ? 1 : 0), sit);
+    if (sit && Math.sin(t * 4) > 0.6) text('BAU!', dx - 10, gy - 40, P.white, 1, 'center');
+  }
+  if (t > 17.5) { const up = Math.min(1, (t - 17.5) / 0.5) * (0.75 + 0.25 * Math.sin(t * 3)); drawMoleBig(cx - 90, gy + 6, 2, up); }
+  // titolo
+  if (t > 5.4) {
+    const sc = VW >= 360 ? 3 : 2, ty = Math.round(VH * 0.07);
+    textFx('HAI FINITO PRATO!', cx, ty, ['#fff2a3', '#ffd23f', '#ff8fc8', '#9dff7a'][Math.floor(t * 4) % 4], sc, 'center', t < 6.8 ? 'drop' : 'wave', t < 6.8 ? t - 5.4 : t, 2);
+    if (t > 6.6) text('TUTTI E QUATTRO I PRATI SONO PERFETTI', cx, ty + 7 * sc + 8, '#c8ffb0', 1, 'center');
+  }
+  // il riassunto della partita, una riga alla volta, con i numeri che salgono
+  if (t > 7.6 && t < 19) {
+    const a = 1 - smooth(17.6, 19, t), sy = Math.round(VH * 0.07) + 40, colW = Math.min(170, (VW - 30) / 2);
+    vg.globalAlpha = a;
+    F.stats.forEach(([lab, v], i) => {
+      const k = (t - 7.6 - i * 0.9) / 1.4; if (k <= 0) return;
+      const val = v < 0 ? trophyCount() + (state.ach.fine ? 0 : 1) + '/' + TROFEI.length : fmt(Math.round(v * Math.min(1, k)));
+      const col = i % 2, row = i >> 1;
+      const x = Math.round(cx - colW - 4 + col * (colW + 8)), y = sy + row * 18;
+      panel(x, y, colW, 15, 'dark');
+      text(lab, x + 6, y + 4, P.white);
+      text(val, x + colW - 6, y + 4, P.goldHi, 1, 'right');
+      if (k < 1 && Math.random() < 0.3) sfx.coin();
+    });
+    vg.globalAlpha = 1;
+  }
+  // grazie!
+  if (t > 19.5) {
+    const sy = Math.round(VH * 0.07) + 44;
+    textFx('GRAZIE PER AVER GIOCATO!', cx, sy, P.white, 2, 'center', t < 21 ? 'drop' : 'wave', t < 21 ? t - 19.5 : t, 1);
+    if (t > 21) text('UN GIOCO DI TAVOLATA', cx, sy + 22, '#b9a8ff', 1, 'center');
+    if (t > 22.5) {
+      const k = Math.min(1, (t - 22.5) / 0.4), w = 176, x0 = Math.round(cx - w / 2), y0 = sy + 38;
+      vg.globalAlpha = k;
+      panel(x0, y0, w, 24, 'gold');
+      vg.drawImage(icons.trophy, x0 + 6, y0 + 7);
+      text('TROFEO: FINE DEL RACCOLTO', x0 + 20, y0 + 9, P.white);
+      vg.globalAlpha = 1;
+    }
+  }
+}
+function drawFinaleSegreto(F) {
+  const t = F.t, cx = Math.round(VW / 2);
+  const hy = Math.round(VH * 0.7);
+  // cielo d'oro e di stelle, con l'aurora
+  const sky = vg.createLinearGradient(0, 0, 0, hy);
+  sky.addColorStop(0, '#0d0826'); sky.addColorStop(0.55, '#2a1a5e'); sky.addColorStop(1, mixCol('#3a2470', '#c98a2a', smooth(8, 18, t)));
+  vg.fillStyle = sky; vg.fillRect(0, 0, VW, hy);
+  drawStars(F, smooth(0, 3, t), true);
+  for (let band = 0; band < 3; band++) {
+    vg.globalAlpha = 0.18 * smooth(2 + band, 6 + band, t);
+    vg.fillStyle = ['#7fdc5a', '#ffd23f', '#9fd0ff'][band];
+    for (let x = 0; x < VW; x += 2) { const y = VH * (0.16 + band * 0.07) + Math.sin(x * 0.02 + t * (0.6 + band * 0.2) + band) * 12; vg.fillRect(x, Math.round(y), 2, 10 + Math.sin(x * 0.05 + t) * 5); }
+  }
+  vg.globalAlpha = 1;
+  // prato tutto d'oro a strisce
+  const rows = 6, rh = Math.ceil((VH - hy) / rows);
+  for (let r = 0; r < rows; r++) px(vg, 0, hy + r * rh, r % 2 ? '#d9a93a' : '#f0cd5c', VW, rh);
+  for (let s = 0; s < 40; s++) { const x = (s * 97 + Math.floor(t * 2) * 31) % VW, y = hy + ((s * 53) % (VH - hy)); if (Math.sin(t * 5 + s) > 0.85) { px(vg, x, y - 1, P.white, 1, 3); px(vg, x - 1, y, P.white, 3, 1); } }
+  // l'albero d'oro che cresce dal seme
+  const tx = cx + Math.round(VW * 0.16), grow = smooth(6, 14, t);
+  if (t > 4.5) {
+    const glow = 6 + Math.sin(t * 6) * 2 + grow * 44;
+    vg.globalAlpha = 0.12; disc(tx, hy - 2 - grow * VH * 0.24, glow, '#fff2a3'); disc(tx, hy - 2 - grow * VH * 0.24, glow * 0.6, '#fff2a3'); vg.globalAlpha = 1;
+  }
+  if (grow > 0) {
+    const th = Math.round(grow * VH * 0.24), tw = Math.max(2, Math.round(grow * 16));
+    px(vg, tx - tw / 2 - 1, hy - th, P.ink, tw + 2, th); px(vg, tx - tw / 2, hy - th, '#b8862a', tw, th); px(vg, tx - tw / 2, hy - th, '#f0cd5c', 1, th);
+    const ck = smooth(9, 15, t), top = hy - th;
+    const blobs = [[0, 0, 30], [-30, 10, 22], [30, 10, 22], [-16, -18, 22], [16, -18, 22], [0, -30, 18], [-44, 24, 14], [44, 24, 14]];
+    for (const [bx, by, br] of blobs) disc(tx + bx * ck, top + by * ck, Math.max(0, br * ck + 1), P.ink);
+    for (const [bx, by, br] of blobs) disc(tx + bx * ck, top + by * ck, Math.max(0, br * ck), '#e0a82e');
+    for (const [bx, by, br] of blobs) disc(tx + bx * ck - br * 0.25 * ck, top + by * ck - br * 0.25 * ck, Math.max(0, br * 0.55 * ck), '#ffd23f');
+    if (ck > 0.6) for (let s = 0; s < 14; s++) { const a = s * 2.4 + t * 0.6, r = 30 * ck * (0.4 + (s % 4) * 0.2); if (Math.sin(t * 4 + s) > 0.3) { const sx = Math.round(tx + Math.cos(a) * r * 1.3), sy = Math.round(top - 4 + Math.sin(a) * r * 0.8); px(vg, sx, sy - 1, P.white, 1, 3); px(vg, sx - 1, sy, P.white, 3, 1); } }
+  } else if (t > 4.5) { disc(tx, hy - 2, 3, P.ink); disc(tx, hy - 2, 2, P.gold); }
+  // il giardiniere d'oro: entra, pianta il seme, guarda l'albero
+  const gx = t < 4 ? lerp(-30, tx - 70, smooth(0.5, 4, t)) : tx - 70, gy = hy + 18;
+  const walking = t < 4;
+  const frames = framesFor('#ffd23f');
+  const dir = walking || t < 15 ? 'right' : 'down';
+  const img = frames[dir][walking ? Math.floor(t * 8) % 4 : 0];
+  const hop = t > 15.5 && t < 17 ? Math.abs(Math.sin((t - 15.5) * Math.PI * 2 / 0.75)) * 10 : 0;
+  vg.fillStyle = 'rgba(20,10,50,0.3)'; ellipse(gx + img.width, gy + 2, 12, 4);
+  vg.drawImage(img, Math.round(gx), Math.round(gy - img.height * 2 + 2 - hop), img.width * 2, img.height * 2);
+  // corona che scende sulla testa
+  if (t > 17) { const ky = lerp(-20, gy - img.height * 2 - 9 - hop, smooth(17, 19, t)); vg.drawImage(icons.crown, Math.round(gx + img.width - 10), Math.round(ky), 20, 20); }
+  // foglie d'oro che cadono
+  for (const l of F.leaves) { px(vg, Math.round(l.x), Math.round(l.y), P.ink, 3, 2); px(vg, Math.round(l.x), Math.round(l.y), l.c, 2, 1); }
+  // scritte
+  const sc = VW >= 360 ? 3 : 2, ty = Math.round(VH * 0.06);
+  if (t > 1.5 && t < 7.5) { vg.globalAlpha = smooth(1.5, 2.3, t) * (1 - smooth(6.6, 7.5, t)); text('HAI COMPRATO TUTTI I SEMI...', cx, ty + 8, '#fff2a3', 1, 'center'); if (t > 3.2) text('...E ORA SUCCEDE QUALCOSA', cx, ty + 22, '#fff2a3', 1, 'center'); vg.globalAlpha = 1; }
+  if (t > 8) {
+    textFx('IL PRATO INFINITO', cx, ty, ['#fff2a3', '#ffd23f', '#ffffff'][Math.floor(t * 3) % 3], sc, 'center', t < 9.4 ? 'drop' : 'wave', t < 9.4 ? t - 8 : t, 2);
+    const lines = [[10.5, 'FINALE SEGRETO'], [12, 'OGNI SEME E SBOCCIATO'], [13.5, 'OGNI POTENZIAMENTO AL MASSIMO'], [16, 'SEI IL GIARDINIERE LEGGENDARIO']];
+    lines.forEach(([at, s], i) => { if (t > at) { vg.globalAlpha = smooth(at, at + 0.6, t); text(s, cx, ty + 7 * sc + 8 + i * 12, i === 0 ? '#9dff7a' : P.white, 1, 'center'); vg.globalAlpha = 1; } });
+  }
+  if (t > 20) {
+    const k = Math.min(1, (t - 20) / 0.4), w = 206, x0 = Math.round(cx - VW * 0.16 - w / 2 - 20), y0 = ty + 7 * sc + 64;
+    vg.globalAlpha = k;
+    panel(x0, y0, w, 36, 'gold');
+    vg.drawImage(icons.crown, x0 + 6, y0 + 8, 20, 20);
+    text('TROFEO SEGRETO SBLOCCATO', x0 + 30, y0 + 7, P.white);
+    text("PREMIO: LA MAGLIETTA D'ORO", x0 + 30, y0 + 20, '#fff2a3');
+    vg.globalAlpha = 1;
+  }
+  // lampo bianco all'inizio
+  if (t < 1.2) { vg.fillStyle = `rgba(255,248,220,${(1 - t / 1.2).toFixed(3)})`; vg.fillRect(0, 0, VW, VH); }
+}
+function drawFinale() {
+  const F = state.finale; if (!F) return;
+  const t = F.t;
+  if (F.kind === 'segreto') drawFinaleSegreto(F); else drawFinaleFine(F);
+  // bande nere da film
+  const bar = Math.round(12 * smooth(0, 1, t));
+  px(vg, 0, 0, '#0a0614', VW, bar); px(vg, 0, VH - bar, '#0a0614', VW, bar);
+  // dissolvenza dal nero
+  if (F.kind === 'fine' && t < 1) { vg.fillStyle = `rgba(10,6,20,${(1 - t).toFixed(3)})`; vg.fillRect(0, 0, VW, VH); }
+  const L = FINALE_LEN[F.kind];
+  if (t > L - 6) { if (Math.sin(state.time * 4) > -0.3) text(IS_TOUCH ? 'TOCCA PER CONTINUARE' : 'PREMI UN TASTO PER CONTINUARE', VW / 2, VH - 10, P.white, 1, 'center'); }
+  else if (state.time - F.skip < 2.2) text(IS_TOUCH ? 'TOCCA ANCORA PER SALTARE' : 'PREMI ANCORA PER SALTARE', VW / 2, VH - 10, P.goldHi, 1, 'center');
+  else if (t > 2) text(IS_TOUCH ? 'TOCCA PER SALTARE' : 'SPAZIO PER SALTARE', VW - 6, VH - 10, '#6e6694', 1, 'right');
+  if (mouse.clicked) { mouse.clicked = false; finaleSkip(); }
+}
+
+
 // ---------------- menu di pausa (Tab) e impostazioni ----------------
 const VOL_ROWS = [['master', 'GENERALE'], ['music', 'MUSICA'], ['amb', 'AMBIENTE'], ['tools', 'ATTREZZI'], ['fx', 'MONETE E PREMI'], ['ui', 'MENU E CLIC']];
 function goHome() {
@@ -2982,8 +3523,9 @@ function drawPause() {
   vg.fillStyle = 'rgba(20,10,50,0.6)';
   vg.fillRect(0, 0, VW, VH);
   if (state.settings) { drawSettings(); return; }
+  if (state.trophies) { drawTrophies(); return; }
   const co = !!room;
-  const cx = Math.round(VW / 2), w = 180, h = co ? 196 : 150;
+  const cx = Math.round(VW / 2), w = 180, h = co ? 224 : 178;
   const x0 = Math.round(cx - w / 2), y0 = Math.round(VH / 2 - h / 2);
   popTransform(state.uiT, cx, y0 + h / 2);
   panel(x0, y0, w, h);
@@ -2993,6 +3535,8 @@ function drawPause() {
   if (bigButton(co ? 'TORNA A TAGLIARE' : 'RIPRENDI', cx, y, 140, 'green')) { state.pause = false; sfx.close(); }
   y += 28;
   if (co) { if (bigButton('AMICI E INVITI', cx, y, 140, 'purple')) { if (window.Tavolata) Tavolata.apriPannello(); } y += 28; }
+  if (bigButton('TROFEI ' + trophyCount() + '/' + TROFEI.length, cx, y, 140, 'gold')) { state.trophies = true; state.uiT = state.time; sfx.open(); }
+  y += 28;
   if (bigButton('IMPOSTAZIONI', cx, y, 140, 'purple')) { state.settings = true; state.uiT = state.time; sfx.open(); }
   y += 28;
   if (bigButton(co ? 'ESCI DAL PRATO' : 'TORNA ALLA HOME', cx, y, 140, 'gray')) goHome();
@@ -3123,6 +3667,21 @@ function closeSession() {
 }
 function addEarned(v) { if (sess.t0) sess.earned += v; }
 
+// ---- trofei nella home (le icone sono le stesse del gioco, ingrandite)
+const iconURL = {};
+const iconSrc = (n) => iconURL[n] || (iconURL[n] = icons[n].toDataURL());
+function trofeiHTML() {
+  const items = TROFEI.map((tr) => {
+    const got = !!state.ach[tr.id], hid = tr.hidden && !got;
+    return `<div class="trof ${got ? 'ok' : ''}" title="${esc(hid ? '???' : tr.desc)}">${hid ? '<i>?</i>' : `<img src="${iconSrc(tr.icon)}" alt="">`}<span>${esc(hid ? '???' : tr.name)}</span><small>${esc(hid ? 'UN TROFEO SEGRETO...' : tr.desc)}</small></div>`;
+  }).join('');
+  const bt = [];
+  if (state.ach.fine) bt.push('<button class="pbtn green sm" data-finale="fine">🎬 RIVEDI IL FINALE</button>');
+  else if (state.ended) bt.push('<button class="pbtn green sm" data-finale="fine">🎬 GUARDA IL FINALE (NOVITA!)</button>');
+  if (state.ach.segreto) bt.push('<button class="pbtn gold sm" data-finale="segreto">👑 RIVEDI IL FINALE SEGRETO</button>');
+  return `<div class="trofs">${items}</div>${bt.length ? `<div class="row" style="margin-top:12px">${bt.join('')}</div>` : ''}`;
+}
+
 // ---- home del gioco (HTML sopra al prato che si muove)
 function homeSummary() {
   const m = MAPS[state.map] || MAPS[0];
@@ -3165,6 +3724,7 @@ function renderHome() {
       <div class="row" style="margin-top:8px"><input type="text" id="jc" class="grow" maxlength="5" placeholder="CODICE" autocomplete="off" translate="no"><button class="pbtn" id="joinc">ENTRA</button></div>
     </div>
     <div class="panel dark" id="pstats"><h3>📊 LE TUE STATISTICHE</h3>${statsHTML()}</div>
+    <div class="panel dark" id="ptrofei"><h3>🏆 TROFEI <span class="mut" translate="no">${trophyCount()}/${TROFEI.length}</span></h3>${trofeiHTML()}</div>
     <div class="panel dark"><h3>⚙️ ALTRO</h3>
       <div class="row"><button class="pbtn" id="bimpo">IMPOSTAZIONI</button></div>
       <p class="note mut">Comandi: WASD o frecce per muoverti, E negozio, K abilità, da 1 a 4 gli attrezzi, Tab menu, T fa passare il tempo più in fretta, M toglie il suono. Sul telefono c'è il joystick in basso a sinistra.</p>
@@ -3182,6 +3742,7 @@ function renderHome() {
   jc.onkeydown = (e) => { if (e.key === 'Enter') document.getElementById('joinc').click(); };
   document.getElementById('joinc').onclick = () => { const c = jc.value.trim().toUpperCase(); if (!/^[A-Z0-9]{5}$/.test(c)) { toast('Il codice ha 5 caratteri'); jc.focus(); return; } if (serveNome()) openGame(c, true); };
   document.getElementById('bimpo').onclick = () => { state.settings = true; state.uiT = state.time; sfx.open(); };
+  app.querySelectorAll('[data-finale]').forEach((b) => { b.onclick = () => { audioInit(); startFinale(b.dataset.finale, 'home'); }; });
   const bn = document.getElementById('bnuova');
   if (bn) bn.onclick = () => {
     if (!serveNome()) return;
@@ -3304,7 +3865,7 @@ const isAlive = (id) => id === myId || (pres[id] && Date.now() - pres[id].t < 30
 const seated = (id = myId) => seats.some((s) => s.id === id);
 function seatIndex(id) { const i = seats.findIndex((s) => s.id === id); return i < 0 ? 0 : i; }
 const colorOf = (id) => PCOL[seatIndex(id) % PCOL.length];
-function myColor() { return state.coop ? colorOf(myId) : CHAR_PAL.r; }
+function myColor() { return state.coop ? colorOf(myId) : state.ach.segreto ? '#ffd23f' : CHAR_PAL.r; }   // premio del finale segreto: maglietta d'oro
 const nameOf = (id) => { const p = window.Tavolata && Tavolata.profiloDi(id); const s = rawSeats.find((x) => x.id === id) || seats.find((x) => x.id === id); return (p && p.nome) || (s && s.name) || (state.coop && state.coop.others.get(id) && state.coop.others.get(id).name) || 'Amico'; };
 function regiaId() {
   const ok = (id) => (id === myId ? !document.hidden : isAlive(id) && (!pres[id] || pres[id].vis !== false));
@@ -3805,6 +4366,7 @@ window.__game = {
   startGame, upgMax, openMapFresh: (i) => openMap(i, false), get props() { return props; }, createRoom, openGame, leaveRoom, adoptRemote, syncSave, readRecs, closeSession, joy, get room() { return room; }, get S() { return S; }, get seats() { return seats; },
   get grow() { return grow; }, get gold() { return gold; }, get cutN() { return cutN; }, get mapIdx() { return mapIdx; }, regiaId, myId, Net, setTouch,
   step(n, dt = 1 / 30) { for (let i = 0; i < n; i++) update(dt); }, render: draw,
+  startFinale, endFinale, finaleSkip, unlockTrophy, TROFEI, lawnDone, renderHome,
 };
 
 // 👤 Account Tavolata: profilo, amici, inviti e stanze (codice comune in ../comune/tavolata.js)

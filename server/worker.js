@@ -20,6 +20,13 @@ const MAX_PACCHETTO = 4 * 1024 * 1024;     // 4 MB: più grande di qualsiasi doc
 const SALVA_DOPO_MS = 1500;                // i cambi vengono scritti nel database a gruppi
 const GIORNO = 864e5;
 const PING_TOPIC = 'tavolata/v1/ping';     // usato dai giochi per controllare che la connessione sia viva
+/* Lega Tavolata (1/12/2026): la classifica la calcola il server dai riepiloghi pubblici dei giocatori
+   (tavolata/v1/utenti/<id>/riepilogo + /profilo) e la pubblica qui. Solo il server può scriverci. */
+const LEGA_PRE = 'tavolata/v1/lega/';
+const LEGA_TOPIC = LEGA_PRE + 'classifica';
+const LEGA_OGNI_MS = 20000;                // ricalcolo al massimo ogni 20 s, solo se qualcosa è cambiato
+const LEGA_MAX = 500;                      // giocatori nell'elenco pubblicato
+const UTENTE_RE = /^tavolata\/v1\/utenti\/(u-[A-Z0-9]{8})\/(profilo|riepilogo)$/;
 
 /* argomenti che si ripubblicano da soli: non serve salvarli nel database */
 const VOLATILE = t => /\/pres\/[^/]+$/.test(t) || t.startsWith('tavolata/v1/presenza/') || t.startsWith('tavolata/v1/stanze/') || t === PING_TOPIC;
@@ -122,7 +129,7 @@ class Conn {
         this.id = str() || 'anon-' + Math.random().toString(36).slice(2);
         if (fl & 4) {
           const wt = str(), wm = bin();
-          if (wt && !/[+#]/.test(wt)) this.will = { topic: wt, p: wm, retain: !!(fl & 32) };
+          if (wt && !/[+#]/.test(wt) && !wt.startsWith(LEGA_PRE)) this.will = { topic: wt, p: wm, retain: !!(fl & 32) };
         }
         if (fl & 128) bin();
         if (fl & 64) bin();
@@ -138,7 +145,7 @@ class Conn {
         const p = c.slice(o);
         if (qos === 1) this.invia(new Uint8Array([0x40, 2, pid >> 8, pid & 255]));
         else if (qos === 2) this.invia(new Uint8Array([0x50, 2, pid >> 8, pid & 255]));
-        if (!topic || /[+#]/.test(topic)) return;
+        if (!topic || /[+#]/.test(topic) || topic.startsWith(LEGA_PRE)) return;   // la classifica la scrive solo il server
         this.br.pubblica(topic, p, retain, this);
         return;
       }
@@ -191,6 +198,7 @@ export class Broker extends DurableObject {
     this.sporchi = new Set();
     this.timerSalva = null;
     this.letti = 0; this.errDb = '';
+    this.legaSporca = true; this.legaT = 0;
     this.sql = ctx.storage.sql;
     ctx.blockConcurrencyWhile(async () => {
       try {
@@ -261,6 +269,7 @@ export class Broker extends DurableObject {
         const uguale = prima && prima.p.length === p.length && prima.p.every((b, i) => b === p[i]);
         this.ret.set(topic, { p, t: ora, by: da });
         if (!VOLATILE(topic) && (!uguale || ora - prima.t > GIORNO)) this.segna(topic);
+        if (!uguale && UTENTE_RE.test(topic)) this.legaSporca = true;
       }
     }
     for (const c of this.conns) if (c.ok && c.vivo && c.vuole(topic)) c.consegna(topic, p, false);
@@ -294,12 +303,44 @@ export class Broker extends DurableObject {
     } catch (e) { this.errDb = String(e && e.message || e); }   // limite giornaliero superato ecc.: si continua in memoria
   }
 
+  /* Lega: punti = 3 per ogni vittoria + 1 per ogni partita (somma di tutti i giochi).
+     Elenco ordinato: [id, nome, punti, vittorie, partite, giochi diversi]. La posizione = indice + 1. */
+  calcolaLega() {
+    this.legaSporca = false; this.legaT = Date.now();
+    const prof = new Map(), riep = new Map();
+    for (const [t, r] of this.ret) {
+      const m = UTENTE_RE.exec(t); if (!m) continue;
+      let d; try { d = JSON.parse(dec.decode(r.p)); } catch (e) { continue; }
+      if (d && typeof d === 'object') (m[2] === 'profilo' ? prof : riep).set(m[1], d);
+    }
+    const L = [];
+    for (const [id, r] of riep) {
+      const g = r.giochi; if (!g || typeof g !== 'object') continue;
+      let p = 0, v = 0, n = 0;
+      for (const x of Object.values(g)) {
+        if (!x || typeof x !== 'object') continue;
+        const pp = Math.max(0, Math.min(100000, Math.floor(+x.p || 0))), vv = Math.max(0, Math.min(pp, Math.floor(+x.v || 0)));
+        p += pp; v += vv; if (pp) n++;
+      }
+      const nome = String((prof.get(id) || {}).nome || '').trim().slice(0, 24);
+      if (!p || !nome) continue;
+      L.push([id, nome, 3 * v + p, v, p, n, +r.t || 0]);
+    }
+    L.sort((a, b) => b[2] - a[2] || b[3] - a[3] || b[4] - a[4] || a[6] - b[6] || (a[0] < b[0] ? -1 : 1));
+    const doc = { v: 1, t: Date.now(), n: L.length, l: L.slice(0, LEGA_MAX).map(x => x.slice(0, 6)) };
+    const p = enc.encode(JSON.stringify(doc));
+    const prima = this.ret.get(LEGA_TOPIC);
+    if (prima) { try { const old = JSON.parse(dec.decode(prima.p)); if (JSON.stringify(old.l) === JSON.stringify(doc.l)) return; } catch (e) { } }
+    this.pubblica(LEGA_TOPIC, p, true, null);
+  }
+
   controlla() {
     const ora = Date.now();
     for (const c of this.conns) {
       if (!c.ok && ora - c.inizio > 20000) c.chiudi(false);
       else if (c.ok && c.ka > 0 && ora - c.ultimo > c.ka * 1500 + 5000) c.chiudi(true);
     }
+    if (this.legaSporca && ora - this.legaT > LEGA_OGNI_MS) { try { this.calcolaLega(); } catch (e) { } }
     if (!this.pulita || ora - this.pulita > 6 * 3600e3) {
       this.pulita = ora;
       for (const [t, r] of this.ret) if (ora - r.t > scadenza(t)) { this.ret.delete(t); if (!VOLATILE(t)) this.segna(t); }

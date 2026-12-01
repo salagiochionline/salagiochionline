@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#1d1a2f">
+<title>Lega Tavolata · Classifica e medaglie</title>
+<meta name="description" content="La Lega di Tavolata: la classifica di chi vince di più e di chi gioca di più ai giochi da tavolo online. In base alla posizione ricevi una medaglia accanto alla tua foto.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect x='6' y='6' width='52' height='52' rx='12' fill='%23ffcf4a'/><circle cx='22' cy='22' r='5' fill='%231d1a2f'/><circle cx='42' cy='42' r='5' fill='%231d1a2f'/><circle cx='32' cy='32' r='5' fill='%231d1a2f'/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{--bg:#1d1a2f;--bg-2:#262240;--card:#2b2647;--card-hi:#342e56;--line:rgba(255,255,255,.09);--text:#f4f1ff;--muted:#a9a3c9;--yellow:#ffcf4a;--green:#3ddc84;--radius:22px}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:"Nunito",system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--text);min-height:100vh;line-height:1.5;-webkit-font-smoothing:antialiased}
+  body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(520px 380px at 8% 0%,rgba(255,207,74,.16),transparent 70%),radial-gradient(560px 420px at 100% 10%,rgba(160,90,216,.16),transparent 70%),var(--bg)}
+  html,body{overflow-x:hidden}
+  .wrap{max-width:860px;margin:0 auto;padding:0 18px 40px}
+  header{padding:24px 0 10px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  .brand{display:flex;align-items:center;gap:12px;text-decoration:none;color:inherit}
+  .brand-mark{width:40px;height:40px;border-radius:12px;background:var(--yellow);display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);padding:7px;transform:rotate(-8deg);box-shadow:0 5px 0 #c99a17}
+  .brand-mark i{width:6px;height:6px;border-radius:50%;background:var(--bg);place-self:center}
+  .brand-mark i:nth-child(2n){visibility:hidden}
+  .brand-name{font-family:"Fredoka",sans-serif;font-weight:700;font-size:1.5rem}
+  .head-r{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  #tv-conto:empty{display:none}
+  .back{display:inline-block;padding:8px 14px;border-radius:999px;background:var(--card-hi);color:var(--text);text-decoration:none;font-weight:700}
+  h1,h2,h3{font-family:"Fredoka",sans-serif;font-weight:600}
+  h1{font-size:clamp(1.9rem,5.4vw,2.7rem);line-height:1.1;margin-top:14px}
+  .intro{color:var(--muted);margin-top:8px;max-width:62ch}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px 20px;margin-top:16px}
+  .mut{color:var(--muted)}.small{font-size:.88rem}
+  a{color:var(--yellow)}
+
+  /* la tua posizione */
+  .io{display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px;align-items:center}
+  .io .pos{font-family:"Fredoka",sans-serif;font-size:2.4rem;line-height:1;color:var(--yellow)}
+  .io .pos small{font-size:1rem;color:var(--muted);font-family:"Nunito",sans-serif;font-weight:700}
+  .chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+  .chip{background:var(--bg-2);border:1px solid var(--line);border-radius:12px;padding:6px 12px;min-width:86px}
+  .chip b{display:block;font-family:"Fredoka",sans-serif;font-size:1.25rem;line-height:1.1}
+  .chip span{font-size:.78rem;color:var(--muted);font-weight:700}
+  .prossimo{margin-top:10px;font-size:.92rem}
+
+  /* medaglie */
+  .medaglie{display:grid;grid-template-columns:repeat(auto-fill,minmax(122px,1fr));gap:10px;margin-top:12px}
+  .med{display:flex;align-items:center;gap:10px;background:var(--bg-2);border:1px solid var(--line);border-radius:14px;padding:8px 10px}
+  .med.mia{border-color:var(--yellow);box-shadow:0 0 0 1px var(--yellow) inset}
+  .med .tv-medi{width:30px;height:35px;flex:none}
+  .med b{display:block;font-size:.88rem;line-height:1.2}.med small{color:var(--muted);font-size:.76rem;line-height:1.2;display:block}
+
+  /* schede e filtro */
+  .barra{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:24px 0 0}
+  .schede{display:flex;gap:6px;flex-wrap:wrap;flex:1}
+  .scheda{font:inherit;font-weight:800;font-size:.92rem;cursor:pointer;border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--text);border-radius:999px;padding:8px 14px}
+  .scheda.on{background:var(--yellow);color:var(--bg);border-color:var(--yellow)}
+  .solo{display:flex;align-items:center;gap:8px;font-weight:700;font-size:.92rem;color:var(--muted);cursor:pointer;user-select:none}
+  .solo input{width:18px;height:18px;accent-color:var(--yellow)}
+
+  /* podio */
+  .podio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;align-items:end;margin-top:8px}
+  .pp{display:flex;flex-direction:column;align-items:center;text-align:center;min-width:0}
+  .pp .nm{font-weight:800;margin-top:10px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .pp .val{font-size:.85rem;color:var(--muted);font-weight:700}
+  .gradino{width:100%;border-radius:14px 14px 6px 6px;margin-top:8px;display:grid;place-items:center;font-family:"Fredoka",sans-serif;font-size:1.6rem;color:rgba(29,26,47,.75)}
+  .pp.p1 .gradino{height:96px;background:linear-gradient(#ffe27a,#e0a52a)}
+  .pp.p2 .gradino{height:70px;background:linear-gradient(#f0f2fa,#a9aec6)}
+  .pp.p3 .gradino{height:52px;background:linear-gradient(#ffc79a,#c9783c)}
+  .pp.vuoto{opacity:.35}
+
+  /* elenco */
+  .righe{display:flex;flex-direction:column;margin-top:6px}
+  .riga{display:grid;grid-template-columns:44px auto minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 8px;border-top:1px solid var(--line)}
+  .riga:first-child{border-top:0}
+  .riga.me{background:rgba(255,207,74,.09);border-radius:12px}
+  .riga .n{font-family:"Fredoka",sans-serif;font-size:1.15rem;text-align:center;color:var(--muted)}
+  .riga .chi{min-width:0}
+  .riga .chi b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .riga .chi small{color:var(--muted);font-size:.8rem}
+  .riga .v{text-align:right;white-space:nowrap}
+  .riga .v b{font-family:"Fredoka",sans-serif;font-size:1.2rem}
+  .riga .v small{display:block;color:var(--muted);font-size:.74rem;font-weight:700}
+  .tag{font-size:.7rem;font-weight:800;padding:1px 7px;border-radius:99px;margin-left:6px;vertical-align:1px}
+  .tag.tu{background:var(--yellow);color:var(--bg)}.tag.am{background:rgba(61,220,132,.18);color:var(--green)}
+  .vuoto-l{color:var(--muted);text-align:center;padding:24px 6px}
+  .altri{margin-top:10px;text-align:center}
+  .btn{font:inherit;font-weight:800;cursor:pointer;border:1px solid var(--line);background:rgba(255,255,255,.07);color:var(--text);border-radius:12px;padding:9px 16px}
+  @media (max-width:560px){.card{padding:16px}.riga{grid-template-columns:30px auto minmax(0,1fr) auto;gap:9px}.io{grid-template-columns:minmax(0,1fr);justify-items:start}.gradino{font-size:1.2rem}}
+  .tv-copy{max-width:900px;margin:28px auto 0;padding:14px 16px 24px;text-align:center;font:12px/1.55 system-ui,sans-serif;color:#a9a3c9;opacity:.8}.tv-copy a{color:inherit}
+</style>
+<script>/* lingua: nasconde la pagina finché non è tradotta (vedi comune/tavolata.js) */try{var tvL=new URLSearchParams(location.search).get('lingua')||localStorage.getItem('tavolata-lingua')||(navigator.languages&&navigator.languages[0])||navigator.language||'it';if(!/^it/i.test(tvL))document.documentElement.className+=' tv-trad'}catch(e){}</script><style>html.tv-trad body{visibility:hidden}</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <a class="brand" href="../" aria-label="Tavolata, tutti i giochi"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="brand-name">Tavolata</span></a>
+    <span class="head-r"><a class="back" id="hub" href="../">🎲 Tutti i giochi</a><div id="tv-conto"></div></span>
+  </header>
+
+  <h1>🏆 Lega Tavolata</h1>
+  <p class="intro">Ogni partita che giochi vale <b>1 punto</b>, ogni vittoria <b>3 punti in più</b>, in tutti i giochi di Tavolata. Più sali in classifica, più preziosa è la medaglia che compare accanto alla tua foto, ovunque nel sito.</p>
+
+  <section class="card" id="io" aria-label="La tua posizione"><div class="mut">Caricamento…</div></section>
+
+  <section class="card" aria-label="Le medaglie">
+    <h2 style="font-size:1.2rem">🎖️ Le medaglie</h2>
+    <p class="small mut">Seguono la classifica generale (punti). La medaglia sta in basso a sinistra della foto profilo.</p>
+    <div class="medaglie" id="medaglie"></div>
+  </section>
+
+  <div class="barra">
+    <div class="schede" role="tablist" aria-label="Classifiche">
+      <button class="scheda on" data-k="punti" role="tab">🏅 Classifica</button>
+      <button class="scheda" data-k="vittorie" role="tab">🏆 Più vittorie</button>
+      <button class="scheda" data-k="partite" role="tab">🎮 Più partite</button>
+    </div>
+    <label class="solo"><input type="checkbox" id="solo"> Solo io e i miei amici</label>
+  </div>
+  <section class="card" id="podio-c" aria-label="Podio"><div class="podio" id="podio"></div></section>
+  <section class="card" aria-live="polite"><div class="righe" id="righe"><div class="vuoto-l">Caricamento…</div></div><div class="altri" id="altri"></div></section>
+  <p class="small mut" style="margin-top:14px">La classifica si aggiorna da sola, qualche secondo dopo la fine delle partite. Contano le partite giocate con un nome scelto; le partite contro i bot contano come le altre.</p>
+</div>
+
+<footer class="tv-copy">© 2026 Tavolata · Tutti i diritti riservati · <a href="../privacy/">Privacy</a><br>Progetto amatoriale: i nomi e i marchi dei giochi originali appartengono ai rispettivi proprietari.</footer>
+
+<script src="../comune/mqtt.min.js"></script>
+<script src="../comune/tavolata.js"></script>
+<script>
+'use strict';
+const T = window.Tavolata, esc = T.esc;
+const $ = s => document.querySelector(s);
+$('#hub').href = '../' + T.QS;
+const it = n => Math.round(+n || 0).toLocaleString('it-IT');
+const COL = { punti: 2, vittorie: 3, partite: 4 };
+const ETI = { punti: 'punti', vittorie: 'vittorie', partite: 'partite' };
+let scheda = 'punti', quanti = 50;
+try { const v = sessionStorage.getItem('lega-scheda'); if (COL[v]) scheda = v; } catch (e) { }
+
+/* elenco ordinato per la scheda scelta (la posizione generale resta quella del server) */
+function elenco() {
+  const d = T.lega.doc(); if (!d) return null;
+  let L = d.l.map((r, i) => ({ id: r[0], nome: (T.profiloDi(r[0]) || {}).nome || r[1], punti: r[2], vittorie: r[3], partite: r[4], giochi: r[5], gen: i + 1 }));
+  if ($('#solo').checked) { const amici = new Set(T.amici().map(a => a.id)); L = L.filter(x => x.id === T.id || amici.has(x.id)); }
+  if (scheda !== 'punti') L.sort((a, b) => b[scheda] - a[scheda] || a.gen - b.gen);
+  return L;
+}
+function medIco(m, cls) { return m ? `<span class="tv-medi ${cls || ''}" title="${esc(m.nome)}">${T.lega.medagliaSVG(m)}</span>` : ''; }
+
+function renderIo() {
+  const d = T.lega.doc(), box = $('#io');
+  if (!d) { box.innerHTML = '<div class="mut">Caricamento della classifica…</div>'; return; }
+  const me = T.lega.di(T.id), c = T.conto();
+  if (!me) {
+    box.innerHTML = `<div class="io">${T.avatarHTML(T.id, 72)}<div><h2 style="font-size:1.25rem">${c.nome ? esc(c.nome) + ', non sei ancora in classifica' : 'Non sei ancora in classifica'}</h2>
+      <p class="mut small" style="margin-top:4px">${c.nome ? 'Gioca una partita a un gioco qualsiasi: entri nella Lega da solo, qualche secondo dopo la fine.' : 'Scegli il tuo nome nel <a href="../profilo/' + T.QS + '">profilo</a> e gioca una partita: entri nella Lega da solo.'}</p>
+      <p class="mut small" style="margin-top:4px">In classifica ci sono già ${d.n} ${d.n === 1 ? 'giocatore' : 'giocatori'}.</p></div></div>`;
+    return;
+  }
+  const L = d.l, i = me.pos - 1;
+  let prossimo = '';
+  if (i === 0) prossimo = L.length > 1 ? `👑 Sei in testa alla Lega! Hai ${it(me.punti - L[1][2])} punti più di ${esc((T.profiloDi(L[1][0]) || {}).nome || L[1][1])}.` : '👑 Sei in testa alla Lega!';
+  else {
+    const su = L[i - 1], manca = su[2] - me.punti + 1;
+    prossimo = `Ti ${manca === 1 ? 'manca 1 punto' : 'mancano ' + it(manca) + ' punti'} per superare <b>${esc((T.profiloDi(su[0]) || {}).nome || su[1])}</b> (${me.pos - 1}°): una vittoria vale 4 punti.`;
+  }
+  box.innerHTML = `<div class="io">${T.avatarHTML(T.id, 84)}<div style="min-width:0">
+    <div class="pos">${T.lingua === 'it' ? me.pos + '°' : '#' + me.pos} <small>su ${d.n}</small></div>
+    <div style="margin-top:4px;font-weight:800">${esc(c.nome || me.nome)}${me.medaglia ? ' · ' + esc(me.medaglia.nome) : ''}</div>
+    <div class="chips"><div class="chip"><b>${it(me.punti)}</b><span>punti</span></div><div class="chip"><b>${it(me.vittorie)}</b><span>vittorie</span></div><div class="chip"><b>${it(me.partite)}</b><span>partite</span></div><div class="chip"><b>${it(me.giochi)}</b><span>giochi diversi</span></div></div>
+    <div class="prossimo">${prossimo}</div></div></div>`;
+}
+function renderMedaglie() {
+  const me = T.lega.di(T.id), mia = me && me.medaglia && me.medaglia.k;
+  $('#medaglie').innerHTML = T.lega.MEDAGLIE.map(m => `<div class="med ${mia === m.k ? 'mia' : ''}">${medIco(m)}<div><b>${esc(m.nome)}</b><small>${esc(m.desc)}</small></div></div>`).join('');
+}
+function renderPodio(L) {
+  const top = [L[1], L[0], L[2]];   // 2° a sinistra, 1° al centro, 3° a destra
+  $('#podio').innerHTML = top.map((x, k) => {
+    const n = [2, 1, 3][k];
+    if (!x) return `<div class="pp p${n} vuoto"><div style="height:64px"></div><div class="gradino">${n}</div></div>`;
+    return `<div class="pp p${n}">${T.avatarHTML(x.id, n === 1 ? 76 : 60)}<div class="nm" translate="no">${esc(x.nome)}</div><div class="val">${it(x[scheda])} ${ETI[scheda]}</div><div class="gradino">${n}</div></div>`;
+  }).join('');
+}
+function renderLista() {
+  const L = elenco();
+  if (!L) { $('#righe').innerHTML = '<div class="vuoto-l">Caricamento della classifica…</div>'; $('#podio-c').style.display = 'none'; return; }
+  $('#podio-c').style.display = L.length ? '' : 'none';
+  if (L.length) renderPodio(L);
+  if (!L.length) { $('#righe').innerHTML = `<div class="vuoto-l">${$('#solo').checked ? 'Né tu né i tuoi amici siete ancora in classifica.' : 'Ancora nessuno in classifica: gioca la prima partita!'}</div>`; $('#altri').innerHTML = ''; return; }
+  const amici = new Set(T.amici().map(a => a.id));
+  $('#righe').innerHTML = L.slice(0, quanti).map((x, i) => `<div class="riga ${x.id === T.id ? 'me' : ''}">
+      <div class="n">${i + 1}</div>${T.avatarHTML(x.id, 40)}
+      <div class="chi"><b><span translate="no">${esc(x.nome)}</span>${x.id === T.id ? '<span class="tag tu">tu</span>' : amici.has(x.id) ? '<span class="tag am">amico</span>' : ''}</b><small>${scheda === 'punti' ? `${it(x.vittorie)} ${x.vittorie === 1 ? 'vittoria' : 'vittorie'} · ${it(x.partite)} ${x.partite === 1 ? 'partita' : 'partite'}` : `${it(x.punti)} ${x.punti === 1 ? 'punto' : 'punti'} · ${x.gen}° nella Lega`}</small></div>
+      <div class="v"><b>${it(x[scheda])}</b><small>${ETI[scheda]}</small></div></div>`).join('');
+  $('#altri').innerHTML = L.length > quanti ? `<button class="btn" id="piu">Mostra altri (${L.length - quanti})</button>` : '';
+  const b = $('#piu'); if (b) b.onclick = () => { quanti += 100; renderLista(); };
+}
+function render() { renderIo(); renderMedaglie(); renderLista(); }
+let rq = false; const presto = () => { if (rq) return; rq = true; requestAnimationFrame(() => { rq = false; render(); }); };
+document.querySelectorAll('.scheda').forEach(b => { b.classList.toggle('on', b.dataset.k === scheda); b.onclick = () => { scheda = b.dataset.k; try { sessionStorage.setItem('lega-scheda', scheda); } catch (e) { } document.querySelectorAll('.scheda').forEach(x => x.classList.toggle('on', x === b)); quanti = 50; renderLista(); }; });
+$('#solo').onchange = () => { quanti = 50; renderLista(); };
+['lega', 'profilo', 'profili', 'amici'].forEach(e => addEventListener('tavolata:' + e, presto));
+render();
+</script>
+</body>
+</html>

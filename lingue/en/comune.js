@@ -526,3 +526,37 @@
     [/^Impostazioni$/, 'Settings']
   ]
 });
+
+/* --- Lega Tavolata, medaglie e menu del profilo (1/12/2026) --- */
+(window.TV_LINGUA = window.TV_LINGUA || []).push({
+  lingua: 'en',
+  testi: {
+    'Menu': 'Menu', '☰ Menu': '☰ Menu', 'Menu del profilo': 'Profile menu', 'Lingua': 'Language',
+    'Aggiungi i tuoi amici': 'Add your friends',
+    'Lega Tavolata': 'Tavolata League', '🏆 Lega Tavolata': '🏆 Tavolata League', 'Classifica e medaglie': 'Leaderboard and medals',
+    'Profilo e statistiche': 'Profile and stats', 'Nome, foto e partite di tutti i giochi': 'Name, picture and games from every game',
+    'Salva con Google': 'Save with Google', 'Ritrovi tutto su ogni dispositivo': 'Find everything on every device', 'Salvato': 'Saved',
+    'Offrici un caffè su Ko-fi': 'Buy us a coffee on Ko-fi',
+    'Caricamento della classifica…': 'Loading the leaderboard…', '🏆 Tutta la classifica': '🏆 Full leaderboard', '· tu': '· you',
+    'Gioca una partita per entrare in classifica: 1 punto per ogni partita, 3 in più per ogni vittoria.': 'Play a game to enter the leaderboard: 1 point per game, 3 more for every win.',
+    'Scegli un nome e gioca una partita per entrare in classifica.': 'Pick a name and play a game to enter the leaderboard.',
+    "Medaglia d'oro": 'Gold medal', "Medaglia d'argento": 'Silver medal', 'Medaglia di bronzo': 'Bronze medal',
+    'Medaglia Top 10': 'Top 10 medal', 'Medaglia Top 25': 'Top 25 medal', 'Medaglia Top 50': 'Top 50 medal',
+    '1° posto': '1st place', '2° posto': '2nd place', '3° posto': '3rd place',
+    'dal 4° al 10° posto': '4th to 10th place', "dall'11° al 25° posto": '11th to 25th place', 'dal 26° al 50° posto': '26th to 50th place',
+    'punti': 'points', 'punto': 'point', 'vittorie': 'wins', 'vittoria': 'win', 'partite': 'games', 'partita': 'game'
+  },
+  schemi: [
+    [/^(\d+)°$/, '#$1'],
+    [/^(\d+)° posto su (\d+)$/, '#$1 of $2'],
+    [/^(\d+)° posto su (\d+) · (.+)$/, (m, a, b, c, tr) => `#${a} of ${b} · ${tr(c) || c}`],
+    [/^🏆 (\d+)° nella Lega · ([\d.]+) punt[oi]$/, (m, a, b) => `🏆 #${a} in the League · ${b.replace(/\./g, ',')} ${b === '1' ? 'point' : 'points'}`],
+    [/^Lega Tavolata: (\d+)° posto$/, 'Tavolata League: #$1'],
+    [/^Salvato · (.+)$/, 'Saved · $1'],
+    [/^Codice amico (\S+)$/, 'Friend code $1'],
+    [/^([\d.]+) punt[oi]$/, (m, n) => n.replace(/\./g, ',') + (n === '1' ? ' point' : ' points')],
+    [/^([\d.]+) punt[oi] · ([\d.]+) vittori[ae] · ([\d.]+) partit[ae]$/, (m, a, b, c) => `${a.replace(/\./g, ',')} ${a === '1' ? 'point' : 'points'} · ${b.replace(/\./g, ',')} ${b === '1' ? 'win' : 'wins'} · ${c.replace(/\./g, ',')} ${c === '1' ? 'game' : 'games'}`],
+    [/^([\d.]+) vittori[ae] · ([\d.]+) partit[ae]$/, (m, b, c) => `${b.replace(/\./g, ',')} ${b === '1' ? 'win' : 'wins'} · ${c.replace(/\./g, ',')} ${c === '1' ? 'game' : 'games'}`],
+    [/^([\d.]+) punt[oi] · (\d+)° nella Lega$/, (m, a, b) => `${a.replace(/\./g, ',')} ${a === '1' ? 'point' : 'points'} · #${b} in the League`]
+  ]
+});

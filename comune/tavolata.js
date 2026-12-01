@@ -495,6 +495,8 @@
       aggiornaDom(id); emit('profili', { id }); render();
     } else if (p[0] === 'utenti' && p[2] === 'riepilogo') {
       if (d && typeof d === 'object') { RIEP[p[1]] = d; emit('riepilogo', { id: p[1] }); }
+    } else if (p[0] === 'lega' && p[1] === 'classifica') {
+      impostaLega(d);
     } else if (p[0] === 'presenza') {
       if (p[1] === C.id) { if (d && !d.on && Net.ok) pubPresenza(true); return; }
       PRES[p[1]] = d && typeof d === 'object' ? { on: !!d.on, t: +d.t || 0, dove: String(d.dove || ''), gioca: !!d.gioca, stanza: d.stanza && typeof d.stanza === 'object' ? { gioco: String(d.stanza.gioco || ''), code: String(d.stanza.code || '').slice(0, 5), vis: String(d.stanza.vis || '') } : null } : null;
@@ -607,6 +609,58 @@
     if (st && st.view === 'game' && st.S && st.S.status === 'playing' && st.code !== code) {
       conferma('Stai giocando una partita', 'Se esci adesso, la partita continua senza di te. Vuoi andare lo stesso?', 'Vai', fai);
     } else fai();
+  }
+
+  /* =========================================================
+     LEGA TAVOLATA (1/12/2026)
+     La classifica la calcola il server (server/worker.js) dai riepiloghi pubblici
+     e la pubblica su tavolata/v1/lega/classifica: [id, nome, punti, vittorie, partite, giochi].
+     Punti = 3 per ogni vittoria + 1 per ogni partita. La posizione dà la medaglia,
+     che compare in basso a sinistra della foto profilo in tutta Tavolata.
+     ========================================================= */
+  const LEGA = { doc: null, pos: new Map(), riga: new Map() };
+  const MEDAGLIE = [
+    { k: 'oro', fino: 1, nome: 'Medaglia d\'oro', desc: '1° posto', c: ['#fff6b0', '#ffcf4a', '#a5670a'], n: ['#e2453c', '#ff8a6a'], tx: '1' },
+    { k: 'argento', fino: 2, nome: 'Medaglia d\'argento', desc: '2° posto', c: ['#ffffff', '#d5d9ea', '#6f7590'], n: ['#3f8fe0', '#7cc0ff'], tx: '2' },
+    { k: 'bronzo', fino: 3, nome: 'Medaglia di bronzo', desc: '3° posto', c: ['#ffe0c2', '#e08a4a', '#83431a'], n: ['#2fbf8f', '#6fe0b6'], tx: '3' },
+    { k: 'top10', fino: 10, nome: 'Medaglia Top 10', desc: 'dal 4° al 10° posto', c: ['#f0dcff', '#b07ae6', '#4f2186'], n: ['#a05ad8', '#d0a2ff'], tx: '10' },
+    { k: 'top25', fino: 25, nome: 'Medaglia Top 25', desc: 'dall\'11° al 25° posto', c: ['#dff4ff', '#5bb6f7', '#1a5690'], n: ['#4dabf7', '#a5d8ff'], tx: '25' },
+    { k: 'top50', fino: 50, nome: 'Medaglia Top 50', desc: 'dal 26° al 50° posto', c: ['#e2f9d8', '#66cc66', '#226b33'], n: ['#5ac85a', '#a9e89a'], tx: '50' }
+  ];
+  const medagliaPos = pos => pos ? MEDAGLIE.find(m => pos <= m.fino) || null : null;
+  const medagliaDi = id => medagliaPos(LEGA.pos.get(id));
+  function impostaLega(d) {
+    if (!d || typeof d !== 'object' || !Array.isArray(d.l)) return;
+    const prima = new Map(LEGA.pos);
+    LEGA.doc = d; LEGA.pos = new Map(); LEGA.riga = new Map();
+    d.l.forEach((r, i) => { if (Array.isArray(r) && /^u-[A-Z0-9]{8}$/.test(r[0])) { LEGA.pos.set(r[0], i + 1); LEGA.riga.set(r[0], r); } });
+    /* ridisegna solo gli avatar la cui medaglia è cambiata */
+    new Set([...prima.keys(), ...LEGA.pos.keys()]).forEach(id => { if ((medagliaPos(prima.get(id)) || {}).k !== (medagliaDi(id) || {}).k) aggiornaAv(id); });
+    emit('lega', d); render();
+  }
+  function medagliaSVG(m) {
+    return `<svg viewBox="0 0 24 28" aria-hidden="true"><path d="M4 0h7l3 10-6 3z" fill="${m.n[0]}"/><path d="M20 0h-7l-3 10 6 3z" fill="${m.n[1]}"/><circle cx="12" cy="17.5" r="10.2" fill="#1d1a2f"/><circle cx="12" cy="17.5" r="8.8" fill="${m.c[1]}"/><circle cx="12" cy="17.5" r="6.6" fill="none" stroke="${m.c[2]}" stroke-opacity=".55" stroke-width="1.2"/><path d="M6.6 14.4a6.4 6.4 0 0 1 6-3.6" stroke="${m.c[0]}" stroke-width="1.8" fill="none" stroke-linecap="round"/><text x="12" y="${m.tx.length > 1 ? 20.4 : 21.2}" text-anchor="middle" font-size="${m.tx.length > 1 ? 8.2 : 10.5}" font-weight="900" font-family="system-ui,-apple-system,Segoe UI,sans-serif" fill="${m.c[2]}">${m.tx}</text></svg>`;
+  }
+  /* medaglia dentro l'avatar: il disco sta sul bordo della foto, in basso a sinistra (metà fuori, metà sopra) */
+  function medagliaAv(id, size) {
+    const m = medagliaDi(id); if (!m || size < 24) return '';
+    const w = Math.max(16, Math.round(size * 0.5)), h = Math.round(w * 28 / 24);
+    const x = Math.round(size * 0.146 - w / 2), y = Math.round(size * 0.854 - h * 17.5 / 28);
+    return `<i class="tv-med tv-med-${m.k}" style="width:${w}px;height:${h}px;left:${x}px;top:${y}px" title="${esc('Lega Tavolata: ' + LEGA.pos.get(id) + '° posto')}">${medagliaSVG(m)}</i>`;
+  }
+  function legaDi(id) {
+    const r = LEGA.riga.get(id); if (!r) return null;
+    return { id, nome: r[1], punti: r[2], vittorie: r[3], partite: r[4], giochi: r[5], pos: LEGA.pos.get(id), medaglia: medagliaDi(id) };
+  }
+  const legaNum = (pu, v, pa) => `${it(pu)} ${pu === 1 ? 'punto' : 'punti'} · ${it(v)} ${v === 1 ? 'vittoria' : 'vittorie'} · ${it(pa)} ${pa === 1 ? 'partita' : 'partite'}`;
+  /* riquadro della Lega nella home di Tavolata */
+  function legaHomeHTML() {
+    if (!LEGA.doc) return `<div class="tv-mut tv-small">Caricamento della classifica…</div>`;
+    const io = legaDi(C.id), top = LEGA.doc.l.slice(0, 3);
+    const riga = (r, i) => `<div class="tv-item">${avatarHTML(r[0], 36)}<div class="tv-tx"><b><span>${LINGUA === 'it' ? (i + 1) + '°' : '#' + (i + 1)}</span> <span translate="no">${esc((profiloDi(r[0]) || {}).nome || r[1])}</span>${r[0] === C.id ? ' <span class="tv-on tv-small">· tu</span>' : ''}</b><small>${legaNum(r[2], r[3], r[4])}</small></div></div>`;
+    const mio = io ? `<div class="tv-note" style="margin:0 0 8px">🏆 <b>${io.pos}° posto su ${LEGA.doc.n}</b> · <b>${it(io.punti)} punti</b>${io.medaglia ? `<br><span class="tv-small">${esc(io.medaglia.nome)}</span>` : ''}</div>`
+      : `<div class="tv-small tv-mut" style="margin-bottom:8px">${C.nome ? 'Gioca una partita per entrare in classifica: 1 punto per ogni partita, 3 in più per ogni vittoria.' : 'Scegli un nome e gioca una partita per entrare in classifica.'}</div>`;
+    return mio + (top.length ? `<div class="tv-list">${top.map(riga).join('')}</div>` : '') + `<div style="margin-top:10px"><a class="tv-btn tv-sm tv-pri" href="${BASE}lega/${QS}">🏆 Tutta la classifica</a></div>`;
   }
 
   /* =========================================================
@@ -1259,8 +1313,25 @@
   .tv-btn.tv-pri{background:#ffcf4a;color:#1d1a2f;border-color:#ffcf4a}.tv-btn.tv-pri:hover{background:#ffd966}
   .tv-btn.tv-ok{background:#3ddc84;color:#0d3320;border-color:#3ddc84}.tv-btn.tv-sm{font-size:13px;padding:6px 10px;border-radius:10px}
   .tv-btn.tv-gh{background:transparent}.tv-badge{min-width:19px;height:19px;padding:0 5px;border-radius:99px;background:#ff6b6b;color:#fff;font-size:12px;font-weight:800;display:inline-grid;place-items:center}
-  .tv-av{flex:none;border-radius:50%;display:inline-grid;place-items:center;overflow:hidden;color:#1d1a2f;font-weight:800;position:relative;font-family:inherit}
-  .tv-av img{width:100%;height:100%;object-fit:cover;display:block}
+  .tv-av{flex:none;border-radius:50%;display:inline-grid;place-items:center;overflow:visible;color:#1d1a2f;font-weight:800;position:relative;font-family:inherit}
+  .tv-av img{width:100%;height:100%;object-fit:cover;display:block;border-radius:50%}
+  .tv-med{position:absolute;z-index:1;display:block;line-height:0;filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.55))}
+  .tv-med svg{width:100%;height:100%;display:block}
+  .tv-med-oro svg{animation:tvOro 2.6s ease-in-out infinite}
+  @keyframes tvOro{0%,100%{filter:none}50%{filter:brightness(1.25) drop-shadow(0 0 3px #ffcf4a)}}
+  .tv-medi{display:inline-block;width:18px;height:21px;vertical-align:-5px;line-height:0}.tv-medi svg{width:100%;height:100%}
+  .tv-voci{display:flex;flex-direction:column;gap:4px;margin:0 0 12px}
+  .tv-voce{font:inherit;width:100%;display:flex;align-items:center;gap:12px;padding:11px 12px;border-radius:14px;border:1px solid transparent;background:rgba(255,255,255,.045);color:#f4f1ff;text-decoration:none;cursor:pointer;text-align:left;font-weight:700;font-size:15px;line-height:1.25}
+  .tv-voce:hover{background:rgba(255,255,255,.09)}
+  .tv-voce .tv-vi{width:24px;text-align:center;font-size:18px;flex:none}
+  .tv-voce .tv-vt{flex:1;min-width:0}.tv-voce .tv-vt small{display:block;font-weight:600;font-size:12px;color:#a9a3c9}
+  .tv-voce .tv-vf{color:#a9a3c9;font-size:18px;flex:none;transition:transform .2s}
+  .tv-tend.on > .tv-voce{background:rgba(255,207,74,.1);border-color:rgba(255,207,74,.35)}
+  .tv-tend.on > .tv-voce .tv-vf{transform:rotate(180deg)}
+  .tv-tend-c{padding:10px 4px 6px 10px;margin:4px 0 6px 18px;border-left:2px solid rgba(255,207,74,.35)}
+  .tv-voce select.tv-lingua{flex:none}
+  .tv-conto-btn{padding:5px 12px 5px 5px!important;border-radius:99px!important}
+  .tv-conto-btn .tv-mn{font-size:17px;line-height:1;opacity:.85;margin-left:2px}
   .tv-dot{position:absolute;right:-1px;bottom:-1px;width:30%;height:30%;min-width:9px;min-height:9px;border-radius:50%;background:#3ddc84;border:2px solid #1d1a2f}
   [data-tv-id] > img.tv-foto{width:100%;height:100%;object-fit:cover;border-radius:inherit;display:block}
   [data-tv-id] > .tv-emo{font-size:1.05em;line-height:1}
@@ -1319,7 +1390,7 @@
     const p = profiloDi(id) || { nome: '?', colore: '#9e9cd9' };
     size = size || 36;
     const inner = p.foto ? `<img src="${p.foto}" alt="">` : p.emoji ? `<span style="font-size:${Math.round(size * .55)}px">${esc(p.emoji)}</span>` : `<span style="font-size:${Math.round(size * .45)}px">${iniziale(p.nome)}</span>`;
-    return `<span class="tv-av" data-tv-av="${esc(id)}" style="width:${size}px;height:${size}px;background:${okCol(p.colore) ? p.colore : '#9e9cd9'}">${inner}${punto && online(id) ? '<i class="tv-dot"></i>' : ''}</span>`;
+    return `<span class="tv-av" data-tv-av="${esc(id)}" style="width:${size}px;height:${size}px;background:${okCol(p.colore) ? p.colore : '#9e9cd9'}">${inner}${punto && online(id) ? '<i class="tv-dot"></i>' : ''}${medagliaAv(id, size)}</span>`;
   }
   /* foto/emoji del profilo dentro l'avatar disegnato dal gioco */
   function conFoto(html, p) {
@@ -1334,6 +1405,9 @@
   function aggiornaDom(id) {
     const pr = profiloDi(id); const inner = innerFoto(pr);
     if (inner) document.querySelectorAll(`[data-tv-id="${id}"]`).forEach(el => { if (el.innerHTML !== inner) el.innerHTML = inner; });
+    aggiornaAv(id);
+  }
+  function aggiornaAv(id) {
     document.querySelectorAll(`[data-tv-av="${id}"]`).forEach(el => { const w = parseInt(el.style.width) || 36; const tmp = document.createElement('div'); tmp.innerHTML = avatarHTML(id, w, !!el.querySelector('.tv-dot')); el.replaceWith(tmp.firstChild); });
   }
 
@@ -1394,6 +1468,8 @@
     else if (a === 'unisciti') vai(b.dataset.g, b.dataset.c);
     else if (a === 'entra-pub') vai(b.dataset.g, b.dataset.c);
     else if (a === 'conto') apriPannello();
+    else if (a === 'amici') apriPannello('amici');
+    else if (a === 'tendina') { APERTE[b.dataset.s] = !APERTE[b.dataset.s]; renderPannello(); }
     else if (a === 'chiudi') chiudiPannello();
     else if (a === 'copia') copia(b.dataset.txt, b.dataset.ok || 'Copiato');
     else if (a === 'dona-presto') avviso('☕ Le donazioni arriveranno presto. Grazie del pensiero!');
@@ -1436,14 +1512,24 @@
   const richiesteInArrivo = () => Object.values(POSTA).filter(m => m.tipo === 'amicizia');
   const nonLette = () => Object.values(POSTA).filter(m => m.tipo === 'amicizia' || (m.tipo === 'invito' && Date.now() - m.t < INVITO_MS)).length;
 
-  /* ---- pannello laterale "Amici e profilo" ---- */
+  /* ---- menu del profilo (pannello laterale) ----
+     Dal 1/12/2026: premendo il profilo si apre un menu con tutto (amici in una tendina, Lega,
+     profilo, Google, domande, Ko-fi, lingua). Sostituisce i tanti pulsanti nelle intestazioni. */
   let pannelloAperto = false;
-  function apriPannello() { pannelloAperto = true; ensureDrawer(); renderPannello(); requestAnimationFrame(() => { document.getElementById('tv-velo').classList.add('on'); document.getElementById('tv-dr').classList.add('on'); }); }
+  const APERTE = { amici: false, google: false };
+  function apriPannello(sez) {
+    pannelloAperto = true;
+    /* gli amici si aprono da soli se c'è qualcosa da fare lì (richieste, inviti dalla stanza) */
+    APERTE.amici = sez === 'amici' || puoInvitare() || richiesteInArrivo().length > 0;
+    if (sez === 'google') APERTE.google = true;
+    ensureDrawer(); renderPannello();
+    requestAnimationFrame(() => { document.getElementById('tv-velo').classList.add('on'); document.getElementById('tv-dr').classList.add('on'); });
+  }
   function chiudiPannello() { pannelloAperto = false; const v = document.getElementById('tv-velo'), d = document.getElementById('tv-dr'); if (v) v.classList.remove('on'); if (d) d.classList.remove('on'); }
   function ensureDrawer() {
     if (document.getElementById('tv-dr')) return;
     const v = document.createElement('div'); v.id = 'tv-velo'; v.onclick = chiudiPannello; document.body.appendChild(v);
-    const d = document.createElement('aside'); d.id = 'tv-dr'; d.className = 'tv-dr'; d.setAttribute('aria-label', 'Amici e profilo'); document.body.appendChild(d);
+    const d = document.createElement('aside'); d.id = 'tv-dr'; d.className = 'tv-dr'; d.setAttribute('aria-label', 'Menu'); document.body.appendChild(d);
     document.addEventListener('keydown', e => { if (e.key === 'Escape' && pannelloAperto) chiudiPannello(); });
   }
   function rigaAmico(a, conInvita) {
@@ -1459,6 +1545,17 @@
     const st = statoGioco();
     return !!(st && st.view === 'game' && st.code && st.S && st.S.status === 'lobby' && (st.S.host === C.id || !st.S.vis || st.S.vis === 'pubblica'));
   }
+  function amiciHTML(inv, ric, usc) {
+    return `<div class="tv-panel" style="margin-bottom:12px"><div class="tv-small tv-mut">Il tuo codice amico</div><div class="tv-row tv-between"><span class="tv-codice">${codiceAmico(C.id)}</span><span class="tv-row"><button class="tv-btn tv-sm" data-tv="copia" data-txt="${codiceAmico(C.id)}" data-ok="Codice copiato">Copia</button><button class="tv-btn tv-sm" data-tv="copia" data-txt="${esc(BASE + 'profilo/#' + C.id.slice(2))}" data-ok="Link copiato: mandalo a chi vuoi aggiungere">Link</button></span></div>
+      <div class="tv-small tv-mut" style="margin-top:6px">Dallo agli amici: con questo codice ti aggiungono e potete invitarvi a giocare senza mandarvi codici di partita.</div></div>
+      ${inv ? `<div class="tv-note" style="margin:0 0 10px">Sei in una stanza: premi <b>Invita</b> accanto a un amico e gli arriva l'invito, ovunque sia nella sala giochi.</div>` : ''}
+      ${ric.length ? `<h3 style="margin-top:6px">Richieste di amicizia <span class="tv-badge">${ric.length}</span></h3><div class="tv-list">${ric.map(m => `<div class="tv-item">${avatarHTML(m.da, 38)}<div class="tv-tx"><b>${esc((profiloDi(m.da) || m).nome)}</b><small>${quando(m.t)}</small></div><button class="tv-btn tv-sm tv-gh" data-tv="no-am" data-id="${m.da}">No</button><button class="tv-btn tv-sm tv-ok" data-tv="si-am" data-id="${m.da}">Accetta</button></div>`).join('')}</div>` : ''}
+      ${A.lista.length ? `<div class="tv-list">${amiciOrdinati().map(a => rigaAmico(a, inv)).join('')}</div>` : `<div class="tv-mut tv-small">Non hai ancora amici qui. Scrivi sotto il codice amico di qualcuno, oppure mandagli il tuo.</div>`}
+      <h3 style="margin-top:16px">Aggiungi un amico</h3>
+      <div class="tv-row" style="flex-wrap:nowrap"><input id="tv-codice-in" class="tv-in" style="flex:1;min-width:0;text-transform:uppercase;letter-spacing:1px" maxlength="20" placeholder="Codice amico (ABCD-EF23)"><button class="tv-btn tv-pri" data-tv="agg-codice">Aggiungi</button></div>
+      <div id="tv-codice-esito" class="tv-small tv-mut" style="margin-top:6px"></div>
+      ${usc.length ? `<div class="tv-list">${usc.map(u => `<div class="tv-item">${avatarHTML(u.id, 32)}<div class="tv-tx"><b>${esc((profiloDi(u.id) || {}).nome || codiceAmico(u.id))}</b><small>Richiesta mandata · in attesa</small></div><button class="tv-btn tv-sm tv-gh" data-tv="annulla" data-id="${u.id}">Annulla</button></div>`).join('')}</div>` : ''}`;
+  }
   function renderPannello() {
     const d = document.getElementById('tv-dr'); if (!d || !pannelloAperto) return;
     if (FIREBASE && !GG.user) ggCarica();
@@ -1467,21 +1564,25 @@
     const usc = A.uscite;
     const sc = d.scrollTop;
     const inp = document.getElementById('tv-codice-in'); const val = inp ? inp.value : ''; const foc = document.activeElement === inp;
+    const io = legaDi(C.id), on = quantiOnline();
+    const freccia = '<span class="tv-vf">›</span>';
+    const voce = (ico, testo, sotto, href, extra, nuovaScheda) => `<a class="tv-voce" href="${href}"${nuovaScheda ? ' target="_blank" rel="noopener"' : ''}><span class="tv-vi">${ico}</span><span class="tv-vt">${testo}${sotto ? `<small>${sotto}</small>` : ''}</span>${extra || ''}${freccia}</a>`;
+    const tendina = (k, ico, testo, sotto, extra, corpo) => `<div class="tv-tend ${APERTE[k] ? 'on' : ''}"><button type="button" class="tv-voce" data-tv="tendina" data-s="${k}" aria-expanded="${APERTE[k] ? 'true' : 'false'}"><span class="tv-vi">${ico}</span><span class="tv-vt">${testo}${sotto ? `<small>${sotto}</small>` : ''}</span>${extra || ''}<span class="tv-vf">▾</span></button>${APERTE[k] ? `<div class="tv-tend-c">${corpo()}</div>` : ''}</div>`;
+    const gs = FIREBASE ? ggStato() : null;
     d.innerHTML = `<button class="tv-btn tv-sm tv-gh tv-x" data-tv="chiudi" aria-label="Chiudi">✕</button>
-      <div class="tv-row" style="gap:12px;margin:4px 0 14px">${avatarHTML(C.id, 58)}<div><div style="font-size:20px;font-weight:800">${esc(C.nome || 'Senza nome')}</div><a class="tv-small" style="color:#ffcf4a" href="${BASE}profilo/${QS}">Profilo e statistiche →</a></div></div>
-      ${FIREBASE ? `<div class="tv-panel" style="margin-bottom:12px">${GG.stato === 'dentro' ? ggHTML(true) : `<div class="tv-small tv-mut" style="margin-bottom:8px">Salva nome, amici e statistiche: li ritrovi su ogni dispositivo.</div>${ggHTML(true)}`}</div>` : ''}
-      <div class="tv-panel" style="margin-bottom:12px"><div class="tv-small tv-mut">Il tuo codice amico</div><div class="tv-row tv-between"><span class="tv-codice">${codiceAmico(C.id)}</span><span class="tv-row"><button class="tv-btn tv-sm" data-tv="copia" data-txt="${codiceAmico(C.id)}" data-ok="Codice copiato">Copia</button><button class="tv-btn tv-sm" data-tv="copia" data-txt="${esc(BASE + 'profilo/#' + C.id.slice(2))}" data-ok="Link copiato: mandalo a chi vuoi aggiungere">Link</button></span></div>
-      <div class="tv-small tv-mut" style="margin-top:6px">Dallo agli amici: con questo codice ti aggiungono e potete invitarvi a giocare senza mandarvi codici di partita.</div></div>
-      ${inv ? `<div class="tv-note">Sei in una stanza: premi <b>Invita</b> accanto a un amico e gli arriva l'invito, ovunque sia nella sala giochi.</div>` : ''}
-      ${ric.length ? `<h3 style="margin-top:16px">Richieste di amicizia <span class="tv-badge">${ric.length}</span></h3><div class="tv-list">${ric.map(m => `<div class="tv-item">${avatarHTML(m.da, 38)}<div class="tv-tx"><b>${esc((profiloDi(m.da) || m).nome)}</b><small>${quando(m.t)}</small></div><button class="tv-btn tv-sm tv-gh" data-tv="no-am" data-id="${m.da}">No</button><button class="tv-btn tv-sm tv-ok" data-tv="si-am" data-id="${m.da}">Accetta</button></div>`).join('')}</div>` : ''}
-      <h3 style="margin-top:18px">Amici ${A.lista.length ? `<span class="tv-mut tv-small">${quantiOnline()} online su ${A.lista.length}</span>` : ''}</h3>
-      ${A.lista.length ? `<div class="tv-list">${amiciOrdinati().map(a => rigaAmico(a, inv)).join('')}</div>` : `<div class="tv-mut tv-small">Non hai ancora amici qui. Scrivi sotto il codice amico di qualcuno, oppure mandagli il tuo.</div>`}
-      <h3 style="margin-top:18px">Aggiungi un amico</h3>
-      <div class="tv-row" style="flex-wrap:nowrap"><input id="tv-codice-in" class="tv-in" style="flex:1;text-transform:uppercase;letter-spacing:1px" maxlength="20" placeholder="Codice amico (ABCD-EF23)"><button class="tv-btn tv-pri" data-tv="agg-codice">Aggiungi</button></div>
-      <div id="tv-codice-esito" class="tv-small tv-mut" style="margin-top:6px"></div>
-      ${usc.length ? `<div class="tv-list">${usc.map(u => `<div class="tv-item">${avatarHTML(u.id, 32)}<div class="tv-tx"><b>${esc((profiloDi(u.id) || {}).nome || codiceAmico(u.id))}</b><small>Richiesta mandata · in attesa</small></div><button class="tv-btn tv-sm tv-gh" data-tv="annulla" data-id="${u.id}">Annulla</button></div>`).join('')}</div>` : ''}
-      <div class="tv-sep"></div>
-      <div class="tv-small tv-mut">${Net.ok ? '🟢 Collegato' : '🟠 Mi sto collegando…'}</div>`;
+      <div class="tv-row" style="gap:14px;margin:6px 0 16px;flex-wrap:nowrap">${avatarHTML(C.id, 62)}<div style="min-width:0"><div style="font-size:20px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(C.nome || 'Senza nome')}</div>
+        <div class="tv-small tv-mut">${io ? `🏆 ${io.pos}° nella Lega · ${it(io.punti)} punti` : 'Codice amico ' + codiceAmico(C.id)}</div></div></div>
+      <nav class="tv-voci" aria-label="Menu">
+        ${tendina('amici', '👥', 'Amici', A.lista.length ? `${on} online su ${A.lista.length}` : 'Aggiungi i tuoi amici', ric.length ? `<span class="tv-badge">${ric.length}</span>` : on ? `<span class="tv-small tv-on">● ${on}</span>` : '', () => amiciHTML(inv, ric, usc))}
+        ${voce('🏆', 'Lega Tavolata', io ? `${io.pos}° posto su ${LEGA.doc.n}${io.medaglia ? ' · ' + io.medaglia.nome : ''}` : 'Classifica e medaglie', `${BASE}lega/${QS}`, io && io.medaglia ? `<span class="tv-medi">${medagliaSVG(io.medaglia)}</span>` : '')}
+        ${voce('📊', 'Profilo e statistiche', 'Nome, foto e partite di tutti i giochi', `${BASE}profilo/${QS}`)}
+        ${FIREBASE ? tendina('google', '☁️', 'Salva con Google', gs.stato === 'dentro' ? 'Salvato' + (gs.email ? ' · ' + esc(gs.email) : '') : 'Ritrovi tutto su ogni dispositivo', '', () => (gs.stato === 'dentro' ? '' : `<div class="tv-small tv-mut" style="margin-bottom:8px">Salva nome, amici e statistiche: li ritrovi su ogni dispositivo.</div>`) + ggHTML(false)) : ''}
+        ${voce('💬', 'Domande e commenti', '', `${BASE}bacheca/${GIOCO(PAGINA) ? '?gioco=' + PAGINA : ''}`)}
+        ${KOFI ? voce('☕', 'Sostieni Tavolata', 'Offrici un caffè su Ko-fi', esc(KOFI), '', true) : ''}
+        ${PAGINA !== 'home' ? voce('🎲', 'Tutti i giochi', '', `${BASE}${QS}`) : ''}
+        <div class="tv-voce" style="cursor:default"><span class="tv-vi">🌐</span><span class="tv-vt">Lingua</span>${linguaHTML('tv-lingua-sm')}</div>
+      </nav>
+      <div class="tv-small tv-mut tv-row tv-between"><span>${Net.ok ? '🟢 Collegato' : '🟠 Mi sto collegando…'}</span><a href="${BASE}privacy/" style="color:inherit">Privacy</a></div>`;
     d.scrollTop = sc;
     const ni = document.getElementById('tv-codice-in');
     if (ni) { ni.value = val; if (foc) ni.focus(); ni.onkeydown = e => { if (e.key === 'Enter') d.querySelector('[data-tv="agg-codice"]').click(); }; }
@@ -1491,8 +1592,7 @@
   function barraHTML() {
     const n = nonLette(), on = quantiOnline();
     return `<button class="tv-chi" data-tv="conto">${avatarHTML(C.id, 40)}<span><b>${esc(C.nome || 'Scegli il tuo nome')}</b><small>${A.lista.length ? (on ? `🟢 ${on} ${on === 1 ? 'amico online' : 'amici online'}` : `${A.lista.length} ${A.lista.length === 1 ? 'amico' : 'amici'} · nessuno online`) : 'Aggiungi gli amici per invitarli a giocare'}</small></span></button>
-      <button class="tv-btn tv-sm" data-tv="conto">👥 Amici ${n ? `<span class="tv-badge">${n}</span>` : ''}</button>
-      <a class="tv-btn tv-sm" href="${BASE}profilo/${QS}">📊 Profilo</a>${donaBreveHTML()}${linguaHTML('tv-lingua-sm')}`;
+      <button class="tv-btn tv-sm" data-tv="conto" aria-label="Menu">☰ Menu ${n ? `<span class="tv-badge">${n}</span>` : ''}</button>`;
   }
   /* ---- partite pubbliche in avvio ---- */
   function stanzeAttive(gioco) {
@@ -1539,8 +1639,8 @@
       const seduti = new Set((R.rawPosti || []).map(s => s.id));
       const L = amiciOrdinati().filter(a => !seduti.has(a.id));
       h += `<div class="tv-sep"></div><h3>Invita gli amici</h3>`;
-      h += L.length ? `<div class="tv-list">${L.slice(0, 8).map(a => rigaAmico(a, true)).join('')}</div>${L.length > 8 ? `<div style="margin-top:8px"><button class="tv-btn tv-sm" data-tv="conto">Tutti gli amici (${L.length})</button></div>` : ''}`
-        : `<div class="tv-small tv-mut">${A.lista.length ? 'Tutti i tuoi amici sono già qui!' : 'Non hai ancora amici: aggiungili con il loro codice amico e potrai invitarli con un clic.'} <button class="tv-btn tv-sm" data-tv="conto" style="margin-left:4px">👥 Amici</button></div>`;
+      h += L.length ? `<div class="tv-list">${L.slice(0, 8).map(a => rigaAmico(a, true)).join('')}</div>${L.length > 8 ? `<div style="margin-top:8px"><button class="tv-btn tv-sm" data-tv="amici">Tutti gli amici (${L.length})</button></div>` : ''}`
+        : `<div class="tv-small tv-mut">${A.lista.length ? 'Tutti i tuoi amici sono già qui!' : 'Non hai ancora amici: aggiungili con il loro codice amico e potrai invitarli con un clic.'} <button class="tv-btn tv-sm" data-tv="amici" style="margin-left:4px">👥 Amici</button></div>`;
     }
     /* chi è nella stanza ma non è ancora amico */
     const altri = (R.rawPosti || []).filter(s => s && /^u-[A-Z0-9]{8}$/.test(s.id) && s.id !== C.id && !eAmico(s.id) && ammesso(S, s.id));
@@ -1603,12 +1703,13 @@
       const b = document.getElementById('tv-barra'); if (b) { const h = barraHTML(); if (b.dataset.h !== hashStr(h)) { b.dataset.h = hashStr(h); b.innerHTML = h; } }
       const pl = document.getElementById('tv-pubbliche-l'); if (pl) pl.innerHTML = stanzeHTML(G ? G.id : null);
       const ps = document.getElementById('tv-stanza'); if (ps) { const h = stanzaHTML(); if (ps.dataset.h !== hashStr(h)) { ps.dataset.h = hashStr(h); ps.innerHTML = h; } }
-      const conto = document.getElementById('tv-conto'); if (conto) conto.innerHTML = `<button class="tv-btn" data-tv="conto" style="padding:5px 12px 5px 5px;border-radius:99px">${avatarHTML(C.id, 34)}<span>${esc(C.nome || 'Il mio profilo')}</span>${nonLette() ? `<span class="tv-badge">${nonLette()}</span>` : quantiOnline() ? `<span class="tv-small tv-on">● ${quantiOnline()}</span>` : ''}</button>`;
+      const conto = document.getElementById('tv-conto'); if (conto) { const h = `<button class="tv-btn tv-conto-btn" data-tv="conto" aria-label="Menu del profilo">${avatarHTML(C.id, 34)}<span>${esc(C.nome || 'Il mio profilo')}</span>${nonLette() ? `<span class="tv-badge">${nonLette()}</span>` : quantiOnline() ? `<span class="tv-small tv-on">● ${quantiOnline()}</span>` : ''}<span class="tv-mn" aria-hidden="true">☰</span></button>`; if (conto.dataset.h !== hashStr(h)) { conto.dataset.h = hashStr(h); conto.innerHTML = h; } }
+      const lh = document.getElementById('tv-lega-home'); if (lh) { const h = legaHomeHTML(); if (lh.dataset.h !== hashStr(h)) { lh.dataset.h = hashStr(h); lh.innerHTML = h; } }
       const tutte = document.getElementById('tv-stanze-tutte'); if (tutte) tutte.innerHTML = stanzeHTML(null, true);
       const co = document.getElementById('tv-corso');
       if (co && G) { verificaCorso(G.id); const h = corsoHTML(G.id); if (co.dataset.h !== hashStr(h)) { co.dataset.h = hashStr(h); co.innerHTML = h; co.style.display = h ? '' : 'none'; } }
       const ao = document.getElementById('tv-amici-online');
-      if (ao) { const L = amiciOrdinati().filter(a => online(a.id)); ao.innerHTML = L.length ? `<div class="tv-list">${L.map(a => rigaAmico(a, false)).join('')}</div>` : `<div class="tv-mut tv-small">${A.lista.length ? 'Nessun amico online in questo momento.' : 'Aggiungi i tuoi amici con il loro codice: qui vedrai chi è online e dove sta giocando.'} <button class="tv-btn tv-sm" data-tv="conto" style="margin-left:4px">👥 Amici</button></div>`; }
+      if (ao) { const L = amiciOrdinati().filter(a => online(a.id)); ao.innerHTML = L.length ? `<div class="tv-list">${L.map(a => rigaAmico(a, false)).join('')}</div>` : `<div class="tv-mut tv-small">${A.lista.length ? 'Nessun amico online in questo momento.' : 'Aggiungi i tuoi amici con il loro codice: qui vedrai chi è online e dove sta giocando.'} <button class="tv-btn tv-sm" data-tv="amici" style="margin-left:4px">👥 Amici</button></div>`; }
       renderAvvisi();
       renderPannello();
     });
@@ -1681,6 +1782,7 @@
     A.lista.forEach(a => { sub('presenza/' + a.id); chiediProfilo(a.id); });
     sub('posta/' + C.id + '/#');
     sub('utenti/' + C.id + '/profilo');
+    sub('lega/classifica');
     if (document.getElementById('tv-stanze-tutte')) sub('stanze/+/+');
     connetti();
     preparaCifra();
@@ -1763,6 +1865,7 @@
     collegato: () => Net.ok, esc, quando, render,
     broker: BROKER, controllaVersione, controllaConnessioni: subito => CLIENTI.forEach(c => { try { c.tvControlla(!!subito); } catch (e) { } }),
     kofi: KOFI, donaHTML: donaBreveHTML,
+    lega: { doc: () => LEGA.doc, di: legaDi, posizione: id => LEGA.pos.get(id) || 0, medaglia: medagliaDi, medagliaPos, medagliaSVG, MEDAGLIE },
     lingua: LINGUA, lingue: Object.assign({}, LINGUE), t: traduci, linguaHTML, traduciPagina: () => trAlbero(document),
     /* parola tradotta → parola italiana (per i giochi di parole: i confronti si fanno sempre in italiano) */
     originale: s => { if (!TR.on || s == null) return s; trCarica(); const k = String(s).trim().toLowerCase(); return TR.inverso.get(k) || s; },

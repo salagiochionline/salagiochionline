@@ -83,6 +83,9 @@
     [/^(\d.+?) · ha vinto (.+)$/, '$1 · won by $2'],
     [/^Colore (.+)$/, 'Colour $1'],
     [/^Contano le partite giocate con$/, 'Counts the games played with'],
-    [/^Aggiornate (.+)\.$/, (m, q, tr) => 'Updated ' + (tr(q) || q) + '.']
+    [/^Aggiornate (.+)\.$/, (m, q, tr) => 'Updated ' + (tr(q) || q) + '.'],
+    [/^🏆 Lega Tavolata: gioca una partita per entrare in classifica →$/, '🏆 Tavolata League: play a game to enter the leaderboard →'],
+    [/^(\d+)° nella Lega$/, '#$1 in the League'],
+    [/^· ([\d.]+) punt[oi] · ([\d.]+) vittori[ae] · ([\d.]+) partit[ae] →$/, (m, a, b, c) => `· ${a} ${a === '1' ? 'point' : 'points'} · ${b} ${b === '1' ? 'win' : 'wins'} · ${c} ${c === '1' ? 'game' : 'games'} →`]
   ]
 });

@@ -32,6 +32,8 @@
   .row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
   .me{display:grid;grid-template-columns:auto minmax(0,1fr);gap:22px;align-items:center}
   .bigav{position:relative}
+  .lega-riga{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;margin:0 0 10px;padding:6px 12px;border-radius:999px;background:rgba(255,207,74,.1);border:1px solid rgba(255,207,74,.3);color:var(--text);text-decoration:none;font-size:.9rem}
+  .lega-riga:hover{background:rgba(255,207,74,.18)}
   .bigav .tv-av{box-shadow:0 0 0 4px var(--bg-2),0 0 0 6px rgba(255,255,255,.15)}
   .lbl{font-size:.8rem;font-weight:800;letter-spacing:.6px;text-transform:uppercase;color:var(--muted);margin:14px 0 6px}
   .emo{display:flex;flex-wrap:wrap;gap:6px}
@@ -74,7 +76,7 @@
 <div class="wrap">
   <header>
     <a class="brand" href="../" aria-label="Tavolata, tutti i giochi"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="brand-name">Tavolata</span></a>
-    <div class="row"><span class="tv-lingua-slot"></span><a class="tv-btn" id="hub" href="../">🎲 Tutti i giochi</a><button class="tv-btn" data-tv="conto">👥 Amici</button></div>
+    <div class="row"><a class="tv-btn" id="hub" href="../">🎲 Tutti i giochi</a><div id="tv-conto"></div></div>
   </header>
   <main id="pagina"><div class="card mut">Caricamento…</div></main>
 </div>
@@ -190,6 +192,7 @@ function renderMio() {
   <div class="card me">
     <div class="bigav">${T.avatarHTML(T.id, 112)}</div>
     <div style="min-width:0;width:100%">
+      ${legaRiga(T.id, true)}
       <div class="lbl" style="margin-top:0">Il tuo nome</div>
       <div class="row"><input id="pnome" class="tv-in" maxlength="16" placeholder="Come ti chiami?" value="${esc(nmVal != null ? nmVal : c.nome)}" style="flex:1;min-width:180px;max-width:320px"><button class="tv-btn tv-pri" id="psalva">Salva</button><span id="pok" class="small mut"></span></div>
       <div class="lbl">Immagine</div>
@@ -268,6 +271,7 @@ function renderAmico(id) {
     <div>
       <h1>${p ? esc(p.nome) : 'Profilo'}</h1>
       <div class="mut">Codice amico <b style="color:var(--yellow);letter-spacing:1px">${T.codiceAmico(id)}</b>${amico ? ` · <span class="${s.on ? 'tv-on' : ''}">${esc(s.txt)}</span>` : ''}</div>
+      ${legaRiga(id, false)}
       ${!p ? '<p class="small mut" style="margin-top:8px">Cerco questa persona… se il codice è giusto, il profilo compare tra poco.</p>' : ''}
       <div class="row" style="margin-top:14px">
         ${amico ? `<span class="tv-on" style="font-weight:800">✓ Siete amici</span>${s.stanza ? `<button class="tv-btn tv-pri" data-tv="unisciti" data-g="${esc(s.stanza.gioco)}" data-c="${esc(s.stanza.code)}">Unisciti alla sua stanza</button>` : ''}<button class="tv-btn tv-gh" data-tv="rimuovi" data-id="${id}">Togli dagli amici</button>`
@@ -280,6 +284,13 @@ function renderAmico(id) {
   <div class="card"><h2>📊 Statistiche</h2>${ri && ri.giochi ? statsHTML(ri.giochi, false) + `<p class="small mut" style="margin-top:12px">Aggiornate ${esc(T.quando(ri.t))}.</p>` : '<div class="mut">Le statistiche arrivano appena questa persona apre la sala giochi.</div>'}</div>`;
 }
 
+/* posizione nella Lega Tavolata (con la medaglia) */
+function legaRiga(id, mio) {
+  const L = T.lega && T.lega.di(id);
+  if (!L) return mio ? `<a class="lega-riga" href="../lega/${T.QS}">🏆 Lega Tavolata: gioca una partita per entrare in classifica →</a>` : '';
+  return `<a class="lega-riga" href="../lega/${T.QS}">${L.medaglia ? `<span class="tv-medi">${T.lega.medagliaSVG(L.medaglia)}</span>` : '🏆'} <b>${L.pos}° nella Lega</b> · ${L.punti} punti · ${L.vittorie} vittorie · ${L.partite} partite →</a>`;
+}
+
 /* ---------------- disegno ---------------- */
 function render() {
   const q = quale();
@@ -288,7 +299,7 @@ function render() {
 }
 let t = null;
 const presto = () => { clearTimeout(t); t = setTimeout(() => { const a = document.activeElement; if (a && a.tagName === 'INPUT' && a.value && a.id !== 'pnome') return; render(); }, 120); };
-['profilo', 'profili', 'amici', 'stats', 'riepilogo', 'presenza', 'posta', 'google'].forEach(e => addEventListener('tavolata:' + e, presto));
+['profilo', 'profili', 'amici', 'stats', 'riepilogo', 'presenza', 'posta', 'google', 'lega'].forEach(e => addEventListener('tavolata:' + e, presto));
 addEventListener('hashchange', () => { render(); scrollTo(0, 0); });
 setInterval(presto, 15000);
 render();
