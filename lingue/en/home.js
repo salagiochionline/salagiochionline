@@ -35,6 +35,8 @@
     'Videogiochi': 'Video games',
     'Videogioco': 'Video game',
     'Quanto vuoi': 'As long as you like',
+    "Il gioco dell'oca, quello vero: salta di oca in oca, evita il pozzo e scappa dallo scheletro. In più la versione alcolica, le carte pazze, le caselle nascoste, le sfide e il quiz.": "The real Game of the Goose: hop from goose to goose, avoid the well and run from the skeleton. Plus a drinking version, crazy cards, hidden squares, challenges and a quiz.",
+    "15–40 min": "15–40 min",
     'Conquista il mondo a colpi di dadi: schiera le armate, gioca i tris e raggiungi per primo il tuo obiettivo segreto. Chi perde rosica!': 'Conquer the world one dice roll at a time: deploy your armies, play card sets and be the first to reach your secret objective. Losers get salty!',
     'Gioco di carte': 'Card game',
     'Gioco di dadi': 'Dice game',

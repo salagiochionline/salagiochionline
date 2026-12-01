@@ -123,6 +123,7 @@
     { id: 'blackjack', nome: 'Blackjack', colore: '#fab005', ico: '🂱', stats: 'bj-stats', nomeK: 'bj-name' },
     { id: 'solitario', nome: 'Solitario', colore: '#ff8c69', ico: '🂮', stats: 'so-stats', nomeK: 'so-name' },
     { id: 'rosicando', nome: 'Rosicando', colore: '#d4a373', ico: '🗺️', stats: 'rk-stats', nomeK: 'rk-name' },
+    { id: 'oca', nome: "L'Oca Forviante", colore: '#f1e3c6', ico: '🦆', stats: 'oc-stats', nomeK: 'oc-name' },
     /* Prato: gioco incrementale. Ogni "partita" è una sessione di gioco; inc = niente vittorie */
     { id: 'prato', nome: 'Prato', colore: '#7fdc5a', ico: '🌱', stats: 'pr-stats', nomeK: 'pr-name', inc: true }
   ];
@@ -684,6 +685,7 @@
     battaglianavale: rs => ({ extra: [['🚢 Navi affondate', sumOf(rs, r => r.st && r.st.sinks)], ['🛡️ Vittorie perfette', sumOf(rs, r => r.st && r.st.perfect)]] }),
     paroleincodice: rs => ({ extra: [['🤝 Pareggi', rs.filter(r => r.draw).length]] }),
     rosicando: rs => ({ vinte: rs.filter(r => r.champ || (r.rounds && r.rounds.length === 1 && r.rounds[0].won)).length, extra: [['🗺️ Territori conquistati', sumOf(rs, r => r.st && r.st.conq)], ['💀 Eliminazioni', sumOf(rs, r => r.st && r.st.elims)]] }),
+    oca: rs => ({ vinte: rs.filter(r => r.champ || (r.rounds && r.rounds.length === 1 && r.rounds[0].won)).length, extra: [['🦆 Oche prese', sumOf(rs, r => r.st && r.st.geese)], ['💀 Scheletri', sumOf(rs, r => r.st && r.st.morte)]] }),
     chepiccioni: rs => ({ vinte: rs.filter(r => r.champ || (r.rounds && r.rounds.length === 1 && r.rounds[0].won)).length, extra: [['🐦 Manche vinte', sumOf(rs, r => (r.rounds || []).filter(x => x.won).length)]] }),
     chiechi: rs => ({ extra: [['🤝 Pareggi', rs.filter(r => r.draw).length]] }),
     impostore: rs => ({ extra: [['⭐ Punti fatti', sumOf(rs, r => r.pts)]] }),
