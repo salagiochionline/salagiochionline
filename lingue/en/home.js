@@ -35,6 +35,7 @@
     'Videogiochi': 'Video games',
     'Videogioco': 'Video game',
     'Quanto vuoi': 'As long as you like',
+    'Conquista il mondo a colpi di dadi: schiera le armate, gioca i tris e raggiungi per primo il tuo obiettivo segreto. Chi perde rosica!': 'Conquer the world one dice roll at a time: deploy your armies, play card sets and be the first to reach your secret objective. Losers get salty!',
     'Gioco di carte': 'Card game',
     'Gioco di dadi': 'Dice game',
     'Gioco da tabellone': 'Board game',
