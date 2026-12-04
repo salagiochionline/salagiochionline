@@ -166,9 +166,40 @@ input:focus,select:focus{outline:2px solid var(--accent);outline-offset:1px}
 .pchip.tgt{cursor:pointer;border-color:#ffd43b;animation:pulse 1.2s infinite}
 .bubble{position:absolute;top:-12px;right:-4px;font-size:1.4rem;animation:bub 2.6s ease-out forwards;pointer-events:none;z-index:4}
 @keyframes bub{0%{transform:scale(0) translateY(10px);opacity:0}15%{transform:scale(1.2);opacity:1}80%{opacity:1}100%{transform:translateY(-20px);opacity:0}}
+.boardrow{flex:1;min-height:0;display:flex;gap:10px;padding-left:10px}
+.only-narrow{display:none!important}
+.legend.inmodal{width:auto;max-height:none;overflow:visible;padding:0}.legend.inmodal .lg-ico{background:#fffaf0}
+.legend{width:250px;flex:none;min-height:0;overflow-y:auto;padding:4px 2px 8px;scrollbar-width:thin}
+.lg-box{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:8px 8px 10px}
+.lg-box>summary{font-weight:700;font-size:.92rem;padding:2px 4px 6px;cursor:pointer;list-style:none}
+.lg-box>summary::-webkit-details-marker{display:none}
+.lg-note{font-size:.76rem;color:var(--muted);padding:0 4px 6px}
+.lg-list{display:flex;flex-direction:column;gap:2px}
+.lg-row{display:flex;gap:8px;align-items:flex-start;padding:5px 5px;border-radius:10px;cursor:default;outline:none}
+.lg-row:hover,.lg-row:focus{background:rgba(255,255,255,.08)}
+.lg-row.hid{opacity:.7}
+.lg-ico{width:38px;height:38px;flex:none;background:#fffaf0;border-radius:8px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.25)}
+.lg-goal{display:grid;place-items:center;font-size:1.3rem}
+.lg-t{font-size:.84rem;line-height:1.25}
+.lg-pos{color:var(--accent2);font-weight:600;font-size:.76rem}
+.lg-d{font-size:.76rem;line-height:1.3;color:var(--muted)}
+.lg-sub{font-weight:700;font-size:.8rem;margin:8px 4px 4px}
+.lg-bri{display:flex;flex-wrap:wrap;gap:4px;padding:0 2px}
+.lg-bri span{font-size:.72rem;background:rgba(255,255,255,.07);border-radius:99px;padding:2px 8px 2px 4px;white-space:nowrap}
+.lg-bri i{font-style:normal;margin-right:3px}
+#board .cell.lg .cbg{stroke:#ffb703;stroke-width:6}
+#board .cell.lg{filter:drop-shadow(0 0 6px #ffb703)}
+#board #goal.lg circle{stroke:#ffb703;stroke-width:6}
+.colpick{margin-top:14px}
+.colpick .cols{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.colb{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 6px 4px;border-radius:12px;background:rgba(255,255,255,.05);border:2px solid transparent;cursor:pointer;color:inherit;font:inherit;width:74px}
+.colb span{font-size:.7rem;max-width:66px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.colb.on{border-color:var(--accent2);background:color-mix(in srgb,var(--accent2) 18%,transparent)}
+.colb.taken{opacity:.4;cursor:not-allowed}
+.colb:not(.taken):not(.on):hover{background:rgba(255,255,255,.12)}
 .boardwrap{flex:1;min-height:0;position:relative;display:flex;align-items:center;justify-content:center;padding:4px 10px}
 #board{display:block;width:100%;height:100%;max-width:100%;max-height:100%;user-select:none;-webkit-user-select:none;touch-action:manipulation;filter:drop-shadow(0 12px 26px rgba(0,0,0,.45))}
-#board .num{font-weight:700;text-anchor:middle;dominant-baseline:central;font-family:Fredoka,sans-serif;pointer-events:none}
+#board .num{font-weight:700;text-anchor:middle;dominant-baseline:central;font-family:'Playfair Display',Georgia,serif;pointer-events:none}
 #board .emo{text-anchor:middle;dominant-baseline:central;pointer-events:none}
 #board .cell{cursor:default}
 #board .cell.can{cursor:pointer}
@@ -323,14 +354,16 @@ body.t-quiz .die{background:#f8f9fa;box-shadow:0 5px 0 #2b8a3e,0 10px 20px rgba(
   .maincol{display:grid;grid-template-columns:minmax(0,1fr) minmax(220px,38%);grid-template-rows:auto auto 1fr;}
   .maincol .status{grid-column:2;grid-row:1}
   .maincol .players{grid-column:2;grid-row:2;flex-wrap:wrap;overflow:visible}
-  .maincol .boardwrap{grid-column:1;grid-row:1/4}
+  .maincol .boardrow{grid-column:1;grid-row:1/4;padding-left:0}.boardrow>.legend{display:none}.only-narrow{display:inline-flex!important}
   .maincol .bottom{grid-column:2;grid-row:3;align-self:start;background:none;border:0}
   .pchip{padding:1px 7px 1px 3px;font-size:.72rem;gap:4px}
   .pchip .av{width:20px;height:20px;font-size:.62rem}
   .die{--d:36px;padding:5px}
   .prompt{max-height:90%}
 }
-@media (max-aspect-ratio:3/4){.boardwrap{align-items:flex-start;padding-top:8px}#board{height:auto;max-height:100%}}
+@media (max-aspect-ratio:3/4){.boardwrap{align-items:flex-start;padding-top:8px}#board{height:auto;max-height:100%}.boardrow{flex-direction:column;padding-left:0;gap:4px}.boardrow>.boardwrap{flex:none}.boardrow>.legend{order:2;width:auto;flex:1 1 0;padding:0 6px 4px}.boardrow>.legend .lg-list{display:grid;grid-template-columns:1fr 1fr;gap:2px 6px}.boardrow>.legend .lg-ico{width:30px;height:30px}.only-narrow{display:inline-flex!important}}
+@media (max-aspect-ratio:3/4) and (max-width:430px){.boardrow>.legend .lg-list{grid-template-columns:1fr}}
+@media (min-aspect-ratio:3/4) and (max-width:820px){.legend{width:190px}.lg-d{font-size:.72rem}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 
 </style>
@@ -537,6 +570,9 @@ function chatAperta() { if (innerWidth <= CHAT_BP) return false; try { return lo
   function createGame(players, options) {
     const o = normOptions(options);
     const ps = players.slice(0, MAXP).map((p, i) => ({ id: p.id, name: p.name, bot: !!p.bot, level: p.level || 'medio', status: 'in', col: i, st: newStats() }));
+    // colori scelti dai giocatori (10 colori), senza doppioni
+    { const used = new Set(); ps.forEach((q, i) => { const c = players[i].col; if (Number.isInteger(c) && c >= 0 && c < 10 && !used.has(c)) { q.col = c; used.add(c); } else q.col = -1; });
+      ps.forEach(q => { if (q.col < 0) { let c = 0; while (used.has(c)) c++; q.col = c; used.add(c); } }); }
     const G = { players: ps, order: ps.map(p => p.id), options: o, target: o.mode === 'torneo' ? o.games : 1, gameNo: 0, score: {}, wins: {}, results: [],
       log: [], logSeq: 0, events: [], evSeq: 0, now: Date.now(), first: rint(ps.length), phase: 'turn', L: o.lung, used: { quiz: [], mai: [], prob: [], cat: [], sfide: [] } };
     ps.forEach(p => { G.score[p.id] = 0; G.wins[p.id] = 0; });
@@ -1603,8 +1639,9 @@ const genCode = () => { const a = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let s = ''
 const clone = o => JSON.parse(JSON.stringify(o));
 const ls = { get(k) { try { return localStorage.getItem(k) } catch (e) { return null } }, set(k, v) { try { localStorage.setItem(k, v) } catch (e) { } }, del(k) { try { localStorage.removeItem(k) } catch (e) { } } };
 const ss = { get(k) { try { return sessionStorage.getItem(k) } catch (e) { return null } }, set(k, v) { try { sessionStorage.setItem(k, v) } catch (e) { } } };
-const PCOL = ['#ff6b6b', '#4dabf7', '#51cf66', '#ffd43b', '#b197fc', '#f8f9fa', '#ff922b', '#22b8cf'];
-const PSYM = ['●', '▲', '■', '◆', '★', '✚', '⬟', '♥'];
+const PCOL = ['#ff6b6b', '#4dabf7', '#51cf66', '#ffd43b', '#b197fc', '#f8f9fa', '#ff922b', '#22b8cf', '#f783ac', '#495057'];
+const PCOLN = ['Rosso', 'Blu', 'Verde', 'Giallo', 'Viola', 'Bianco', 'Arancione', 'Azzurro', 'Rosa', 'Nero'];
+const PSYM = ['●', '▲', '■', '◆', '★', '✚', '⬟', '♥', '♠', '♣'];
 const MAXP = E.MAXP, MINP = E.MINP;
 const fmtTime = ms => { const s = Math.max(0, Math.ceil(ms / 1000)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
 const BOTN = ['Gigio', 'Tina', 'Bepi', 'Nina', 'Toni', 'Rosi', 'Piero', 'Lalla', 'Momi', 'Gina'];
@@ -1968,7 +2005,7 @@ async function createGame() {
   }
   addRecent(c, myName);
   const g = { code: c, status: 'lobby', host: myId, hostName: myName, created: Date.now(), v: 1, settings: defaultSettings(), reqDone: {}, extras: [] };
-  try { await DB.doc('games/' + c).set(g); await DB.doc(`games/${c}/seats/${myId}`).set({ id: myId, name: myName, t: Date.now() }); }
+  try { await DB.doc('games/' + c).set(g); await DB.doc(`games/${c}/seats/${myId}`).set({ id: myId, name: myName, t: Date.now(), col: myCol() }); }
   catch (e) { return writeErr(e); }
   openGame(c, false);
 }
@@ -2015,7 +2052,7 @@ async function openGame(c, join) {
     clearTimeout(t);
     if (!snap.exists) { if (first) { first = false; $('#app').innerHTML = '<div class="home"><div class="panel">Partita non trovata. <button class="btn sm" id="bk">Indietro</button></div></div>'; $('#bk').onclick = leave; } return; }
     const d = clone(snap.data()); serverS = d;
-    if (first && join && d.status === 'lobby' && !seats.some(s => s.id === myId) && (!window.Tavolata || Tavolata.puoEntrare(d))) DB.doc(`games/${c}/seats/${myId}`).set({ id: myId, name: myName || 'Giocatore', t: Date.now() }).catch(writeErr);
+    if (first && join && d.status === 'lobby' && !seats.some(s => s.id === myId) && (!window.Tavolata || Tavolata.puoEntrare(d))) DB.doc(`games/${c}/seats/${myId}`).set({ id: myId, name: myName || 'Giocatore', t: Date.now(), col: myCol() }).catch(writeErr);
     first = false;
     if (S && (d.v || 0) < (S.v || 0)) return;
     if (S && d.v === S.v && d.w === myId) return;
@@ -2150,7 +2187,7 @@ function closeEarly(N) {
 }
 function rematch(N) {
   const G = N.game; if (!G) return;
-  const ps = G.order.map(id => G.players.find(p => p.id === id)).filter(Boolean).map(p => ({ id: p.id, name: p.name, bot: p.bot, level: p.level }));
+  const ps = G.order.map(id => G.players.find(p => p.id === id)).filter(Boolean).map(p => ({ id: p.id, name: p.name, bot: p.bot, level: p.level, col: p.col }));
   const ok = ps.filter(p => p.bot || isPresent(p.id));
   if (ok.length < MINP) { N.status = 'lobby'; N.game = null; N.away = {}; return; }
   N.game = E.createGame(ok, Object.assign({}, N.settings));
@@ -2162,9 +2199,31 @@ function nameIn(N, id) { const p = N.game && N.game.players.find(p => p.id === i
 /* =========================================================
    LOBBY
    ========================================================= */
+// colore della pedina: quello scelto, se nessuno prima l'ha già preso; altrimenti il primo libero
+const myCol = () => { const v = parseInt(ls.get('oc-col'), 10); return v >= 0 && v < PCOL.length ? v : -1; };
+function assignCols(list) {
+  const used = new Set(), out = {};
+  list.forEach(p => { const c = p.pref; if (Number.isInteger(c) && c >= 0 && c < PCOL.length && !used.has(c)) { out[p.id] = c; used.add(c); } });
+  list.forEach(p => { if (out[p.id] == null) { let c = 0; while (used.has(c) && c < PCOL.length - 1) c++; out[p.id] = c; used.add(c); } });
+  return out;
+}
 function lobbyPlayers() {
   const hostFirst = seats.slice().sort((a, b) => (b.id === S.host) - (a.id === S.host) || a.t - b.t);
-  return [...hostFirst.map(s => ({ id: s.id, name: s.name, bot: false })), ...(S.extras || [])];
+  const list = [...hostFirst.map(s => ({ id: s.id, name: s.name, bot: false, pref: s.col })), ...(S.extras || []).map(x => Object.assign({}, x, { pref: x.col }))];
+  const cols = assignCols(list.slice(0, MAXP));
+  list.forEach(p => { p.col = cols[p.id] != null ? cols[p.id] : 0; });
+  return list;
+}
+function gooseMini(c, sel) {
+  return `<svg viewBox="-52 -50 100 92" width="44" height="40" aria-hidden="true"><ellipse cx="-4" cy="30" rx="36" ry="7.5" fill="${c}" stroke="#20160e" stroke-width="2.4"/><path d="M-48 -8C-44 -12 -36 -12 -30 -9C-20 -13 -6 -12 4 -8C8 -14 4 -26 8 -34C11 -41 19 -45 25 -42C29 -40 31 -37 30 -34L41 -32.5L30 -28.5C26 -27 22 -24 21 -19C19 -11 22 -2 20 6C19 19 6 26 -12 26C-26 26 -37 18 -39 4C-43 0 -46 -4 -48 -8Z" fill="${c}" stroke="#20160e" stroke-width="3" stroke-linejoin="round"/><path d="M-30 -4C-18 -9 -2 -6 6 2C0 11 -15 14 -28 10C-32 6 -33 0 -30 -4Z" fill="#000" opacity=".16"/><circle cx="24" cy="-37.5" r="2.4" fill="#20160e"/></svg>`;
+}
+function colorPickerHTML(all) {
+  const mine = all.find(p => p.id === myId); if (!mine) return '';
+  const taken = {}; all.slice(0, MAXP).forEach(p => { if (p.id !== myId) taken[p.col] = p.name; });
+  return `<div class="colpick"><div class="flabel">La tua pedina</div><div class="cols">${PCOL.map((c, i) => {
+    const by = taken[i], on = mine.col === i;
+    return `<button type="button" class="colb${on ? ' on' : ''}${by != null ? ' taken' : ''}" data-col="${i}" ${by != null ? 'disabled' : ''} title="${esc(PCOLN[i])}${by != null ? ' · ' + esc(by) : ''}" aria-label="${esc(PCOLN[i])}">${gooseMini(c)}<span>${by != null ? esc(by) : esc(PCOLN[i])}</span></button>`;
+  }).join('')}</div></div>`;
 }
 function renderLobby() {
   if (!S || view !== 'game' || S.status !== 'lobby') return;
@@ -2203,8 +2262,9 @@ function renderLobby() {
     </div>
     <div class="panel">
       <h3>Giocatori (${n}/${MAXP})</h3>
-      <div class="seats">${all.map((p, i) => `<div class="seat" ${i >= MAXP ? 'style="opacity:.5"' : ''}>${avatar(p, i)}<div style="flex:1;min-width:0"><b>${esc(p.name)}</b>${p.id === S.host ? ' 👑' : ''}${p.id === myId ? ' <span class="mut small">(tu)</span>' : ''}<div class="small mut">${i >= MAXP ? 'Guarda la partita' : p.bot ? 'Bot' : isPresent(p.id) ? 'Online' : 'Non collegato'}</div></div>
+      <div class="seats">${all.map((p, i) => `<div class="seat" ${i >= MAXP ? 'style="opacity:.5"' : ''}>${avatar(p, p.col)}<div style="flex:1;min-width:0"><b>${esc(p.name)}</b>${p.id === S.host ? ' 👑' : ''}${p.id === myId ? ' <span class="mut small">(tu)</span>' : ''}<div class="small mut">${i >= MAXP ? 'Guarda la partita' : p.bot ? 'Bot' : isPresent(p.id) ? 'Online' : 'Non collegato'}</div></div>
         ${p.bot ? (isHost ? `<select data-lv="${esc(p.id)}">${LEVELS.map(([v, t]) => `<option value="${v}" ${p.level === v ? 'selected' : ''}>${t}</option>`).join('')}</select><button class="btn ghost sm" data-rm="${esc(p.id)}" title="Togli">✕</button>` : `<span class="small mut">${esc((LEVELS.find(l => l[0] === p.level) || [])[1] || '')}</span>`) : (isHost && p.id !== myId ? `<button class="btn ghost sm" data-kick="${esc(p.id)}" title="Togli dalla lobby">✕</button>` : '')}</div>`).join('')}</div>
+      ${colorPickerHTML(all)}
       ${all.length > MAXP ? `<div class="small note" style="margin-top:8px">Si gioca al massimo in ${MAXP}: gli altri guardano.</div>` : ''}
       ${isHost ? `<div class="row" style="margin-top:12px"><button class="btn sm" id="addbot" ${all.length >= MAXP ? 'disabled' : ''}>🤖 Aggiungi un bot</button><span class="small mut">${esc(botNote)}</span></div>` : ''}
     </div>
@@ -2227,6 +2287,7 @@ function renderLobby() {
   const copy = (txt, ok) => { try { navigator.clipboard.writeText(txt).then(() => toast(ok, 'good'), () => toast(txt)) } catch (e) { toast(txt) } };
   $('#lv').onclick = leave;
   $('#cpy').onclick = () => copy(S.code, 'Codice copiato');
+  $$('[data-col]').forEach(b => b.onclick = () => { const v = +b.dataset.col; ls.set('oc-col', String(v)); const s = seats.find(x => x.id === myId); if (s) { s.col = v; DB.doc(`games/${code}/seats/${myId}`).set(Object.assign({}, s, { col: v })).catch(writeErr); } renderLobby(); });
   const cpl = $('#cpl'); if (cpl) cpl.onclick = () => copy(inviteLink(S.code), 'Link copiato: incollalo nella chat con gli amici');
   if (!isHost) return;
   const upd = (k, v) => act(N => { N.settings = E.normOptions(Object.assign({}, N.settings, { [k]: v })); try { ls.set('oc-settings', JSON.stringify(N.settings)); } catch (e) { } });
@@ -2244,7 +2305,7 @@ function renderLobby() {
   $('#start').onclick = startMatch;
 }
 function startMatch() {
-  const all = lobbyPlayers().slice(0, MAXP).map(p => ({ id: p.id, name: p.name || 'Giocatore', bot: !!p.bot, level: p.level }));
+  const all = lobbyPlayers().slice(0, MAXP).map(p => ({ id: p.id, name: p.name || 'Giocatore', bot: !!p.bot, level: p.level, col: p.col }));
   if (all.length < MINP) return;
   act(N => {
     N.game = E.createGame(all, Object.assign({}, N.settings));
@@ -2347,13 +2408,13 @@ function buildGameUI() {
   document.body.className = 'v-game'; setTheme(S.game.options.versione);
   $('#app').innerHTML = `<div id="game">
     <div class="topbar">${LOGO('xs')}<div class="roundinfo" id="rinfo"></div>
-      <div class="tb-actions"><button class="btn ghost sm" id="bRules" title="Regole di questa partita">📜<span class="hide-sm"> Regole</span></button>${S.host === myId ? '<button class="btn ghost sm" id="bClose" title="Chiudi la partita adesso">🏁</button>' : ''}<button class="btn ghost sm" id="bSide" title="Diario e chat">💬<span class="badge" id="chatBadge" hidden>0</span></button><button class="btn ghost sm" id="bExit" title="Esci">✕</button></div></div>
+      <div class="tb-actions"><button class="btn ghost sm only-narrow" id="bLeg" title="Le caselle speciali">📋</button><button class="btn ghost sm" id="bRules" title="Regole di questa partita">📜<span class="hide-sm"> Regole</span></button>${S.host === myId ? '<button class="btn ghost sm" id="bClose" title="Chiudi la partita adesso">🏁</button>' : ''}<button class="btn ghost sm" id="bSide" title="Diario e chat">💬<span class="badge" id="chatBadge" hidden>0</span></button><button class="btn ghost sm" id="bExit" title="Esci">✕</button></div></div>
     <div class="awaybar" id="awaybar" hidden></div>
     <div class="layout">
       <div class="maincol">
         <div class="status" id="status"></div>
         <div class="players" id="players"></div>
-        <div class="boardwrap" id="bwrap"><svg id="board" viewBox="0 0 1000 1000" role="img" aria-label="Tabellone"></svg><div id="dice"></div><div id="prompt"></div></div>
+        <div class="boardrow"><aside class="legend" id="legend" aria-label="Le caselle speciali"></aside><div class="boardwrap" id="bwrap"><svg id="board" viewBox="0 0 1000 1000" role="img" aria-label="Tabellone"></svg><div id="dice"></div><div id="prompt"></div></div></div>
         <div class="bottom" id="bottom"><div class="mine-row" id="minerow"></div><div class="bar" id="bar"></div></div>
       </div>
       <aside class="side${sideOpen ? ' open' : ''}" id="side">
@@ -2364,6 +2425,7 @@ function buildGameUI() {
       </aside>
     </div></div>`;
   $('#bRules').onclick = () => showInfo(rulesHTML());
+  $('#bLeg').onclick = () => { const G = G_(); if (G) showInfo(`<h2>📋 Le caselle speciali</h2><div class="legend inmodal">${legendBody(G)}</div><div class="mbtns"><button class="btn primary" data-close-info>Ho capito</button></div>`); };
   const bc = $('#bClose'); if (bc) bc.onclick = () => showInfo(`<h2>Chiudere la partita adesso?</h2><p>La partita finisce subito: vince chi è più avanti sul percorso. Le statistiche vengono salvate.</p><div class="mbtns"><button class="btn" data-close-info>Annulla</button><button class="btn warn" id="clok">🏁 Chiudi la partita</button></div>`, m => { $('#clok', m).onclick = () => { hideInfo(); send({ type: 'close' }); }; });
   $('#bExit').onclick = () => showInfo(`<h2>Uscire dalla partita?</h2><p>${S.status === 'playing' && amIn() ? 'Se esci, quando tocca a te la partita ti aspetterà per il tempo scelto; se non torni, esci dalla partita. Puoi rientrare con lo stesso link o da "Le tue partite in corso".' : 'Torni alla home del gioco.'}</p><div class="mbtns"><button class="btn" data-close-info>Resta</button><button class="btn warn" id="exok">Esci</button></div>`, m => { $('#exok', m).onclick = () => { hideInfo(); leave(); }; });
   const toggleSide = v => { sideOpen = v; $('#side').classList.toggle('open', v); $('#bSideX').hidden = !v; if (v) { const last = chat[chat.length - 1]; if (last) chatSeenT = last.t; updBadge(); } };
@@ -2380,10 +2442,64 @@ function renderGame() {
   if (builtKey !== k) { builtKey = k; buildGameUI(); lastEventN = G.evSeq; feedKey = ''; resetAnim(); }
   renderBoard(G);
   handleEvents(G);
-  renderTop(G); renderPlayers(G); renderMarks(G); renderStatus(G); renderBar(G); renderFeed(); renderAway(); renderPrompt(G);
+  renderTop(G); renderLegend(G); renderPlayers(G); renderMarks(G); renderStatus(G); renderBar(G); renderFeed(); renderAway(); renderPrompt(G);
   autoActions();
   renderModal(G);
 }
+/* ---------- tabella delle caselle speciali, accanto al tabellone ---------- */
+const LEG_ORDER = ['oca', 'ponte', 'locanda', 'osteria', 'dadi', 'pozzo', 'labirinto', 'prigione', 'morte', 'regalo', 'sfida', 'scorcia', 'vicolo'];
+function legendRows(G) {
+  const o = G.options, ruz = o.regole === 'ruz', bri = o.versione === 'brilla', hid = !!G.hid && !G.boardOpen;
+  const at = {}, sq = {};
+  for (let i = 1; i < G.L; i++) { const s = E.shownSq(G, i); if (s && s.k && s.k !== 'brilla' && s.k !== 'via') { (at[s.k] = at[s.k] || []).push(i); if (!sq[s.k]) sq[s.k] = []; sq[s.k].push([i, s]); } }
+  const kinds = hid ? LEG_ORDER.filter(k => !['locanda', 'osteria', 'dadi', 'regalo', 'sfida'].includes(k) || at[k]) : LEG_ORDER.filter(k => at[k]);
+  const turni = n => n === 1 ? 'un turno' : n + ' turni';
+  const rel = (k, f) => { const l = sq[k] || []; if (!l.length) return null; const ds = [...new Set(l.map(([i, s]) => f(i, s)))]; return ds.length === 1 ? ds[0] : null; };
+  const one = k => (sq[k] || []).length === 1 ? sq[k][0] : null;
+  const coin = o.gettoni === 'si' ? ' Paghi un gettone al piatto.' : '';
+  const D = {
+    oca: () => ruz ? 'Tiri di nuovo i dadi.' : o.versione === 'quiz' ? 'Rispondi a una domanda: se indovini avanzi ancora dello stesso numero. Se ci arrivi tornando indietro, la risposta giusta ti evita di tornare ancora indietro.' : 'Avanzi ancora dello stesso numero dei dadi. Se ci arrivi tornando indietro, torni ancora indietro.',
+    ponte: () => { const x = one('ponte'); if (x && x[1].skip) return `Fermo ${turni(x[1].skip)} per il pedaggio.${coin}`; if (x && x[1].to) return `Salti alla ${x[1].to}.${coin}${bri ? ' Bevi 1.' : ''}`; const d = rel('ponte', (i, s) => s.to - i); return (d ? `Salti avanti di ${d} caselle.` : 'Ti fa saltare avanti.') + coin + (bri ? ' Bevi 1.' : ''); },
+    locanda: () => { const x = one('locanda'); return `Ti fermi ${turni((x && x[1].skip) || 1)}.${coin}${bri ? ' Offri un giro: bevono tutti 1.' : ''}`; },
+    osteria: () => { const x = one('osteria'); return `Esci un po' brillo e torni alla ${x ? x[1].to : 6}.${coin}`; },
+    dadi: () => { const x = one('dadi') || (sq.dadi || [])[0]; if (x && x[1].skip) return `Gioco proibito: i gendarmi ti fermano ${turni(x[1].skip)}.`; return o.regole === 'trad' && o.dadi === 2 && o.primo === 'si' ? `Al primo tiro, 6+3 porta subito alla ${E.scaleTo(26, G.L)} e 5+4 alla ${E.scaleTo(53, G.L)}.` : 'Nessun effetto.'; },
+    pozzo: () => { const x = one('pozzo'); return (x && x[1].skip ? `Fermo ${turni(x[1].skip)}.` : 'Resti lì finché un altro giocatore non arriva a liberarti (al massimo 3 turni).') + (bri ? ' Bevi 1.' : ''); },
+    prigione: () => { const x = one('prigione'); return (x && x[1].skip ? `Fermo ${turni(x[1].skip)}.` : 'Come il pozzo: resti dentro finché qualcuno non ti libera (al massimo 3 turni).') + (bri ? ' Bevi 1.' : ''); },
+    labirinto: () => { const x = one('labirinto'); if (x && x[1].skip) return `Ti perdi: fermo ${turni(x[1].skip)}.${coin}`; if (x && x[1].to != null) return `Ti perdi e torni alla ${x[1].to}.${coin}${bri ? ' Bevi 2.' : ''}`; const d = rel('labirinto', (i, s) => i - s.to); return (d ? `Ti perdi e torni indietro di ${d}.` : 'Ti perdi e torni indietro.') + coin + (bri ? ' Bevi 2.' : ''); },
+    morte: () => { const x = one('morte'); const t = x ? (x[1].to === 0 ? 'Torni alla partenza.' : `Scappi e torni alla ${x[1].to}.`) : 'Torni indietro, anche di molto.'; return t + coin + (bri ? (o.intens === 'tosta' ? ' Giù il bicchiere (o 4 sorsi).' : ' Bevi 3.') : ''); },
+    regalo: () => 'Peschi una carta potere (al massimo 3 in mano).',
+    sfida: () => 'Fai una prova a voce: se gli altri la approvano avanzi di 3.',
+    scorcia: () => { const d = rel('scorcia', (i, s) => s.to - i); return d ? `Avanzi di ${d} caselle.` : 'Ti porta avanti.'; },
+    vicolo: () => { const d = rel('vicolo', (i, s) => i - s.to); return d ? `Torni indietro di ${d} caselle.` : 'Ti fa tornare indietro.'; }
+  };
+  const name = k => k === 'sfida' ? 'Prova' : SQN[k] || k;
+  const rows = kinds.map(k => ({ k, name: name(k), pos: (at[k] || []).join(', '), txt: D[k](), hidden: hid && !(at[k] || []).length }));
+  const arr = o.arrivo === 'basta' ? 'Basta arrivarci, anche con punti in più.' : o.arrivo === 'esatto' ? 'Serve il numero esatto: se è troppo alto resti fermo (vicino all\'arrivo si tira un dado solo).' : 'Serve il numero esatto: i punti in più si contano all\'indietro.';
+  rows.push({ k: 'arrivo', name: 'Arrivo', pos: String(G.L), txt: arr });
+  return rows;
+}
+let legendSig = '';
+function renderLegend(G) {
+  const el = $('#legend'); if (!el) return;
+  if (getComputedStyle(el).display === 'none') return;
+  const sig = JSON.stringify(legendRows(G)) + G.options.versione; if (sig === legendSig && el.innerHTML) return; legendSig = sig;
+  el.innerHTML = `<details class="lg-box" ${localStorage.getItem('oc-leg') === '0' ? '' : 'open'}><summary>📋 Le caselle speciali</summary>${legendBody(G)}</details>`;
+  const box = $('.lg-box', el); box.addEventListener('toggle', () => { try { localStorage.setItem('oc-leg', box.open ? '1' : '0'); } catch (e) { } });
+  $$('.lg-row', el).forEach(r => {
+    const on = v => { const G2 = G_(); if (!G2) return; const k = r.dataset.lk; $$('#cells .cell').forEach(c => { const i = +c.dataset.i, s = E.shownSq(G2, i); c.classList.toggle('lg', v && (k === 'arrivo' ? false : s && s.k === k)); }); const goal = $('#goal'); if (goal) goal.classList.toggle('lg', v && k === 'arrivo'); };
+    r.onmouseenter = () => on(true); r.onmouseleave = () => on(false); r.onfocus = () => on(true); r.onblur = () => on(false);
+    r.onclick = () => { on(true); clearTimeout(r._t); r._t = setTimeout(() => on(false), 1800); };
+  });
+}
+function legendBody(G) {
+  const rows = legendRows(G), o = G.options, hid = !!G.hid && !G.boardOpen;
+  let h = '';
+  if (hid) h += `<div class="lg-note">🔮 Sono nascoste: si scoprono quando qualcuno ci arriva.</div>`;
+  h += '<div class="lg-list">' + rows.map(r => `<div class="lg-row${r.hidden ? ' hid' : ''}" data-lk="${r.k}" tabindex="0">${r.k === 'arrivo' ? `<span class="lg-ico lg-goal">🏁</span>` : `<svg class="lg-ico" viewBox="-50 -50 100 100"><use href="#s-${r.k}" x="-50" y="-50" width="100" height="100"/></svg>`}<div><div class="lg-t"><b>${esc(r.name)}</b>${r.pos ? ` <span class="lg-pos">${esc(r.pos)}</span>` : hid && r.k !== 'arrivo' ? ' <span class="lg-pos">?</span>' : ''}</div><div class="lg-d">${r.txt.split(/(?<=\.)\s+/).map(x => `<span>${esc(x)}</span>`).join(' ')}</div></div></div>`).join('') + '</div>';
+  if (o.versione === 'brilla') h += `<div class="lg-sub">Le altre caselle</div><div class="lg-bri">${Object.keys(BRI).map(d => `<span><i>${BRI[d]}</i>${esc(BRI_SHORT[d] || d)}</span>`).join('')}</div>`;
+  return h;
+}
+const BRI_SHORT = { bevi: 'bevi', dai: 'fai bere', tutti: 'bevono tutti', altri: 'bevono gli altri', vicini: 'bevono i vicini', mai: 'Non ho mai…', prob: 'Chi è più probabile…', cat: 'categoria a voce', duello: 'duello di dadi', regola: 'regola nuova', acqua: 'pausa acqua', salvo: 'salvo' };
 /* ---------- tabellone ---------- */
 function renderBoard(G) {
   const sig = G.gameNo + ':' + G.L + ':' + G.options.versione + ':' + G.board.map(x => x.k + (x.d || '') + (x.n || '')).join(',');

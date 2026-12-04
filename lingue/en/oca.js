@@ -149,7 +149,19 @@
     // diario: frasi fisse
     '🗣️ Categoria! A turno, a voce: chi si blocca beve.': '🗣️ Category! Taking turns, out loud: whoever gets stuck drinks.', "🙊 Non ho mai…: chi l'ha fatto beve.": '🙊 Never have I ever…: whoever has done it drinks.', '👉 Chi è più probabile che…? Votate!': '👉 Who is most likely to…? Vote!',
     '🗣️ Nessuno si è bloccato: categoria chiusa.': '🗣️ Nobody got stuck: category closed.', "😇 Nessuno l'ha mai fatto!": '😇 Nobody has ever done it!', '🤷 Nessun voto: nessuno beve.': '🤷 No votes: nobody drinks.',
-    '🏁 Chi ha creato la partita la chiude qui: vince chi è più avanti.': '🏁 The game creator ends the game here: whoever is furthest ahead wins.'
+    '🏁 Chi ha creato la partita la chiude qui: vince chi è più avanti.': '🏁 The game creator ends the game here: whoever is furthest ahead wins.',
+    '📋 Le caselle speciali': '📋 Special squares', 'Le caselle speciali': 'Special squares', '🔮 Sono nascoste: si scoprono quando qualcuno ci arriva.': '🔮 They are hidden: they are revealed when someone lands on them.',
+    'La tua pedina': 'Your pawn', 'Rosso': 'Red', 'Blu': 'Blue', 'Verde': 'Green', 'Giallo': 'Yellow', 'Viola': 'Purple', 'Bianco': 'White', 'Arancione': 'Orange', 'Azzurro': 'Light blue', 'Rosa': 'Pink', 'Nero': 'Black',
+    'Le altre caselle': 'The other squares', 'bevi': 'drink', 'fai bere': 'make someone drink', 'bevono tutti': 'everyone drinks', 'bevono gli altri': 'the others drink', 'bevono i vicini': 'neighbours drink', 'Chi è più probabile…': 'Who is most likely…', 'regola nuova': 'new rule', 'pausa acqua': 'water break', 'salvo': 'safe',
+    'Tiri di nuovo i dadi.': 'Roll the dice again.', 'Avanzi ancora dello stesso numero dei dadi.': 'Move forward again by the same number.', 'Se ci arrivi tornando indietro, torni ancora indietro.': 'If you land on it while going back, you go back again.',
+    'Rispondi a una domanda: se indovini avanzi ancora dello stesso numero.': 'Answer a question: if you get it right, you move forward again by the same number.', 'Se ci arrivi tornando indietro, la risposta giusta ti evita di tornare ancora indietro.': 'If you land on it while going back, the right answer saves you from going back again.',
+    'Ti fa saltare avanti.': 'It makes you jump forward.', 'Paghi un gettone al piatto.': 'Pay one token into the pot.', 'Bevi 1.': 'Drink 1.', 'Bevi 2.': 'Drink 2.', 'Bevi 3.': 'Drink 3.', 'Offri un giro: bevono tutti 1.': 'You buy a round: everyone drinks 1.',
+    'Nessun effetto.': 'No effect.', 'Resti lì finché un altro giocatore non arriva a liberarti (al massimo 3 turni).': 'You stay there until another player comes to free you (3 turns at most).',
+    'Come il pozzo: resti dentro finché qualcuno non ti libera (al massimo 3 turni).': 'Like the well: you stay inside until someone frees you (3 turns at most).', 'Ti perdi e torni indietro.': 'You get lost and go back.',
+    'Torni alla partenza.': 'Back to the start.', 'Torni indietro, anche di molto.': 'You go back, maybe a long way.', 'Giù il bicchiere (o 4 sorsi).': 'Down your glass (or 4 sips).', 'Peschi una carta potere (al massimo 3 in mano).': 'Draw a power card (3 in hand at most).',
+    'Fai una prova a voce: se gli altri la approvano avanzi di 3.': 'Do a challenge out loud: if the others approve, move forward 3.', 'Ti porta avanti.': 'It takes you forward.', 'Ti fa tornare indietro.': 'It sends you back.',
+    'Basta arrivarci, anche con punti in più.': 'Just reach it, even with extra points.', "Serve il numero esatto: se è troppo alto resti fermo (vicino all'arrivo si tira un dado solo).": 'You need the exact number: if it is too high you stay put (near the finish you roll one die).',
+    "Serve il numero esatto: i punti in più si contano all'indietro.": 'You need the exact number: extra points are counted backwards.'
   });
   Object.assign(testi, {"Qual è la capitale dell'Australia?":"What is the capital of Australia?",
     "Qual è il fiume più lungo d'Italia?":"What is the longest river in Italy?",
@@ -591,6 +603,16 @@
     lingua: 'en',
     testi,
     schemi: [
+      [/^Fermo (un turno|(\d+) turni) per il pedaggio\.$/, (m, a, n) => `Stop ${n ? n + ' turns' : 'one turn'} to pay the toll.`],
+      [/^Salti alla (\d+)\.$/, 'Jump to $1.'], [/^Salti avanti di (\d+) caselle\.$/, 'Jump forward $1 squares.'],
+      [/^Ti fermi (un turno|(\d+) turni)\.$/, (m, a, n) => `You stop for ${n ? n + ' turns' : 'one turn'}.`],
+      [/^Esci un po' brillo e torni alla (\d+)\.$/, 'You leave a bit tipsy and go back to $1.'],
+      [/^Gioco proibito: i gendarmi ti fermano (un turno|(\d+) turni)\.$/, (m, a, n) => `Forbidden game: the guards stop you for ${n ? n + ' turns' : 'one turn'}.`],
+      [/^Al primo tiro, 6\+3 porta subito alla (\d+) e 5\+4 alla (\d+)\.$/, 'On the first roll, 6+3 takes you straight to $1 and 5+4 to $2.'],
+      [/^Fermo (un turno|(\d+) turni)\.$/, (m, a, n) => `Stop for ${n ? n + ' turns' : 'one turn'}.`],
+      [/^Ti perdi: fermo (un turno|(\d+) turni)\.$/, (m, a, n) => `You get lost: stop for ${n ? n + ' turns' : 'one turn'}.`],
+      [/^Ti perdi e torni alla (\d+)\.$/, 'You get lost and go back to $1.'], [/^Ti perdi e torni indietro di (\d+)\.$/, 'You get lost and go back $1.'],
+      [/^Scappi e torni alla (\d+)\.$/, 'You run away and go back to $1.'], [/^Avanzi di (\d+) caselle\.$/, 'Move forward $1 squares.'], [/^Torni indietro di (\d+) caselle\.$/, 'Go back $1 squares.'],
       [/^Come funziona la versione (.+)$/, (m, v) => `How the ${VERN[v] || v} version works`],
       [/^(\d+) partite di fila, punti per il piazzamento$/, '$1 games in a row, points by placing'],
       [/^Torneo · partita (\d+) di (\d+)$/, 'Tournament · game $1 of $2'], [/^giro (\d+)$/, 'round $1'], [/^🪙 piatto (\d+)$/, '🪙 pot $1'],
