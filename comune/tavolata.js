@@ -125,7 +125,9 @@
     { id: 'rosicando', nome: 'Rosicando', colore: '#d4a373', ico: '🗺️', stats: 'rk-stats', nomeK: 'rk-name' },
     { id: 'oca', nome: "L'Oca Forviante", colore: '#f1e3c6', ico: '🦆', stats: 'oc-stats', nomeK: 'oc-name' },
     /* Prato: gioco incrementale. Ogni "partita" è una sessione di gioco; inc = niente vittorie */
-    { id: 'prato', nome: 'Prato', colore: '#7fdc5a', ico: '🌱', stats: 'pr-stats', nomeK: 'pr-name', inc: true }
+    { id: 'prato', nome: 'Prato', colore: '#7fdc5a', ico: '🌱', stats: 'pr-stats', nomeK: 'pr-name', inc: true },
+    /* Lustro: gioco incrementale da solo (9/12/2026) */
+    { id: 'lustro', nome: 'Lustro', colore: '#ffb84d', ico: '✨', stats: 'lu-stats', nomeK: 'lu-name', inc: true }
   ];
   const GIOCO = id => GIOCHI.find(g => g.id === id) || null;
 
@@ -692,7 +694,8 @@
     lamente: rs => ({ extra: [['🧠 Livello più alto', fin(maxOf(rs, r => r.best))]] }),
     nomicosecitta: rs => ({ extra: [['🏆 Record di punti', fin(maxOf(rs, r => r.total))]] }),
     texasholdem: rs => ({ vinte: rs.filter(r => r.place === 1 && r.n > 1).length, extra: [['🪙 Record di fiches', fin(maxOf(rs, r => r.chips)), v => v === '–' ? v : it(v)]] }),
-    prato: rs => ({ vinte: 0, conAltri: rs.filter(r => r.coop).length, extra: [['💰 Monete guadagnate', fin(maxOf(rs, r => r.tot)), v => v === '–' ? v : it(v)], ['⭐ Livello', fin(maxOf(rs, r => r.lv))], ['🌱 Ciuffi tagliati', sumOf(rs, r => r.cells)]] })
+    prato: rs => ({ vinte: 0, conAltri: rs.filter(r => r.coop).length, extra: [['💰 Monete guadagnate', fin(maxOf(rs, r => r.tot)), v => v === '–' ? v : it(v)], ['⭐ Livello', fin(maxOf(rs, r => r.lv))], ['🌱 Ciuffi tagliati', sumOf(rs, r => r.cells)]] }),
+    lustro: rs => ({ vinte: 0, extra: [['💰 Monete guadagnate', fin(maxOf(rs, r => r.tot)), v => v === '–' ? v : it(v)], ['🧽 Oggetti restaurati', sumOf(rs, r => r.objs)], ['🏛️ Luoghi sbloccati', fin(maxOf(rs, r => r.loc))]] })
   };
   function partiteDi(g, nomi) {
     let rs = jget(g.stats); if (!Array.isArray(rs)) return [];
