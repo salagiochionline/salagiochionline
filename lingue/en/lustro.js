@@ -148,6 +148,12 @@
       'Le canzoni lo-fi sono di': 'The lo-fi songs are by',
       ', che le ha regalate a tutti in pubblico dominio (licenza CC0). Mentre giochi il titolo scorre nel riquadro in basso a sinistra, e con » passi alla canzone dopo.': ', who gave them to everyone in the public domain (CC0 licence). While you play, the title scrolls in the box at the bottom left, and » skips to the next song.',
       'Ascolta HoliznaCC0 su Free Music Archive': 'Listen to HoliznaCC0 on Free Music Archive',
+      /* versione 1.2: albero che si sposta e si ingrandisce */
+      'Ogni potenziamento ne apre altri vicini. Trascina per muoverti, rotellina o due dita per ingrandire.': 'Each upgrade opens the ones next to it. Drag to move around, use the scroll wheel or two fingers to zoom.',
+      'comprato': 'bought', 'puoi comprarlo': 'you can buy it', 'servono più monete': 'you need more coins', 'guadagni': 'earnings', 'banco e turno': 'workbench and shift', 'aiutanti': 'helpers', 'chiavi': 'keys', 'spazzola': 'brush',
+      'trascina per muoverti · rotellina o due dita per lo zoom': 'drag to move · scroll wheel or two fingers to zoom', 'Ogni potenziamento apre quelli vicini.': 'Each upgrade opens the ones next to it.', 'Ingrandisci': 'Zoom in', 'Rimpicciolisci': 'Zoom out', 'Centra': 'Centre',
+      'Tocca un riquadro con il bordo verde: è un potenziamento che puoi comprare subito. Quelli con il bordo grigio costano più di quello che hai.': 'Tap a square with a green border: it is an upgrade you can buy right now. The ones with a grey border cost more than you have.',
+      '✓ Comprato': '✓ Bought', 'Livello': 'Level', 'di': 'of', '· ne hai': '· you have', 'Ti mancano': 'You still need', 'monete': 'coins',
       /* descrizione per la home Tavolata */
       "Videogioco incrementale rilassante in pixel art: passa la spazzola sugli oggetti sporchi, aspira lo sporco, compra potenziamenti e restaura i tesori di cinque luoghi. Musica lo-fi, trofei e un segreto in soffitta.": 'Relaxing pixel-art incremental video game: brush the dirty objects, vacuum up the dirt, buy upgrades and restore the treasures of five places. Lo-fi music, trophies and a secret in the attic.',
     }),
