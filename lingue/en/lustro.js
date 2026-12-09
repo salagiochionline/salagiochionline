@@ -136,6 +136,18 @@
       'Apri il vecchio baule della soffitta': 'Open the old trunk in the attic',
       'Re Mida': 'King Midas', "Restaura 10 oggetti d'oro": 'Restore 10 golden objects',
       'Tempesta di scintille': 'Spark storm', 'Fai partire 300 scintille in un solo turno': 'Fire 300 sparks in a single shift',
+      /* versione 1.1: banco da finire, arrivi, musica di HoliznaCC0 */
+      'Più oggetti': 'More objects', "All'inizio di ogni turno c'è un oggetto in più sul banco.": 'Each shift starts with one more object on the workbench.',
+      'Nuovi arrivi': 'New arrivals', 'Durante il turno arrivano 2 oggetti in più, uno alla volta. Il banco si può sempre finire.': 'During the shift 2 more objects arrive, one at a time. You can always finish the workbench.',
+      'Più arrivi': 'More arrivals', 'Durante il turno arrivano altri 2 oggetti.': 'Another 2 objects arrive during the shift.',
+      'Bonus banco pulito': 'Clean workbench bonus', 'Se pulisci tutto il banco prima della fine del turno, la paga del turno aumenta del 30%.': 'If you clean the whole workbench before the shift ends, your pay for the shift goes up by 30%.',
+      'Ogni turno dura 4 secondi in più.': 'Each shift lasts 4 seconds longer.',
+      'Banco pulito': 'Clean workbench', 'Pulisci tutto il banco prima della fine del turno': 'Clean the whole workbench before the shift ends',
+      'Aspira 6.000 granelli in un turno': 'Vacuum 6,000 grains in one shift',
+      'BANCO PULITO!': 'WORKBENCH CLEAN!', 'Hai pulito tutto in tempo: Ada aggiunge un bonus alla paga.': 'You cleaned everything in time: Ada adds a bonus to your pay.', 'Hai pulito tutto in tempo!': 'You cleaned everything in time!',
+      'Le canzoni lo-fi sono di': 'The lo-fi songs are by',
+      ', che le ha regalate a tutti in pubblico dominio (licenza CC0). Mentre giochi il titolo scorre nel riquadro in basso a sinistra, e con » passi alla canzone dopo.': ', who gave them to everyone in the public domain (CC0 licence). While you play, the title scrolls in the box at the bottom left, and » skips to the next song.',
+      'Ascolta HoliznaCC0 su Free Music Archive': 'Listen to HoliznaCC0 on Free Music Archive',
       /* descrizione per la home Tavolata */
       "Videogioco incrementale rilassante in pixel art: passa la spazzola sugli oggetti sporchi, aspira lo sporco, compra potenziamenti e restaura i tesori di cinque luoghi. Musica lo-fi, trofei e un segreto in soffitta.": 'Relaxing pixel-art incremental video game: brush the dirty objects, vacuum up the dirt, buy upgrades and restore the treasures of five places. Lo-fi music, trophies and a secret in the attic.',
     }),
@@ -151,6 +163,9 @@
       [/^(.+) · (polvere|fango|ruggine|fuliggine|muffa)$/, (m, o, d) => t(o) + ' · ' + t(d)],
       [/^(.+) · (.+) monete · (\d+)\/(\d+) potenziamenti$/, (m, l, c, a, b) => t(l) + ' · ' + c + ' coins · ' + a + '/' + b + ' upgrades'],
       [/^♪ (.+) — Tavolata Lo-fi · musica creata dal gioco$/, '♪ $1 — Tavolata Lo-fi · music made by the game'],
+      [/^♪ (.+) — HoliznaCC0 · musica in pubblico dominio \(CC0\) · (.+)$/, '♪ $1 — HoliznaCC0 · public domain music (CC0) · $2'],
+      [/^(\d+) da pulire$/, '$1 left to clean'],
+      [/^bonus \+(.+) monete$/, 'bonus +$1 coins'],
       [/^Potenziamenti$/, 'Upgrades'],
     ],
   });
