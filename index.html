@@ -225,7 +225,33 @@
   a.game:hover .cta svg{transform:translateX(4px)}
   .soon .cta{background:rgba(255,255,255,.06);color:var(--muted);box-shadow:none;font-family:"Nunito",sans-serif;font-weight:700;font-size:.95rem}
 
-  /* ---------- amici e partite pubbliche ---------- */
+  /* ---------- amici, partite pubbliche e Lega: pillole discrete (10/12/2026) ---------- */
+  .sociale{margin:-6px 0 22px;display:flex;flex-direction:column;align-items:center}
+  .soc-chips{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+  .soc-chip{
+    font:inherit;font-weight:700;font-size:.86rem;color:var(--muted);cursor:pointer;
+    display:inline-flex;align-items:center;gap:7px;padding:6px 13px;border-radius:999px;
+    background:rgba(255,255,255,.035);border:1px solid var(--line);transition:color .15s,border-color .15s,background .15s;
+  }
+  .soc-chip:hover{color:var(--text);border-color:rgba(255,255,255,.22)}
+  .soc-chip[aria-expanded="true"]{color:var(--text);background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.28)}
+  .soc-chip.on{color:var(--text)}
+  .soc-chip .pt{width:7px;height:7px;border-radius:50%;background:#3ddc84;flex:none}
+  .soc-chip.vivo .pt{animation:blink 1.6s infinite}
+  .soc-chip .med{display:inline-block;width:14px;height:17px;line-height:0;margin:-2px 0}.soc-chip .med svg{width:100%;height:100%}
+  .soc-avs{display:inline-flex}.soc-avs:empty{display:none}
+  .soc-avs .tv-av{margin-left:-6px;box-shadow:0 0 0 2px var(--bg)}.soc-avs .tv-av:first-child{margin-left:-4px}
+  .soc-avs .tv-med{display:none}
+  .soc-pan{width:min(560px,100%);margin-top:12px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px 16px;animation:pop .25s ease both;text-align:left}
+  .soc-pan[hidden]{display:none}
+  .soc-chip .corto{display:none}
+  @media (max-width:560px){
+    .soc-chips{flex-wrap:nowrap;gap:6px}
+    .soc-chip{font-size:.8rem;padding:5px 10px;white-space:nowrap}
+    .soc-chip .lungo{display:none}.soc-chip .corto{display:inline}
+  }
+  .soc-pan h3{font-family:"Fredoka",sans-serif;font-weight:600;font-size:1.05rem;margin:0 0 8px}
+  /* ---------- amici e partite pubbliche (vecchio blocco, non più usato) ---------- */
   .social{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) minmax(0,1fr);gap:16px;margin:4px 0 18px}
   @media (max-width:1060px){.social{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr)}.social .lega{grid-column:1/-1}}
   .social .tv-panel{margin:0;background:var(--card);border-color:var(--line);border-radius:var(--radius);padding:18px 20px}
@@ -397,6 +423,18 @@
   </section>
 
 
+  <!-- amici, partite pubbliche e Lega (10/12/2026): una fila di pillole discrete; il riquadro completo si apre solo premendo -->
+  <section class="sociale" id="sociale" aria-label="Amici, partite pubbliche e Lega">
+    <div class="soc-chips">
+      <button type="button" class="soc-chip" data-pan="amici" aria-expanded="false" aria-controls="pan-amici"><span class="soc-avs" id="soc-amici-av"></span><span id="soc-amici">Amici</span></button>
+      <button type="button" class="soc-chip" data-pan="stanze" aria-expanded="false" aria-controls="pan-stanze"><span id="soc-stanze">Partite pubbliche</span></button>
+      <button type="button" class="soc-chip" data-pan="lega" aria-expanded="false" aria-controls="pan-lega"><span id="soc-lega">Lega Tavolata</span></button>
+    </div>
+    <div class="soc-pan" id="pan-amici" hidden><h3>🟢 Amici online</h3><div id="tv-amici-online"><div class="tv-mut tv-small">Caricamento…</div></div></div>
+    <div class="soc-pan" id="pan-stanze" hidden><h3>🌍 Partite pubbliche in avvio</h3><div id="tv-stanze-tutte"><div class="tv-mut tv-small">Caricamento…</div></div></div>
+    <div class="soc-pan" id="pan-lega" hidden><h3>🏆 Lega Tavolata</h3><div id="tv-lega-home"><div class="tv-mut tv-small">Caricamento…</div></div></div>
+  </section>
+
   <!-- file a scorrimento (10/12/2026): compaiono solo quando hanno qualcosa da mostrare -->
   <section class="fila" id="fila-ultimi" hidden aria-labelledby="fila-ultimi-t">
     <div class="fila-testa"><h2 id="fila-ultimi-t">🕹️ Ultimi giocati</h2><span class="sotto">Riprendi da dove eri rimasto</span></div>
@@ -414,12 +452,6 @@
       <div class="fila-scorri" id="comunita-l"></div>
       <button type="button" class="freccia dx" aria-label="Avanti" disabled>›</button>
     </div>
-  </section>
-
-  <section class="social" aria-label="Amici, partite pubbliche e Lega">
-    <div class="tv-panel"><h3>🟢 Amici online</h3><div id="tv-amici-online"><div class="tv-mut tv-small">Caricamento…</div></div></div>
-    <div class="tv-panel"><h3>🌍 Partite pubbliche in avvio</h3><div id="tv-stanze-tutte"><div class="tv-mut tv-small">Caricamento…</div></div></div>
-    <div class="tv-panel lega"><h3>🏆 Lega Tavolata</h3><div id="tv-lega-home"><div class="tv-mut tv-small">Caricamento…</div></div></div>
   </section>
 
 
@@ -1212,6 +1244,44 @@ setInterval(disegnaFile, 60000);   // aggiorna "Giocato 5 min fa"
   } else setTimeout(carica, 2000);
 })();
 
+/* =========================================================
+   PILLOLE AMICI / PARTITE PUBBLICHE / LEGA (10/12/2026)
+   Una riga piccola sotto la presentazione; il riquadro completo
+   (riempito da tavolata.js come prima) si apre solo premendo.
+   ========================================================= */
+(function(){
+  const sez = document.getElementById("sociale");
+  const chips = [...sez.querySelectorAll(".soc-chip")];
+  function apri(k){
+    chips.forEach(c => { const on = c.dataset.pan === k && c.getAttribute("aria-expanded") !== "true"; c.setAttribute("aria-expanded", on ? "true" : "false"); document.getElementById("pan-" + c.dataset.pan).hidden = !on; });
+  }
+  chips.forEach(c => c.addEventListener("click", () => apri(c.dataset.pan)));
+  document.addEventListener("click", e => { if (!sez.contains(e.target) && !e.target.closest(".tv-modal,.tv-dr,#tv-velo")) apri(null); });
+  document.addEventListener("keydown", e => { if (e.key === "Escape") apri(null); });
+  const imposta = (id, html) => { const el = document.getElementById(id); if (el.dataset.h !== html) { el.dataset.h = html; el.innerHTML = html; } };
+  function aggiorna(){
+    const T = window.Tavolata; if (!T) return;
+    const [cA, cS, cL] = chips;
+    /* amici */
+    let am = []; try { am = T.amici(); } catch (e) { }
+    const on = am.filter(a => a.online);
+    cA.classList.toggle("on", on.length > 0);
+    imposta("soc-amici-av", on.slice(0, 3).map(a => T.avatarHTML(a.id, 22)).join(""));
+    const due = (l, c) => `<span class="lungo">${l}</span><span class="corto">${c}</span>`;   // sul telefono la versione corta
+    imposta("soc-amici", on.length ? due(on.length === 1 ? "1 amico online" : on.length + " amici online", on.length + " online") : am.length ? due("Amici · nessuno online", "👥 Amici") : due("👥 Aggiungi amici", "👥 Amici"));
+    /* partite pubbliche */
+    let st = []; try { st = T.stanze(); } catch (e) { }
+    cS.classList.toggle("on", st.length > 0); cS.classList.toggle("vivo", st.length > 0);
+    imposta("soc-stanze", st.length ? `<span class="pt"></span>` + due(st.length === 1 ? "1 partita pubblica in avvio" : st.length + " partite pubbliche in avvio", st.length === 1 ? "1 partita" : st.length + " partite") : due("🌍 Nessuna partita pubblica", "🌍 Partite"));
+    /* Lega */
+    let io = null; try { io = T.lega.di(T.id); } catch (e) { }
+    imposta("soc-lega", io ? `${io.medaglia ? `<span class="med">${T.lega.medagliaSVG(io.medaglia)}</span>` : "🏆"} ` + due(`${io.pos}° nella Lega · ${io.punti.toLocaleString("it-IT")} punti`, `${io.pos}° · ${io.punti.toLocaleString("it-IT")} punti`) : due("🏆 Lega Tavolata", "🏆 Lega"));
+  }
+  ["amici", "presenza", "stanze", "lega", "profili", "profilo"].forEach(ev => addEventListener("tavolata:" + ev, aggiorna));
+  setInterval(aggiorna, 5000);
+  window.aggiornaSociale = aggiorna;
+})();
+
 /* ---------- schermata iniziale ---------- */
 (function(){
   const intro = document.getElementById("intro");
@@ -1242,6 +1312,6 @@ setInterval(disegnaFile, 60000);   // aggiorna "Giocato 5 min fa"
 </script>
 <script src="./comune/mqtt.min.js"></script>
 <script src="./comune/tavolata.js"></script>
-<script>disegnaFile();</script>
+<script>disegnaFile(); aggiornaSociale();</script>
 </body>
 </html>

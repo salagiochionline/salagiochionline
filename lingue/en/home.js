@@ -68,7 +68,10 @@
     'Il forum è appena nato: scrivi tu il primo messaggio!': 'The forum has just opened: be the first to write!',
     'Nuovo': 'New', 'Rispondi': 'Reply', 'Il sito': 'The website',
     'Forum: domande, idee e commenti': 'Forum: questions, ideas and comments',
-    '1 messaggio nuovo': '1 new message'
+    '1 messaggio nuovo': '1 new message',
+    'Partite pubbliche in avvio': 'Public games about to start',
+    '1 amico online': '1 friend online', 'Amici · nessuno online': 'Friends · nobody online', 'Aggiungi amici': 'Add friends',
+    '1 partita pubblica in avvio': '1 public game about to start', 'Nessuna partita pubblica': 'No public games', 'Partite pubbliche': 'Public games', 'Amici': 'Friends', 'Partite': 'Games', 'Lega': 'League'
   },
   schemi: [
     [/^(Carte|Dadi|Tabellone|Party game|Casinò)( · (Carte|Dadi|Tabellone|Party game|Casinò))+$/, (m, a, b, c, tr) => m.split(' · ').map(x => tr(x) || x).join(' · ')],
@@ -76,6 +79,11 @@
     [/^(\d+) giocator([ei]) · ([\d.]+) partit([ae])$/, (m, a, x, b) => `${a} ${a === '1' ? 'player' : 'players'} · ${b.replace(/\./g, ',')} ${b === '1' ? 'game' : 'games'}`],
     [/^(\d+) rispost[ae]$/, (m, n) => n + (n === '1' ? ' reply' : ' replies')],
     [/^(\d+) messaggi nuovi$/, '$1 new messages'],
+    [/^(\d+) amici online$/, '$1 friends online'],
+    [/^(\d+) partit([ae])$/, (m, n) => n + (n === '1' ? ' game' : ' games')],
+    [/^(\d+)° · ([\d.]+) punt[oi]$/, (m, p, n) => `#${p} · ${n.replace(/\./g, ',')} ${n === '1' ? 'point' : 'points'}`],
+    [/^(\d+) partite pubbliche in avvio$/, '$1 public games about to start'],
+    [/^(\d+)° nella Lega · ([\d.]+) punt[oi]$/, (m, p, n) => `#${p} in the League · ${n.replace(/\./g, ',')} ${n === '1' ? 'point' : 'points'}`],
     [/^(\S+) giocatori$/, '$1 players'],
     [/^· (\d+) disponibil[ei], (\d+) in arrivo$/, '· $1 available, $2 coming soon'],
     [/^Nessun gioco trovato per «(.*)»( in questa categoria)?\.$/, (m, q, c) => `No games found for “${q}”${c ? ' in this category' : ''}.`]
