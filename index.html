@@ -1081,12 +1081,18 @@ function cardHtml(g, i){
     </${tag}>`;
 }
 
+/* In "Tutti" (10/12/2026) i giochi vanno in ordine di categoria, come i filtri: prima Carte, poi Dadi,
+   Tabellone, Party, Casinò, Videogiochi. Ogni gioco conta una volta sola, nella sua prima categoria
+   (quella scritta per prima in "tipo"); dentro la stessa categoria in ordine alfabetico.
+   Nei filtri delle singole categorie l'ordine resta quello dell'elenco. */
+const ORDINE_CAT = FILTRI.map(f => f.id).filter(id => id !== "tutti");
+const posCat = g => { const i = ORDINE_CAT.indexOf(tipiDi(g)[0]); return i < 0 ? 99 : i; };
 function render(){
   // prima i giochi disponibili, poi quelli in arrivo
   const lista = GIOCHI
     .filter(g => filtroAttivo === "tutti" || tipiDi(g).includes(filtroAttivo))
     .filter(corrisponde)
-    .sort((a,b) => (!!b.url) - (!!a.url));
+    .sort((a,b) => ((!!b.url) - (!!a.url)) || (filtroAttivo === "tutti" ? (posCat(a) - posCat(b)) || a.nome.localeCompare(b.nome, "it") : 0));
   grid.innerHTML = lista.length
     ? lista.map(cardHtml).join("")
     : cerca
