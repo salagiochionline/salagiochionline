@@ -9,6 +9,11 @@
     'La tua posizione': 'Your position', '🎖️ Le medaglie': '🎖️ The medals', 'Le medaglie': 'The medals',
     'Seguono la classifica generale (punti). La medaglia sta in basso a sinistra della foto profilo.': 'They follow the overall leaderboard (points). The medal sits at the bottom left of your profile picture.',
     '🏅 Classifica': '🏅 Leaderboard', '🏆 Più vittorie': '🏆 Most wins', '🎮 Più partite': '🎮 Most games', 'Classifiche': 'Leaderboards', 'Podio': 'Podium',
+    ', in tutti i giochi di Tavolata. Chi': ', in every Tavolata game. Whoever', 'platina': 'gets the platinum in',
+    'un gioco incrementale (tutti i potenziamenti e tutti i trofei) prende una volta sola': 'an incremental game (every upgrade and every trophy) gets, only once,',
+    '100 punti': '100 points', '200 punti': '200 points', 'per Lustro e': 'for Lustro and',
+    'per Prato. Più sali in classifica, più preziosa è la medaglia che compare accanto alla tua foto, ovunque nel sito.': 'for Prato. The higher you climb, the more precious the medal next to your picture, everywhere on the site.',
+    'gioco platinato': 'platinum game', 'giochi platinati': 'platinum games', '1 gioco platinato': '1 platinum game',
     'Solo io e i miei amici': 'Only me and my friends', 'tu': 'you', 'amico': 'friend', 'giochi diversi': 'different games',
     'La classifica si aggiorna da sola, qualche secondo dopo la fine delle partite. Contano le partite giocate con un nome scelto; le partite contro i bot contano come le altre.': 'The leaderboard updates by itself, a few seconds after games end. Games played with a chosen name count; games against bots count like the others.',
     'Né tu né i tuoi amici siete ancora in classifica.': "Neither you nor your friends are on the leaderboard yet.",
@@ -19,6 +24,7 @@
     '👑 Sei in testa alla Lega!': "👑 You're top of the League!"
   },
   schemi: [
+    [/^(\d+) giochi platinati$/, '$1 platinum games'],
     [/^su (\d+)$/, 'of $1'],
     [/^(.+), non sei ancora in classifica$/, "$1, you're not on the leaderboard yet"],
     [/^In classifica ci sono già (\d+) giocator[ei]\.$/, (m, n) => `There ${n === '1' ? 'is already 1 player' : 'are already ' + n + ' players'} on the leaderboard.`],

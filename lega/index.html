@@ -89,6 +89,7 @@
   .btn{font:inherit;font-weight:800;cursor:pointer;border:1px solid var(--line);background:rgba(255,255,255,.07);color:var(--text);border-radius:12px;padding:9px 16px}
   @media (max-width:560px){.card{padding:16px}.riga{grid-template-columns:30px auto minmax(0,1fr) auto;gap:9px}.io{grid-template-columns:minmax(0,1fr);justify-items:start}.gradino{font-size:1.2rem}}
   .tv-copy{max-width:900px;margin:28px auto 0;padding:14px 16px 24px;text-align:center;font:12px/1.55 system-ui,sans-serif;color:#a9a3c9;opacity:.8}.tv-copy a{color:inherit}
+.chi .plat{display:inline-flex;align-items:center;gap:2px;margin-left:6px;vertical-align:middle;padding:1px 5px 1px 3px;border-radius:9px;background:#3a3650;box-shadow:0 0 0 1px #8e96a3}.chi .plat svg{width:14px;height:14px}.chi .plat i{font-style:normal;font-size:11px;color:#eef1f5}
 </style>
 <script>/* lingua: nasconde la pagina finché non è tradotta (vedi comune/tavolata.js) */try{var tvL=new URLSearchParams(location.search).get('lingua')||localStorage.getItem('tavolata-lingua')||(navigator.languages&&navigator.languages[0])||navigator.language||'it';if(!/^it/i.test(tvL))document.documentElement.className+=' tv-trad'}catch(e){}</script><style>html.tv-trad body{visibility:hidden}</style>
 </head>
@@ -100,7 +101,7 @@
   </header>
 
   <h1>🏆 Lega Tavolata</h1>
-  <p class="intro">Ogni partita che giochi vale <b>1 punto</b>, ogni vittoria <b>3 punti in più</b>, in tutti i giochi di Tavolata. Più sali in classifica, più preziosa è la medaglia che compare accanto alla tua foto, ovunque nel sito.</p>
+  <p class="intro">Ogni partita che giochi vale <b>1 punto</b>, ogni vittoria <b>3 punti in più</b>, in tutti i giochi di Tavolata. Chi <b>platina</b> un gioco incrementale (tutti i potenziamenti e tutti i trofei) prende una volta sola <b>100 punti</b> per Lustro e <b>200 punti</b> per Prato. Più sali in classifica, più preziosa è la medaglia che compare accanto alla tua foto, ovunque nel sito.</p>
 
   <section class="card" id="io" aria-label="La tua posizione"><div class="mut">Caricamento…</div></section>
 
@@ -141,7 +142,7 @@ try { const v = sessionStorage.getItem('lega-scheda'); if (COL[v]) scheda = v; }
 /* elenco ordinato per la scheda scelta (la posizione generale resta quella del server) */
 function elenco() {
   const d = T.lega.doc(); if (!d) return null;
-  let L = d.l.map((r, i) => ({ id: r[0], nome: (T.profiloDi(r[0]) || {}).nome || r[1], punti: r[2], vittorie: r[3], partite: r[4], giochi: r[5], gen: i + 1 }));
+  let L = d.l.map((r, i) => ({ id: r[0], nome: (T.profiloDi(r[0]) || {}).nome || r[1], punti: r[2], vittorie: r[3], partite: r[4], giochi: r[5], platini: +r[6] || 0, gen: i + 1 }));
   if ($('#solo').checked) { const amici = new Set(T.amici().map(a => a.id)); L = L.filter(x => x.id === T.id || amici.has(x.id)); }
   if (scheda !== 'punti') L.sort((a, b) => b[scheda] - a[scheda] || a.gen - b.gen);
   return L;
@@ -168,7 +169,7 @@ function renderIo() {
   box.innerHTML = `<div class="io">${T.avatarHTML(T.id, 84)}<div style="min-width:0">
     <div class="pos">${T.lingua === 'it' ? me.pos + '°' : '#' + me.pos} <small>su ${d.n}</small></div>
     <div style="margin-top:4px;font-weight:800">${esc(c.nome || me.nome)}${me.medaglia ? ' · ' + esc(me.medaglia.nome) : ''}</div>
-    <div class="chips"><div class="chip"><b>${it(me.punti)}</b><span>punti</span></div><div class="chip"><b>${it(me.vittorie)}</b><span>vittorie</span></div><div class="chip"><b>${it(me.partite)}</b><span>partite</span></div><div class="chip"><b>${it(me.giochi)}</b><span>giochi diversi</span></div></div>
+    <div class="chips"><div class="chip"><b>${it(me.punti)}</b><span>punti</span></div><div class="chip"><b>${it(me.vittorie)}</b><span>vittorie</span></div><div class="chip"><b>${it(me.partite)}</b><span>partite</span></div><div class="chip"><b>${it(me.giochi)}</b><span>giochi diversi</span></div><div class="chip"><b>${it(me.platini)}</b><span>${me.platini === 1 ? 'gioco platinato' : 'giochi platinati'}</span></div></div>
     <div class="prossimo">${prossimo}</div></div></div>`;
 }
 function renderMedaglie() {
@@ -192,7 +193,7 @@ function renderLista() {
   const amici = new Set(T.amici().map(a => a.id));
   $('#righe').innerHTML = L.slice(0, quanti).map((x, i) => `<div class="riga ${x.id === T.id ? 'me' : ''}">
       <div class="n">${i + 1}</div>${T.avatarHTML(x.id, 40)}
-      <div class="chi"><b><span translate="no">${esc(x.nome)}</span>${x.id === T.id ? '<span class="tag tu">tu</span>' : amici.has(x.id) ? '<span class="tag am">amico</span>' : ''}</b><small>${scheda === 'punti' ? `${it(x.vittorie)} ${x.vittorie === 1 ? 'vittoria' : 'vittorie'} · ${it(x.partite)} ${x.partite === 1 ? 'partita' : 'partite'}` : `${it(x.punti)} ${x.punti === 1 ? 'punto' : 'punti'} · ${x.gen}° nella Lega`}</small></div>
+      <div class="chi"><b><span translate="no">${esc(x.nome)}</span>${x.platini && T.platino ? `<span class="plat" title="${x.platini === 1 ? '1 gioco platinato' : x.platini + ' giochi platinati'}">${T.platino.svg}${x.platini > 1 ? '<i translate="no">' + x.platini + '</i>' : ''}</span>` : ''}${x.id === T.id ? '<span class="tag tu">tu</span>' : amici.has(x.id) ? '<span class="tag am">amico</span>' : ''}</b><small>${scheda === 'punti' ? `${it(x.vittorie)} ${x.vittorie === 1 ? 'vittoria' : 'vittorie'} · ${it(x.partite)} ${x.partite === 1 ? 'partita' : 'partite'}` : `${it(x.punti)} ${x.punti === 1 ? 'punto' : 'punti'} · ${x.gen}° nella Lega`}</small></div>
       <div class="v"><b>${it(x[scheda])}</b><small>${ETI[scheda]}</small></div></div>`).join('');
   $('#altri').innerHTML = L.length > quanti ? `<button class="btn" id="piu">Mostra altri (${L.length - quanti})</button>` : '';
   const b = $('#piu'); if (b) b.onclick = () => { quanti += 100; renderLista(); };

@@ -25,6 +25,8 @@ const PING_TOPIC = 'tavolata/v1/ping';     // usato dai giochi per controllare c
 const LEGA_PRE = 'tavolata/v1/lega/';
 const LEGA_TOPIC = LEGA_PRE + 'classifica';
 const LEGA_OGNI_MS = 20000;                // ricalcolo al massimo ogni 20 s, solo se qualcosa è cambiato
+// punti in più nella Lega per chi platina un gioco incrementale (tutti i potenziamenti e tutti i trofei)
+const PLAT_PUNTI = { lustro: 100, prato: 200 };
 const LEGA_MAX = 500;                      // giocatori nell'elenco pubblicato
 const UTENTE_RE = /^tavolata\/v1\/utenti\/(u-[A-Z0-9]{8})\/(profilo|riepilogo)$/;
 
@@ -316,18 +318,20 @@ export class Broker extends DurableObject {
     const L = [];
     for (const [id, r] of riep) {
       const g = r.giochi; if (!g || typeof g !== 'object') continue;
-      let p = 0, v = 0, n = 0;
-      for (const x of Object.values(g)) {
+      let p = 0, v = 0, n = 0, pl = 0, bonus = 0;
+      for (const [gid, x] of Object.entries(g)) {
         if (!x || typeof x !== 'object') continue;
         const pp = Math.max(0, Math.min(100000, Math.floor(+x.p || 0))), vv = Math.max(0, Math.min(pp, Math.floor(+x.v || 0)));
         p += pp; v += vv; if (pp) n++;
+        // platino dei giochi incrementali: punti in più, una volta per gioco
+        if (pp && x.pl && PLAT_PUNTI[gid]) { pl++; bonus += PLAT_PUNTI[gid]; }
       }
       const nome = String((prof.get(id) || {}).nome || '').trim().slice(0, 24);
       if (!p || !nome) continue;
-      L.push([id, nome, 3 * v + p, v, p, n, +r.t || 0]);
+      L.push([id, nome, 3 * v + p + bonus, v, p, n, +r.t || 0, pl]);
     }
     L.sort((a, b) => b[2] - a[2] || b[3] - a[3] || b[4] - a[4] || a[6] - b[6] || (a[0] < b[0] ? -1 : 1));
-    const doc = { v: 1, t: Date.now(), n: L.length, l: L.slice(0, LEGA_MAX).map(x => x.slice(0, 6)) };
+    const doc = { v: 1, t: Date.now(), n: L.length, l: L.slice(0, LEGA_MAX).map(x => x.slice(0, 6).concat([x[7]])) };
     const p = enc.encode(JSON.stringify(doc));
     const prima = this.ret.get(LEGA_TOPIC);
     if (prima) { try { const old = JSON.parse(dec.decode(prima.p)); if (JSON.stringify(old.l) === JSON.stringify(doc.l)) return; } catch (e) { } }

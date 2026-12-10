@@ -653,7 +653,7 @@
   }
   function legaDi(id) {
     const r = LEGA.riga.get(id); if (!r) return null;
-    return { id, nome: r[1], punti: r[2], vittorie: r[3], partite: r[4], giochi: r[5], pos: LEGA.pos.get(id), medaglia: medagliaDi(id) };
+    return { id, nome: r[1], punti: r[2], vittorie: r[3], partite: r[4], giochi: r[5], platini: +r[6] || 0, pos: LEGA.pos.get(id), medaglia: medagliaDi(id) };
   }
   const legaNum = (pu, v, pa) => `${it(pu)} ${pu === 1 ? 'punto' : 'punti'} · ${it(v)} ${v === 1 ? 'vittoria' : 'vittorie'} · ${it(pa)} ${pa === 1 ? 'partita' : 'partite'}`;
   /* riquadro della Lega nella home di Tavolata */
@@ -1961,6 +1961,7 @@
      non si perde mai. Nella home dei giochi compare una coppa grigia.
      ========================================================= */
   const PLAT_SVG = '<svg viewBox="0 0 16 16" width="16" height="16" shape-rendering="crispEdges" aria-hidden="true"><path fill="#2a2633" d="M3 1h10v1h2v4h-1v1h-1v1h-1v1h-1v2h1v1h1v3H3v-3h1v-1h1V9H4V8H3V7H2V6H1V2h2z"/><path fill="#c9ced6" d="M4 2h8v5h-1v1h-1v1H6V8H5V7H4zM2 3h1v2H2zM13 3h1v2h-1zM7 10h2v1H7zM5 12h6v2H5z"/><path fill="#eef1f5" d="M5 3h2v3H6V4H5z"/><path fill="#8e96a3" d="M10 3h1v4h-1v1H9V7h1zM5 13h6v1H5z"/></svg>';
+  const PLAT_PUNTI = { lustro: 100, prato: 200 };   // uguali a quelli del server (server/worker.js)
   function platinoDi(id) { const g = GIOCO(id); if (!g) return 0; const rs = jget(g.stats); if (!Array.isArray(rs)) return 0; const r = rs.find(x => x && x.plat); return r ? (+r.t || 1) : 0; }
   function segnaPlatino(id, nome) {
     const g = GIOCO(id); if (!g || platinoDi(id)) return;
@@ -1977,6 +1978,7 @@
     m.innerHTML = `<div class="tv-panel" style="text-align:center;max-width:460px"><div class="tv-plat-ico">${PLAT_SVG}</div>
       <h3 style="font-size:24px;margin:6px 0 8px">Hai platinato ${esc(o.nome || g.nome || '')}!</h3>
       <p class="tv-mut" style="margin:0 0 10px">${esc(o.testo || 'Hai comprato tutti i potenziamenti e preso tutti i trofei.')}</p>
+      ${PLAT_PUNTI[o.gioco] ? `<p style="margin:0 0 10px;font-weight:800;color:#ffcf4a">+${PLAT_PUNTI[o.gioco]} punti nella Lega Tavolata</p>` : ''}
       <p class="tv-small tv-mut" style="margin:0 0 16px">In questa partita non c'è più niente da fare: nella home del gioco trovi le statistiche, e accanto al gioco nella sala giochi c'è la tua coppa grigia.</p>
       <button class="tv-btn tv-pri" data-y>Torna alla home del gioco</button></div>`;
     document.body.appendChild(m);

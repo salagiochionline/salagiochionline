@@ -212,6 +212,7 @@
     [/^(\d+) min fa$/, '$1 min ago'],
     [/^Hai platinato (.+)!$/, 'You got the platinum in $1!'],
     [/^Platinato il (.+)$/, 'Platinum on $1'],
+    [/^\+(\d+) punti nella Lega Tavolata$/, '+$1 points in the Tavolata League'],
     [/^1 ora fa$/, '1 hour ago'],
     [/^(\d+) ore fa$/, '$1 hours ago'],
     [/^Ultimo salvataggio (.+)$/, (m, q, tr) => 'Last saved ' + (tr(q) || q)],
