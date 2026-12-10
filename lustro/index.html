@@ -327,7 +327,7 @@ body.v-fin #skip{display:block}
    </div>
   </div>
   <div id="tools"></div>
-  <div id="freeHud"><div class="chip pb small"><img class="pi" data-i="stella" alt="">lucidati<b id="freeN" translate="no">0</b></div><div class="fbtns"><button class="hb pb" id="fSkip">↻ Un altro</button><button class="hb pb" id="fExit">⏏ Esci</button></div></div>
+  <div id="freeHud"><div class="chip pb small"><img class="pi" data-i="stella" alt="">lucidati<b id="freeN" translate="no">0</b></div><div class="fbtns"><button class="hb pb" id="fSet" title="Impostazioni">⚙ Impostazioni</button><button class="hb pb" id="fSkip">↻ Un altro</button><button class="hb pb" id="fExit">⏏ Esci</button></div></div>
   <div id="freeTip" class="pb"></div>
   <div id="banner"></div>
   <div id="toast" class="pb"><img class="pi" id="tIco" data-i="coppa" alt=""><div><small id="tKind">TROFEO SBLOCCATO</small><b id="tName"></b><span id="tDesc"></span></div></div>
@@ -885,7 +885,7 @@ const ease=t=>1-Math.pow(1-t,3),back=t=>{const c=1.7;return 1+(c+1)*Math.pow(t-1
 function update(dt){
  T+=dt;
  if(fin){updateFinale(dt);return}
- if(freeM){if(!paused)updateFree(dt);return}
+ if(freeM){if(!paused)updateFree(dt);else if(cv.style.cursor!=='default')cv.style.cursor='default';return}
  if(!run||paused)return;
  runTimers();
  if(run.on){if(!run.clearing)run.time-=dt;gs.play+=dt;if(run.time<=0&&!run.clearing){run.time=0;endShift()}}
@@ -1151,6 +1151,7 @@ function hideAll(){OVS.forEach(o=>$(o).classList.remove('show'));ovStack=[];paus
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>{sfx.click();hide(b.closest('.ov').id)});
 $('bTree').onclick=()=>{sfx.click();if(!$('ovTree').classList.contains('show')){selNode=-1;show('ovTree')}};
 $('bMenu').onclick=()=>{sfx.click();openMenu()};
+$('fSet').onclick=()=>{sfx.click();if(!ovStack.length)show('ovSet')};
 $('fSkip').onclick=()=>{sfx.click();freeSkip()};$('fExit').onclick=()=>{sfx.click();goHome()};
 $('keys').onclick=()=>{if(fin||!run)return;sfx.click();show('ovKeys')};
 function openMenu(){if(fin||!run)return;if(ovStack.length){return}show('ovMenu')}
@@ -1175,7 +1176,7 @@ cv.addEventListener('pointerleave',()=>{if(!ptr.touch)ptr.in=false});
 cv.addEventListener('pointercancel',()=>{ptr.down=false;ptr.in=false});
 addEventListener('keydown',e=>{if(screen!=='game')return;if(e.target&&e.target.tagName==='INPUT')return;
  if(fin){if(e.key===' '||e.key==='Enter'||e.key==='Escape'){e.preventDefault();finTap()}return}
- if(e.key==='Escape'){e.preventDefault();if(ovStack.length){const top=ovStack[ovStack.length-1];if(top!=='ovEnd')hide(top)}else openMenu()}
+ if(e.key==='Escape'){e.preventDefault();if(ovStack.length){const top=ovStack[ovStack.length-1];if(top!=='ovEnd')hide(top)}else if(freeM)show('ovSet');else openMenu()}
  else if((e.key==='b'||e.key==='B')&&!freeM){if(!ovStack.length||ovStack[ovStack.length-1]==='ovEnd'){selNode=-1;show('ovTree')}}
  else if(e.key==='m'||e.key==='M'){muted=!muted;applyVol();$('np').classList.toggle('paused',muted)}});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&mus.started&&!SIM)bgm.play().catch(()=>{});if(document.hidden){bgm.pause();save();syncSave(true);if(screen==='game'&&run&&run.on&&!ovStack.length&&!fin)show('ovMenu')}});
@@ -1196,7 +1197,7 @@ function startFree(){initAudio();startMusic();if(run&&run.on)endShift();run=null
  freeM={deck:freePool(),o:null,phase:'in',t:0,x:-60,y:110,s:1};$('stage').appendChild($('np'));nextFree();showNP();renderFreeHud()}
 function nextFree(){if(!freeM.deck.length)freeM.deck=freePool();freeM.o=makeFreeObj(freeM.deck.pop());freeM.phase='in';freeM.t=0;sfx.whoosh();
  const o=freeM.o;$('freeTip').innerHTML=`<b>${esc(o.big>=0?LOCS[o.big].big.n:ONAMES[o.k])}</b><span>${esc(o.big>=0?LOCS[o.big].n:LOCS[Math.floor(o.k/6)].n)} · ${esc(DIRT[o.type].n)}</span><small>Tocca l'oggetto per cominciare a pulirlo</small>`;$('freeTip').classList.add('show')}
-function leaveFree(){if(!freeM)return;freeM=null;fparts.length=0;document.body.classList.remove('v-free');$('freeTip').classList.remove('show');document.querySelector('.hud-mid').appendChild($('np'))}
+function leaveFree(){if(!freeM)return;freeM=null;cv.style.cursor='';fparts.length=0;document.body.classList.remove('v-free');$('freeTip').classList.remove('show');document.querySelector('.hud-mid').appendChild($('np'))}
 function renderFreeHud(){$('freeN').textContent=gs.free||0}
 const freeSmall=o=>o.big>=0?1.3:2;
 function freeBox(){const o=freeM.o,sc=freeM.s,w=o.N*sc;return[Math.round(freeM.x-w/2),Math.round(freeM.y-w/2),w]}
@@ -1220,6 +1221,8 @@ function updateFree(dt){const F=freeM,o=F.o;F.t+=dt;
    for(let i=0;i<60;i++){const a=Math.random()*6.28,v=40+Math.random()*120;sparks.push({x:160,y:100,vx:Math.cos(a)*v,vy:Math.sin(a)*v-20,life:0,max:.6+Math.random()*.8})}}}
  else if(F.phase==='shine'){F.y=100-Math.round(Math.sin(Math.min(1,F.t/.5)*Math.PI)*6);if(F.t>2.6){F.phase='out';F.t=0}}
  else if(F.phase==='out'){const p=Math.min(1,F.t/.7),e=ease(p);F.x=160+(F.skip?-260:150)*e;F.y=100-Math.sin(p*Math.PI)*30+(F.skip?20:-60)*e;F.s=o.Z*(1-.75*e);if(p>=1){F.skip=false;nextFree()}}
+ let cur='default';if(F.phase==='clean')cur=ptr.touch?'default':'none';else if(F.phase==='wait'){const[x,y,w]=freeBox();if(ptr.x>x-6&&ptr.x<x+w+6&&ptr.y>y-6&&ptr.y<y+w+6)cur='pointer'}
+ if(cv.style.cursor!==cur)cv.style.cursor=cur;
  for(let i=fparts.length-1;i>=0;i--){const q=fparts[i];q.life+=dt;q.vy+=160*dt;q.x+=q.vx*dt;q.y+=q.vy*dt;if(q.life>1.1||q.y>182)fparts.splice(i,1)}
  for(let i=sparks.length-1;i>=0;i--){const q=sparks[i];q.life+=dt;q.x+=q.vx*dt;q.y+=q.vy*dt;q.vy+=60*dt;if(q.life>q.max)sparks.splice(i,1)}
  for(let i=hearts.length-1;i>=0;i--){hearts[i].life+=dt;if(hearts[i].life>1)hearts.splice(i,1)}}

@@ -175,6 +175,7 @@
       'Premio: da ora la tua spazzola è dieci volte più forte. Una passata e via!': 'Prize: from now on your brush is ten times stronger. One sweep and done!',
       'MODALITÀ LIBERA': 'FREE MODE', '🧽 MODALITÀ LIBERA': '🧽 FREE MODE',
       'Un oggetto alla volta, grande e senza tempo: lo pulisci con calma, poi arriva il prossimo.': 'One object at a time, big and with no timer: clean it calmly, then the next one arrives.',
+      '⚙ Impostazioni': '⚙ Settings', 'Impostazioni': 'Settings',
       'lucidati': 'polished', '↻ Un altro': '↻ Another one', 'Un altro': 'Another one', '⏏ Esci': '⏏ Exit', 'Esci': 'Exit',
       "Tocca l'oggetto per cominciare a pulirlo": 'Tap the object to start cleaning it', 'COME NUOVO!': 'GOOD AS NEW!', 'Lucidati in modalità libera': 'Polished in free mode',
       ', che le ha regalate a tutti in pubblico dominio (licenza CC0). Mentre giochi il titolo scorre nel riquadro in alto, sotto il tempo del turno, e con » passi alla canzone dopo.': ', who gave them to everyone in the public domain (CC0 licence). While you play, the title scrolls in the box at the top, under the shift timer, and » skips to the next song.',
