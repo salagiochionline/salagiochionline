@@ -360,7 +360,11 @@
   }
   C.nomi = uniq([...(C.nomi || []), C.nome]);
   let A = jget(K.amici) || {};
-  A = { t: A.t || 0, lista: Array.isArray(A.lista) ? A.lista : [], uscite: Array.isArray(A.uscite) ? A.uscite : [] };
+  /* bloccati (10/12/2026): A.bloc = [{ id, nome, t }], salvati con gli amici (dispositivi e Google) */
+  const pulisciBloc = l => (Array.isArray(l) ? l : []).filter(b => b && /^u-[A-Z0-9]{8}$/.test(b.id)).slice(-300).map(b => ({ id: b.id, nome: pulisciNome(b.nome), t: +b.t || 0 }));
+  const unisciBloc = (a, b) => { const m = new Map(); [...pulisciBloc(a), ...pulisciBloc(b)].forEach(x => m.set(x.id, x)); return [...m.values()]; };
+  A = { t: A.t || 0, lista: Array.isArray(A.lista) ? A.lista : [], uscite: Array.isArray(A.uscite) ? A.uscite : [], bloc: pulisciBloc(A.bloc) };
+  const bloccato = id => A.bloc.some(b => b.id === id);
   const salvaConto = () => jset(K.conto, C);
   const salvaAmici = (cambio) => { if (cambio) A.t = Date.now(); jset(K.amici, A); emit('amici'); if (cambio) { syncConto(); ggPresto(); } render(); };
 
@@ -528,6 +532,8 @@
     if (!/^u-[A-Z0-9]{8}$/.test(da || '') || da === C.id) return;
     const key = tipo + '/' + da;
     if (!d) { delete POSTA[key]; render(); return; }
+    /* da chi hai bloccato non arrivano né richieste di amicizia né inviti (non risponde niente) */
+    if (bloccato(da) && (tipo === 'amicizia' || tipo === 'invito')) { svuota(tipo, da); return; }
     if (tipo === 'amicizia') {
       if (eAmico(da)) { svuota(tipo, da); rispondi(da, true); return; }
       if (A.uscite.some(u => u.id === da)) { aggiungiAmico(da, d.nome); svuota(tipo, da); rispondi(da, true); return; }
@@ -574,6 +580,7 @@
     if (!id) return { ok: false, msg: 'Il codice amico ha 8 caratteri (per esempio ABCD-EF23).' };
     if (id === C.id) return { ok: false, msg: 'Questo è il tuo codice!' };
     if (eAmico(id)) return { ok: false, msg: 'Siete già amici.' };
+    if (bloccato(id)) return { ok: false, msg: 'Hai bloccato questa persona: sbloccala prima dal menu Amici.' };
     if (!C.nome) return { ok: false, msg: 'Prima scegli il tuo nome.' };
     if (POSTA['amicizia/' + id]) { accettaAmicizia(id); return { ok: true, msg: 'Ora siete amici!' }; }
     if (!A.uscite.some(u => u.id === id)) A.uscite.push({ id, t: Date.now() });
@@ -715,6 +722,27 @@
     GIOCHI.forEach(g => { const rs = partiteDi(g, C.nomi); if (rs.length) { const r = riassunto(g, rs); const pt = g.inc ? platinoDi(g.id) : 0; if (pt) r.extra.unshift(['🏆 Platinato', new Date(pt).toLocaleDateString('it-IT')]); giochi[g.id] = { p: r.partite, v: r.vinte, a: r.conAltri, u: r.ultima, x: r.extra, pl: pt ? 1 : 0 }; } });
     return giochi;
   }
+  /* ---- ULTIMI GIOCATI (10/12/2026) ----
+     Ogni pagina di gioco segna l'ora in localStorage['tavolata-ultimi'] = { <gioco>: t }.
+     La home unisce queste visite con l'ultima partita delle statistiche
+     (che arrivano anche dagli altri dispositivi dell'account con Google). */
+  const ULTIMI_K = 'tavolata-ultimi';
+  function segnaUltimo(id) { if (!GIOCO(id)) return; const u = jget(ULTIMI_K) || {}; u[id] = Date.now(); jset(ULTIMI_K, u); }
+  function ultimiGiocati() {
+    const u = jget(ULTIMI_K) || {};
+    return GIOCHI.map(g => { const rs = partiteDi(g); const ts = rs.length ? (+rs[0].t || 0) : 0; return { id: g.id, t: Math.max(+u[g.id] || 0, Math.min(ts, Date.now())) }; })
+      .filter(x => x.t > 0).sort((a, b) => b.t - a.t);
+  }
+  /* ---- I PREFERITI DELLA COMMUNITY (10/12/2026) ----
+     Il server, insieme alla Lega, somma i riepiloghi pubblici di tutti: lega/classifica.g = { <gioco>: [partite, giocatori] }.
+     In ordine di giocatori diversi, poi di partite. */
+  function giochiComunita() {
+    const g = LEGA.doc && LEGA.doc.g; if (!g || typeof g !== 'object') return null;
+    return GIOCHI.filter(x => Array.isArray(g[x.id]) && +g[x.id][0] > 0)
+      .map(x => ({ id: x.id, partite: +g[x.id][0] || 0, giocatori: +g[x.id][1] || 0 }))
+      .sort((a, b) => b.giocatori - a.giocatori || b.partite - a.partite);
+  }
+
   let riepHash = '', riepT = 0;
   function pubRiepilogo(forza) {
     if (!Net.ok || !C.nome) return;
@@ -768,7 +796,7 @@
     if (nome === 'conto') {
       C.nomi = uniq([...C.nomi, ...(Array.isArray(d.nomi) ? d.nomi.map(pulisciNome) : [])]); salvaConto();
       if ((+d.t || 0) > A.t) {
-        A = { t: +d.t, lista: (d.lista || []).filter(a => a && /^u-[A-Z0-9]{8}$/.test(a.id)).map(a => ({ id: a.id, nome: pulisciNome(a.nome), da: +a.da || 0 })), uscite: (d.uscite || []).filter(u => u && /^u-[A-Z0-9]{8}$/.test(u.id)) };
+        A = { t: +d.t, lista: (d.lista || []).filter(a => a && /^u-[A-Z0-9]{8}$/.test(a.id)).map(a => ({ id: a.id, nome: pulisciNome(a.nome), da: +a.da || 0 })), uscite: (d.uscite || []).filter(u => u && /^u-[A-Z0-9]{8}$/.test(u.id)), bloc: Array.isArray(d.bloc) ? pulisciBloc(d.bloc) : A.bloc };
         jset(K.amici, A); A.lista.forEach(a => { sub('presenza/' + a.id); chiediProfilo(a.id); });
         emit('amici'); render();
       } else if ((+d.t || 0) < A.t) syncConto();
@@ -776,7 +804,7 @@
       uniscStats(nome.slice(6), d);
     }
   }
-  function syncConto() { if (!Net.ok) return; pubPrivato('conto', { t: A.t, lista: A.lista, uscite: A.uscite, nomi: C.nomi }); }
+  function syncConto() { if (!Net.ok) return; pubPrivato('conto', { t: A.t, lista: A.lista, uscite: A.uscite, bloc: A.bloc, nomi: C.nomi }); }
 
   let SY = jget(K.sync) || {};
   const salvaSY = () => jset(K.sync, SY);
@@ -837,7 +865,7 @@
     const vecchiNomi = C.nomi, vecchioId = C.id;
     C = { id, seg: m[2], nome: C.nome, foto: C.foto, emoji: C.emoji, colore: C.colore, t: 0, nomi: uniq([...vecchiNomi]), creato: Date.now() };
     salvaConto();
-    A = { t: 0, lista: A.lista.filter(a => a.id !== id), uscite: A.uscite }; jset(K.amici, A);
+    A = { t: 0, lista: A.lista.filter(a => a.id !== id), uscite: A.uscite, bloc: A.bloc }; jset(K.amici, A);
     avvisaCambioId(vecchioId, A.lista);
     SY = {}; salvaSY();
     return { ok: true, msg: 'Fatto! Questo dispositivo ora usa lo stesso account.', ricarica: true };
@@ -903,6 +931,7 @@
     let ok;
     if (!d || typeof d !== 'object') ok = false;           // partita sparita dal server
     else if (d.status === 'ended') ok = false;             // finita
+    else if (cacciatoDa(d, C.id)) ok = false;              // chi l'ha creata ti ha tolto dalla partita
     else if (d.status === 'lobby') ok = v.mio || d.host === C.id;
     else ok = JSON.stringify(d).includes(C.id);           // in corso: ci sei ancora tra i giocatori?
     v.ok = ok; v.stato = d && d.status; v.host = d && (d.hostName || ''); v.doc = undefined; v.t = Date.now();
@@ -1022,7 +1051,7 @@
   }
   /* il contenuto del documento principale */
   function ggDati() {
-    return { v: 1, id: C.id, seg: C.seg, creato: C.creato || 0, nomi: C.nomi, profilo: { nome: C.nome, foto: C.foto, emoji: C.emoji, colore: C.colore, t: C.t }, amici: { t: A.t, lista: A.lista, uscite: A.uscite } };
+    return { v: 1, id: C.id, seg: C.seg, creato: C.creato || 0, nomi: C.nomi, profilo: { nome: C.nome, foto: C.foto, emoji: C.emoji, colore: C.colore, t: C.t }, amici: { t: A.t, lista: A.lista, uscite: A.uscite, bloc: A.bloc } };
   }
   function ggUnisci(x) {
     let cambio = false;
@@ -1039,7 +1068,7 @@
     if (cambio) salvaConto();
     const am = x.amici || {};
     if ((+am.t || 0) > A.t) {
-      A = { t: +am.t, lista: (am.lista || []).filter(a => a && /^u-[A-Z0-9]{8}$/.test(a.id)).map(a => ({ id: a.id, nome: pulisciNome(a.nome), da: +a.da || 0 })), uscite: (am.uscite || []).filter(u => u && /^u-[A-Z0-9]{8}$/.test(u.id)) };
+      A = { t: +am.t, lista: (am.lista || []).filter(a => a && /^u-[A-Z0-9]{8}$/.test(a.id)).map(a => ({ id: a.id, nome: pulisciNome(a.nome), da: +a.da || 0 })), uscite: (am.uscite || []).filter(u => u && /^u-[A-Z0-9]{8}$/.test(u.id)), bloc: Array.isArray(am.bloc) ? pulisciBloc(am.bloc) : A.bloc };
       jset(K.amici, A); A.lista.forEach(a => { sub('presenza/' + a.id); chiediProfilo(a.id); });
       emit('amici');
     }
@@ -1132,7 +1161,7 @@
       vecchiAmici.forEach(a => { if (a && a.id !== C.id && !lista.some(b => b.id === a.id)) lista.push(a); });
       const uscite = usciteSu.slice();
       vecchieUscite.forEach(u => { if (u && u.id !== C.id && !uscite.some(b => b.id === u.id) && !lista.some(b => b.id === u.id)) uscite.push(u); });
-      A = { t: Date.now(), lista, uscite };
+      A = { t: Date.now(), lista, uscite, bloc: unisciBloc(A.bloc, (x.amici || {}).bloc) };
       jset(K.amici, A);
       avvisaCambioId(vecchioId, vecchiAmici);
       GG.cloudId = C.id;
@@ -1149,7 +1178,7 @@
       listaSu.forEach(a => { if (a.id !== C.id && !lista.some(b => b.id === a.id)) lista.push({ id: a.id, nome: pulisciNome(a.nome), da: +a.da || 0 }); });
       const uscite = A.uscite.slice();
       usciteSu.forEach(u => { if (u.id !== C.id && !uscite.some(b => b.id === u.id) && !lista.some(b => b.id === u.id)) uscite.push(u); });
-      A = { t: Date.now(), lista, uscite };
+      A = { t: Date.now(), lista, uscite, bloc: unisciBloc(A.bloc, (x.amici || {}).bloc) };
       jset(K.amici, A); A.lista.forEach(a => { sub('presenza/' + a.id); chiediProfilo(a.id); }); emit('amici');
       avvisaCambioId(vecchioId, listaSu);
       try { pub('presenza/' + vecchioId, { on: false, t: Date.now() }); } catch (e) { }
@@ -1199,8 +1228,10 @@
     tick();
     osserva();
   }
-  const ammesso = (S, id) => !S || !S.vis || S.vis === 'pubblica' || S.host === id || (S.allow || []).includes(id);
+  const cacciatoDa = (S, id) => !!(S && Array.isArray(S.ban) && S.ban.includes(id) && S.host !== id);
+  const ammesso = (S, id) => !cacciatoDa(S, id) && (!S || !S.vis || S.vis === 'pubblica' || S.host === id || (S.allow || []).includes(id));
   function puoEntrare(d) {
+    if (d && cacciatoDa(d, C.id)) { R.bloccato = { code: d.code, vis: 'ban' }; setTimeout(render, 0); return false; }
     if (!d || ammesso(d, C.id)) return true;
     R.bloccato = { code: d.code, vis: d.vis };
     if (d.vis === 'richiesta') bussa(d.code);
@@ -1215,7 +1246,8 @@
   function posti(raw) {
     R.rawPosti = raw;
     const st = statoGioco(); const S = st && st.S;
-    if (!S || !S.vis || S.vis === 'pubblica' || S.status !== 'lobby') return raw;
+    if (!S || S.status !== 'lobby') return raw;
+    if (!S.vis || S.vis === 'pubblica') return raw.filter(s => s && !cacciatoDa(S, s.id));
     return raw.filter(s => s && ammesso(S, s.id));
   }
   function apriStanza(code, st) {
@@ -1230,8 +1262,9 @@
         // chi crea la stanza fa entrare da solo i suoi amici; per gli altri compare un avviso ben visibile
         const sg = statoGioco();
         if (sg && sg.S && sg.S.host === C.id && sg.S.status === 'lobby') {
+          nuove.filter(b => bloccato(b.id)).forEach(b => rifiutaBussata(b.id));
           nuove.filter(b => eAmico(b.id)).forEach(b => accettaBussata(b.id));
-          nuove.filter(b => !eAmico(b.id) && !R.avvisati[code + '/' + b.id]).forEach(b => {
+          nuove.filter(b => !eAmico(b.id) && !bloccato(b.id) && !R.avvisati[code + '/' + b.id]).forEach(b => {
             R.avvisati[code + '/' + b.id] = true;
             avviso('🚪 ' + (pulisciNome(b.nome) || 'Qualcuno') + ' chiede di entrare: premi Accetta nel riquadro "Chi può entrare".');
           });
@@ -1275,6 +1308,8 @@
     const inStanza = st.view === 'game' && st.code && S;
     if ((inStanza ? st.code : null) !== R.code) { if (inStanza) apriStanza(st.code, st); else chiudiStanza(); }
     if (R.bloccato && (!inStanza || st.code !== R.bloccato.code)) R.bloccato = null;
+    if (inStanza && cacciatoDa(S, C.id)) { seiCacciato(st.code); return; }
+    if (inStanza && S.host === C.id && S.status === 'lobby') (R.rawPosti || []).forEach(x => { if (x && bloccato(x.id) && !cacciatoDa(S, x.id)) caccia(x.id, true); });
     if (inStanza && S.status === 'lobby') {
       /* chi crea la stanza: scelta iniziale di chi può entrare */
       if (S.host === C.id && !S.vis && R.visInit !== st.code && Date.now() - (S.created || 0) < 120000) {
@@ -1283,7 +1318,7 @@
         G.act(N => { if (!N.vis) { N.vis = v; N.allow = uniq([N.host, ...(N.allow || []), ...(R.rawPosti || []).map(s => s.id)]); } });
       }
       /* elenco dei posti ricalcolato quando cambiano gli ammessi */
-      const ak = (S.vis || '') + '|' + (S.allow || []).join(',');
+      const ak = (S.vis || '') + '|' + (S.allow || []).join(',') + '|' + (S.ban || []).join(',');
       if (ak !== R.allowKey) { const prima = R.allowKey; R.allowKey = ak; if (prima) { try { G.impostaPosti(posti(R.rawPosti || [])); G.ridisegna(); } catch (e) { } render(); } }
       /* chi era in attesa ed è stato accettato entra da solo */
       if (R.bloccato && ammesso(S, C.id)) { R.bloccato = null; avviso('✅ Sei dentro!'); try { G.riapri(); } catch (e) { } }
@@ -1297,7 +1332,7 @@
     } else if (R.pubblicata) togliPubblica();
     if (inStanza) {
       if (S.status === 'ended') togliCorso(G.id, st.code);
-      else if ((S.status === 'lobby' || S.status === 'playing') && corsoServe(G.id, st.code, S.status)) {
+      else if ((S.status === 'lobby' || S.status === 'playing') && corsoServe(G.id, st.code, S.status) && !cacciatoDa(S, C.id)) {
         if (S.host === C.id || (R.rawPosti || []).some(x => x && x.id === C.id) || (S.status !== 'lobby' && JSON.stringify(S).includes(C.id))) segnaCorso(G.id, st.code, S.status);
       }
       R.eraInGioco = { g: G.id, code: st.code };
@@ -1390,6 +1425,18 @@
 .tv-lingua option{background:#262240;color:#f4f1ff}
 .tv-bach-link{display:inline-block;padding:6px 13px;border-radius:999px;border:1px solid rgba(255,255,255,.2);color:inherit !important;text-decoration:none;font:700 12.5px/1.2 system-ui,-apple-system,'Segoe UI',sans-serif}
 .tv-bach-link:hover{border-color:rgba(255,255,255,.4)}
+.tv-forum-btn{text-decoration:none;display:inline-flex;align-items:center;gap:4px;background:rgba(77,171,247,.16)!important;border-color:rgba(77,171,247,.5)!important;color:#d0ebff!important}
+.tv-forum-btn:hover{background:rgba(77,171,247,.28)!important}
+.tv-opz-b{min-width:32px;justify-content:center;font-size:16px!important;line-height:1!important;padding:4px 8px!important}
+.tv-opz .tv-panel{max-width:400px;max-height:calc(100vh - 32px);overflow-y:auto;color:#f4f1ff;font-family:inherit}
+.tv-opz .tv-voci{margin:0 0 12px}
+.tv-opz .tv-voce.tv-ko{color:#ffa8a8}
+.tv-motivi{display:flex;flex-direction:column;gap:4px}
+.tv-motivi .tv-voce{padding:8px 10px}
+.tv-motivi input{accent-color:#ffcf4a;margin:0}
+.tv-bloc{margin-top:14px}.tv-bloc summary{cursor:pointer;font-weight:800;font-size:14px;color:#a9a3c9;padding:6px 0}
+#tv-gioc{position:fixed;left:0;top:42%;z-index:9300;width:34px;height:46px;border:1px solid rgba(255,255,255,.18);border-left:0;border-radius:0 14px 14px 0;background:rgba(29,26,47,.82);color:#fff;font-size:18px;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.35);backdrop-filter:blur(4px);padding:0;opacity:.8;transition:opacity .15s,width .15s}
+#tv-gioc:hover{opacity:1;width:40px}
 .tv-lingua-sm{padding:6px 26px 6px 10px;font-size:12.5px}
 .tv-dona{display:inline-block;padding:7px 14px;border-radius:999px;background:#ffcf4a;color:#1d1a2f !important;font:800 12.5px/1.2 system-ui,-apple-system,'Segoe UI',sans-serif;text-decoration:none;border:0;cursor:pointer;opacity:1}
 .tv-dona-sm{display:inline-flex;align-items:center;padding:6px 12px;font-size:13px;box-shadow:0 3px 0 #c99a17;white-space:nowrap}
@@ -1479,6 +1526,9 @@
     else if (a === 'annulla') annullaRichiesta(id);
     else if (a === 'rimuovi') conferma('Togliere questo amico?', 'Non vi vedrete più tra gli amici (potrete sempre tornare amici).', 'Togli', () => rimuoviAmico(id));
     else if (a === 'unisciti') vai(b.dataset.g, b.dataset.c);
+    else if (a === 'opz') opzioniPersona(id);
+    else if (a === 'sblocca') sblocca(id);
+    else if (a === 'riammetti') riammetti(id);
     else if (a === 'entra-pub') vai(b.dataset.g, b.dataset.c);
     else if (a === 'conto') apriPannello();
     else if (a === 'schermo') schermoCambia();
@@ -1511,6 +1561,143 @@
     m.onclick = e => { if (e.target === m) { m.remove(); no && no(); } };
   }
 
+
+  /* =========================================================
+     BLOCCA, SEGNALA, CACCIA (10/12/2026)
+     - Bloccare: toglie l'amicizia; da quella persona non arrivano più richieste né inviti,
+       le sue partite pubbliche spariscono, e se entra in una tua stanza viene tolta da sola.
+       La lista sta nel menu Amici (con "Sblocca") e segue l'account (anche con Google).
+     - Segnalare: va al server (tavolata/v1/segnala/<chi segnala>, mai pubblico) e lo staff
+       la legge da /mqtt/segnalazioni?chiave=… (vedi server/worker.js).
+     - Cacciare (solo chi ha creato la partita): l'id va in S.ban, il posto in lobby si libera,
+       chi è cacciato esce da solo e non può più rientrare (né da "Rientra").
+     ========================================================= */
+  const nomeDi = id => (profiloDi(id) || {}).nome || (A.lista.find(a => a.id === id) || {}).nome || ((R.rawPosti || []).find(s => s && s.id === id) || {}).name || (A.bloc.find(b => b.id === id) || {}).nome || 'Giocatore';
+  function blocca(id, silenzioso) {
+    if (!/^u-[A-Z0-9]{8}$/.test(id) || id === C.id || bloccato(id)) return;
+    if (eAmico(id)) { A.lista = A.lista.filter(a => a.id !== id); pub('posta/' + id + '/rimozione/' + C.id, { t: Date.now() }); unsub('presenza/' + id); }
+    if (A.uscite.some(u => u.id === id)) { A.uscite = A.uscite.filter(u => u.id !== id); pub('posta/' + id + '/amicizia/' + C.id, null); }
+    ['amicizia', 'invito'].forEach(t => { if (POSTA[t + '/' + id]) svuota(t, id); });
+    A.bloc.push({ id, nome: pulisciNome(nomeDi(id)), t: Date.now() });
+    salvaAmici(true); salvaProfili();
+    const st = statoGioco(); if (st && st.S && st.S.host === C.id && st.S.status === 'lobby' && (R.rawPosti || []).some(x => x && x.id === id)) caccia(id, true);
+    if (!silenzioso) avviso('🚫 ' + nomeDi(id) + ' è bloccato');
+  }
+  function sblocca(id) { if (!bloccato(id)) return; A.bloc = A.bloc.filter(b => b.id !== id); salvaAmici(true); avviso('✅ ' + nomeDi(id) + ' è sbloccato'); }
+  function caccia(id, silenzioso) {
+    const st = statoGioco(); if (!st || !st.S || st.S.host !== C.id || id === C.id || !st.code) return;
+    R.cacciati = R.cacciati || {}; const k = st.code + '/' + id;
+    if (R.cacciati[k] && Date.now() - R.cacciati[k] < 5000) return; R.cacciati[k] = Date.now();
+    G.act(N => { N.ban = uniq([...(N.ban || []), id]); if (Array.isArray(N.allow)) N.allow = N.allow.filter(x => x !== id); });
+    if (st.DB) {
+      if (st.S.status === 'lobby') { try { st.DB.doc(`games/${st.code}/seats/${id}`).delete(); } catch (e) { } }
+      try { st.DB.doc(`games/${st.code}/bussa/${id}`).delete(); } catch (e) { }
+    }
+    R.bussate = R.bussate.filter(b => b.id !== id);
+    if (!silenzioso) avviso('🚪 ' + nomeDi(id) + ' è stato tolto dalla partita');
+    render();
+  }
+  function riammetti(id) {
+    const st = statoGioco(); if (!st || !st.S || st.S.host !== C.id) return;
+    G.act(N => { N.ban = (N.ban || []).filter(x => x !== id); if (N.vis && N.vis !== 'pubblica') N.allow = uniq([...(N.allow || []), id]); });
+    avviso('✅ ' + nomeDi(id) + ' può di nuovo entrare');
+  }
+  function seiCacciato(code) {
+    if (R.fuori === code) return; R.fuori = code;
+    togliCorso(G.id, code);
+    const vai = () => { location.href = BASE + G.id + '/' + QS; };
+    const m = document.createElement('div'); m.className = 'tv-modal'; m.style.zIndex = 9700;
+    m.innerHTML = `<div class="tv-panel" style="text-align:center"><div style="font-size:2.2rem">🚪</div><h3 style="margin:6px 0">Sei stato tolto dalla partita</h3><p class="tv-mut" style="margin:0 0 14px">Chi ha creato la partita ti ha fatto uscire: non puoi rientrare in questa stanza. Puoi giocare in un'altra partita quando vuoi.</p><button class="tv-btn tv-pri" data-y style="margin:auto">OK</button></div>`;
+    document.body.appendChild(m);
+    m.querySelector('[data-y]').onclick = vai;
+    setTimeout(vai, 6000);
+  }
+  const MOTIVI = [['offese', '🤬', 'Insulti o comportamento offensivo'], ['nome', '🪪', 'Nome o foto inappropriati'], ['imbroglia', '🃏', 'Imbroglia o rovina le partite'], ['spam', '📢', 'Spam o pubblicità'], ['altro', '❓', 'Altro']];
+  function segnala(id) {
+    if (!/^u-[A-Z0-9]{8}$/.test(id) || id === C.id) return;
+    const nome = nomeDi(id);
+    const m = document.createElement('div'); m.className = 'tv-modal tv-opz';
+    m.innerHTML = `<div class="tv-panel"><h3 style="margin:0 0 4px">🚩 Segnala <span translate="no">${esc(nome)}</span></h3>
+      <p class="tv-small tv-mut" style="margin:0 0 12px">La segnalazione arriva solo allo staff di Tavolata, non a ${esc(nome)}. Cosa è successo?</p>
+      <div class="tv-motivi">${MOTIVI.map(([k, i, t], j) => `<label class="tv-voce"><input type="radio" name="tv-mot" value="${k}"${j ? '' : ' checked'}><span class="tv-vi">${i}</span><span class="tv-vt">${t}</span></label>`).join('')}</div>
+      <textarea class="tv-in" id="tv-seg-nota" maxlength="500" rows="3" placeholder="Racconta cosa è successo (facoltativo)" style="width:100%;margin-top:10px;resize:vertical"></textarea>
+      ${bloccato(id) ? '' : `<label class="tv-row tv-small" style="margin-top:10px;gap:8px;flex-wrap:nowrap;cursor:pointer"><input type="checkbox" id="tv-seg-bl"> <span>🚫 Blocca anche questa persona</span></label>`}
+      <div class="tv-row" style="justify-content:flex-end;margin-top:14px"><button class="tv-btn tv-gh" data-x>Annulla</button><button class="tv-btn tv-pri" data-y>Invia segnalazione</button></div></div>`;
+    document.body.appendChild(m);
+    const chiudi = () => m.remove();
+    m.querySelector('[data-x]').onclick = chiudi;
+    m.onclick = e => { if (e.target === m) chiudi(); };
+    m.querySelector('[data-y]').onclick = () => {
+      if (!Net.ok) { avviso('Non sei collegato: riprova tra poco.'); return; }
+      const st = statoGioco();
+      const motivo = (m.querySelector('input[name="tv-mot"]:checked') || {}).value || 'altro';
+      const nota = (m.querySelector('#tv-seg-nota').value || '').replace(/\r/g, '').trim().slice(0, 500);
+      pub('segnala/' + C.id, { chi: id, nomeChi: nome, motivo, nota, da: C.id, nomeDa: C.nome || '', gioco: G ? G.id : PAGINA, code: (st && st.code) || '', stato: (st && st.S && st.S.status) || '', lingua: LINGUA, t: Date.now() }, false);
+      const bl = m.querySelector('#tv-seg-bl'); if (bl && bl.checked) blocca(id, true);
+      chiudi();
+      avviso(bl && bl.checked ? '🚩 Segnalazione inviata e persona bloccata. Grazie!' : '🚩 Segnalazione inviata. Grazie: la controlliamo il prima possibile.');
+    };
+  }
+  /* finestrella con le azioni su una persona (amico, giocatore nella stanza, profilo) */
+  function opzioniPersona(id) {
+    if (!/^u-[A-Z0-9]{8}$/.test(id) || id === C.id) return;
+    const st = statoGioco(), S = st && st.S;
+    const host = !!(S && S.host === C.id && st.code), nellaStanza = host && ((R.rawPosti || []).some(x => x && x.id === id) || JSON.stringify(S).includes(id));
+    const voce = (az, ico, t, sotto, cls) => `<button type="button" class="tv-voce ${cls || ''}" data-az="${az}"><span class="tv-vi">${ico}</span><span class="tv-vt">${t}${sotto ? `<small>${sotto}</small>` : ''}</span></button>`;
+    const blo = bloccato(id);
+    const m = document.createElement('div'); m.className = 'tv-modal tv-opz';
+    m.innerHTML = `<div class="tv-panel">
+      <div class="tv-row" style="gap:12px;margin:0 0 14px;flex-wrap:nowrap">${avatarHTML(id, 48)}<div style="min-width:0"><div style="font-size:18px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" translate="no">${esc(nomeDi(id))}</div><div class="tv-small tv-mut">${eAmico(id) ? 'Tuo amico' : blo ? 'Bloccato' : 'Codice amico ' + codiceAmico(id)}</div></div></div>
+      <div class="tv-voci">
+        ${voce('profilo', '👤', 'Vedi il profilo')}
+        ${eAmico(id) ? voce('togli', '➖', 'Togli dagli amici') : (!blo && !A.uscite.some(u => u.id === id) ? voce('aggiungi', '➕', 'Aggiungi agli amici') : '')}
+        ${nellaStanza ? voce('caccia', '🚪', 'Caccia dalla partita', 'Esce subito e non può più rientrare', 'tv-ko') : ''}
+        ${voce('segnala', '🚩', 'Segnala', 'Per insulti, imbrogli, nomi o foto inappropriati')}
+        ${blo ? voce('sblocca', '✅', 'Sblocca') : voce('blocca', '🚫', 'Blocca', 'Niente più richieste, inviti e partite insieme', 'tv-ko')}
+      </div>
+      <div class="tv-row" style="justify-content:flex-end"><button class="tv-btn tv-gh" data-x>Chiudi</button></div></div>`;
+    document.body.appendChild(m);
+    const chiudi = () => m.remove();
+    m.querySelector('[data-x]').onclick = chiudi;
+    m.onclick = e => {
+      if (e.target === m) return chiudi();
+      const b = e.target.closest('[data-az]'); if (!b) return;
+      const az = b.dataset.az; chiudi();
+      const n = nomeDi(id);
+      if (az === 'profilo') location.href = BASE + 'profilo/' + QS + '#' + id.slice(2);
+      else if (az === 'aggiungi') { const r = chiediAmicizia(id); avviso(r.ok ? '📨 Richiesta di amicizia mandata' : r.msg); render(); }
+      else if (az === 'togli') conferma('Togliere ' + n + ' dagli amici?', 'Non vi vedrete più tra gli amici (potrete sempre tornare amici).', 'Togli', () => { rimuoviAmico(id); avviso('➖ ' + n + ' non è più tra i tuoi amici'); render(); });
+      else if (az === 'caccia') conferma('Cacciare ' + n + ' dalla partita?', S && S.status === 'lobby' ? 'Esce subito dalla stanza e non può più rientrare in questa partita.' : 'Esce subito dalla partita e non può più rientrare: il gioco lo tratta come un giocatore che se n\'è andato.', 'Caccia', () => caccia(id));
+      else if (az === 'segnala') segnala(id);
+      else if (az === 'blocca') conferma('Bloccare ' + n + '?', 'Smettete di essere amici, non ti arrivano più sue richieste né inviti, non vedi più le sue partite pubbliche e, se entra in una tua stanza, esce da solo. Puoi sbloccarlo quando vuoi dal menu Amici.', 'Blocca', () => blocca(id));
+      else if (az === 'sblocca') sblocca(id);
+    };
+  }
+  /* giocatori della partita in corso (pulsante sul bordo dello schermo durante la partita) */
+  function giocatoriAltri() {
+    const st = statoGioco(); if (!st || !st.S) return [];
+    const ids = new Set((R.rawPosti || []).map(x => x && x.id));
+    return [...ids].filter(id => /^u-[A-Z0-9]{8}$/.test(id || '') && id !== C.id && !cacciatoDa(st.S, id));
+  }
+  function apriGiocatori() {
+    const st = statoGioco(); if (!st || !st.S) return;
+    const L = giocatoriAltri(), host = st.S.host === C.id;
+    const m = document.createElement('div'); m.className = 'tv-modal tv-opz';
+    m.innerHTML = `<div class="tv-panel"><h3 style="margin:0 0 4px">👥 Giocatori della partita</h3>
+      <p class="tv-small tv-mut" style="margin:0 0 12px">${host ? 'Hai creato tu la partita: puoi cacciare chi si comporta male.' : 'Premi ⋯ accanto a un giocatore per aggiungerlo, segnalarlo o bloccarlo.'}</p>
+      ${L.length ? `<div class="tv-list">${L.map(id => `<div class="tv-item">${avatarHTML(id, 36)}<div class="tv-tx"><b translate="no">${esc(nomeDi(id))}</b><small>${id === st.S.host ? 'Ha creato la partita' : eAmico(id) ? 'Tuo amico' : bloccato(id) ? 'Bloccato' : ''}</small></div><button class="tv-btn tv-sm" data-opz="${id}" aria-label="Opzioni">⋯</button></div>`).join('')}</div>` : '<div class="tv-small tv-mut">In questa partita ci sei solo tu (e i bot).</div>'}
+      <div class="tv-row" style="justify-content:flex-end;margin-top:14px"><button class="tv-btn tv-gh" data-x>Chiudi</button></div></div>`;
+    document.body.appendChild(m);
+    m.onclick = e => { if (e.target === m || e.target.closest('[data-x]')) return m.remove(); const b = e.target.closest('[data-opz]'); if (b) { m.remove(); opzioniPersona(b.dataset.opz); } };
+  }
+  function linguettaGiocatori() {
+    const st = statoGioco();
+    const serve = !!(st && st.view === 'game' && st.S && st.S.status === 'playing' && giocatoriAltri().length);
+    let b = document.getElementById('tv-gioc');
+    if (!serve) { if (b) b.remove(); return; }
+    if (!b) { b = document.createElement('button'); b.id = 'tv-gioc'; b.type = 'button'; b.title = 'Giocatori: aggiungi, segnala, blocca' + (st.S.host === C.id ? ', caccia' : ''); b.setAttribute('aria-label', 'Giocatori della partita'); b.innerHTML = '👥'; b.onclick = apriGiocatori; document.body.appendChild(b); }
+  }
+
   /* ---- descrizione di dove si trova un amico ---- */
   function statoAmico(id) {
     const p = PRES[id];
@@ -1530,7 +1717,8 @@
      Dal 1/12/2026: premendo il profilo si apre un menu con tutto (amici in una tendina, Lega,
      profilo, Google, domande, Ko-fi, lingua). Sostituisce i tanti pulsanti nelle intestazioni. */
   let pannelloAperto = false;
-  const APERTE = { amici: false, google: false };
+  const APERTE = { amici: false, google: false, bloc: false };
+  document.addEventListener('toggle', e => { if (e.target && e.target.classList && e.target.classList.contains('tv-bloc')) APERTE.bloc = e.target.open; }, true);
   function apriPannello(sez) {
     pannelloAperto = true;
     /* gli amici si aprono da soli se c'è qualcosa da fare lì (richieste, inviti dalla stanza) */
@@ -1553,7 +1741,7 @@
     let bt = '';
     if (conInvita) bt = `<button class="tv-btn tv-sm ${s.on ? 'tv-pri' : ''}" data-tv="invita" data-id="${a.id}" ${giaInv ? 'disabled' : ''}>${giaInv ? 'Invitato ✓' : 'Invita'}</button>`;
     else if (s.stanza && !(st && st.code === s.stanza.code)) bt = `<button class="tv-btn tv-sm tv-pri" data-tv="unisciti" data-g="${esc(s.stanza.gioco)}" data-c="${esc(s.stanza.code)}">Unisciti</button>`;
-    return `<div class="tv-item">${avatarHTML(a.id, 38, true)}<div class="tv-tx"><b>${esc(pr.nome || a.nome)}</b><small class="${s.on ? 'tv-on' : ''}">${esc(s.txt)}</small></div>${bt}</div>`;
+    return `<div class="tv-item">${avatarHTML(a.id, 38, true)}<div class="tv-tx"><b>${esc(pr.nome || a.nome)}</b><small class="${s.on ? 'tv-on' : ''}">${esc(s.txt)}</small></div>${bt}<button class="tv-btn tv-sm tv-gh tv-opz-b" data-tv="opz" data-id="${a.id}" aria-label="Opzioni" title="Togli, segnala o blocca">⋯</button></div>`;
   }
   function puoInvitare() {
     const st = statoGioco();
@@ -1568,7 +1756,8 @@
       <h3 style="margin-top:16px">Aggiungi un amico</h3>
       <div class="tv-row" style="flex-wrap:nowrap"><input id="tv-codice-in" class="tv-in" style="flex:1;min-width:0;text-transform:uppercase;letter-spacing:1px" maxlength="20" placeholder="Codice amico (ABCD-EF23)"><button class="tv-btn tv-pri" data-tv="agg-codice">Aggiungi</button></div>
       <div id="tv-codice-esito" class="tv-small tv-mut" style="margin-top:6px"></div>
-      ${usc.length ? `<div class="tv-list">${usc.map(u => `<div class="tv-item">${avatarHTML(u.id, 32)}<div class="tv-tx"><b>${esc((profiloDi(u.id) || {}).nome || codiceAmico(u.id))}</b><small>Richiesta mandata · in attesa</small></div><button class="tv-btn tv-sm tv-gh" data-tv="annulla" data-id="${u.id}">Annulla</button></div>`).join('')}</div>` : ''}`;
+      ${usc.length ? `<div class="tv-list">${usc.map(u => `<div class="tv-item">${avatarHTML(u.id, 32)}<div class="tv-tx"><b>${esc((profiloDi(u.id) || {}).nome || codiceAmico(u.id))}</b><small>Richiesta mandata · in attesa</small></div><button class="tv-btn tv-sm tv-gh" data-tv="annulla" data-id="${u.id}">Annulla</button></div>`).join('')}</div>` : ''}
+      ${A.bloc.length ? `<details class="tv-bloc"${APERTE.bloc ? ' open' : ''}><summary>🚫 Persone bloccate (${A.bloc.length})</summary><div class="tv-list">${A.bloc.slice().reverse().map(b => `<div class="tv-item">${avatarHTML(b.id, 32)}<div class="tv-tx"><b translate="no">${esc((profiloDi(b.id) || {}).nome || b.nome || codiceAmico(b.id))}</b><small>Bloccato ${esc(quando(b.t))}</small></div><button class="tv-btn tv-sm" data-tv="sblocca" data-id="${b.id}">Sblocca</button></div>`).join('')}</div></details>` : ''}`;
   }
   function renderPannello() {
     const d = document.getElementById('tv-dr'); if (!d || !pannelloAperto) return;
@@ -1591,7 +1780,7 @@
         ${voce('🏆', 'Lega Tavolata', io ? `${io.pos}° posto su ${LEGA.doc.n}${io.medaglia ? ' · ' + io.medaglia.nome : ''}` : 'Classifica e medaglie', `${BASE}lega/${QS}`, io && io.medaglia ? `<span class="tv-medi">${medagliaSVG(io.medaglia)}</span>` : '')}
         ${voce('📊', 'Profilo e statistiche', 'Nome, foto e partite di tutti i giochi', `${BASE}profilo/${QS}`)}
         ${FIREBASE ? tendina('google', '☁️', 'Salva con Google', gs.stato === 'dentro' ? 'Salvato' + (gs.email ? ' · ' + esc(gs.email) : '') : 'Ritrovi tutto su ogni dispositivo', '', () => (gs.stato === 'dentro' ? '' : `<div class="tv-small tv-mut" style="margin-bottom:8px">Salva nome, amici e statistiche: li ritrovi su ogni dispositivo.</div>`) + ggHTML(false)) : ''}
-        ${voce('💬', 'Domande e commenti', '', `${BASE}bacheca/${GIOCO(PAGINA) ? '?gioco=' + PAGINA : ''}`)}
+        ${voce('💬', 'Forum', 'Domande, idee e commenti', `${BASE}bacheca/${GIOCO(PAGINA) ? '?gioco=' + PAGINA : ''}`)}
         ${KOFI ? voce('☕', 'Sostieni Tavolata', 'Offrici un caffè su Ko-fi', esc(KOFI), '', true) : ''}
         ${PAGINA !== 'home' ? voce('🎲', 'Tutti i giochi', '', `${BASE}${QS}`) : ''}
         <div class="tv-voce" style="cursor:default"><span class="tv-vi">🌐</span><span class="tv-vt">Lingua</span>${linguaHTML('tv-lingua-sm')}</div>
@@ -1606,12 +1795,12 @@
   function barraHTML() {
     const n = nonLette(), on = quantiOnline();
     return `<button class="tv-chi" data-tv="conto">${avatarHTML(C.id, 40)}<span><b>${esc(C.nome || 'Scegli il tuo nome')}</b><small>${A.lista.length ? (on ? `🟢 ${on} ${on === 1 ? 'amico online' : 'amici online'}` : `${A.lista.length} ${A.lista.length === 1 ? 'amico' : 'amici'} · nessuno online`) : 'Aggiungi gli amici per invitarli a giocare'}</small></span></button>
-      ${schermoHTML('tv-sm')}<button class="tv-btn tv-sm" data-tv="conto" aria-label="Menu">☰ Menu ${n ? `<span class="tv-badge">${n}</span>` : ''}</button>`;
+      ${schermoHTML('tv-sm')}<a class="tv-btn tv-sm tv-forum-btn" href="${BASE}bacheca/${GIOCO(PAGINA) ? '?gioco=' + PAGINA : ''}" title="Forum: domande, idee e commenti">💬 Forum</a><button class="tv-btn tv-sm" data-tv="conto" aria-label="Menu">☰ Menu ${n ? `<span class="tv-badge">${n}</span>` : ''}</button>`;
   }
   /* ---- partite pubbliche in avvio ---- */
   function stanzeAttive(gioco) {
     const now = Date.now();
-    return Object.values(STANZE).filter(s => GIOCO(s.gioco) && (!gioco || s.gioco === gioco) && now - s.t < STANZA_MS)
+    return Object.values(STANZE).filter(s => GIOCO(s.gioco) && (!gioco || s.gioco === gioco) && now - s.t < STANZA_MS && !bloccato(s.host))
       .sort((a, b) => ((b.host === C.id) - (a.host === C.id)) || (eAmico(b.host) - eAmico(a.host)) || (b.t - a.t));
   }
   function stanzeHTML(gioco, conGioco) {
@@ -1641,6 +1830,7 @@
     if (R.bloccato && !ammesso(S, C.id)) {
       if (R.mia && R.mia.no) h += `<div class="tv-note tv-ko">La tua richiesta di entrare non è stata accettata.</div>`;
       else if (vis === 'richiesta') h += `<div class="tv-note">⏳ Hai chiesto di entrare: aspetta che <b>${esc(S.hostName || 'chi ha creato la partita')}</b> ti accetti. Entri da solo appena dice sì.</div>`;
+      else if (R.bloccato.vis === 'ban') h += `<div class="tv-note tv-ko">🚪 Chi ha creato questa partita ti ha tolto: non puoi rientrare.</div>`;
       else h += `<div class="tv-note tv-ko">🔒 Questa stanza è privata: entri solo se chi l'ha creata ti invita dalla lista amici.</div>`;
     }
     /* richieste da accettare */
@@ -1656,9 +1846,10 @@
       h += L.length ? `<div class="tv-list">${L.slice(0, 8).map(a => rigaAmico(a, true)).join('')}</div>${L.length > 8 ? `<div style="margin-top:8px"><button class="tv-btn tv-sm" data-tv="amici">Tutti gli amici (${L.length})</button></div>` : ''}`
         : `<div class="tv-small tv-mut">${A.lista.length ? 'Tutti i tuoi amici sono già qui!' : 'Non hai ancora amici: aggiungili con il loro codice amico e potrai invitarli con un clic.'} <button class="tv-btn tv-sm" data-tv="amici" style="margin-left:4px">👥 Amici</button></div>`;
     }
-    /* chi è nella stanza ma non è ancora amico */
-    const altri = (R.rawPosti || []).filter(s => s && /^u-[A-Z0-9]{8}$/.test(s.id) && s.id !== C.id && !eAmico(s.id) && ammesso(S, s.id));
-    if (altri.length) h += `<div class="tv-sep"></div><div class="tv-small tv-mut" style="margin-bottom:4px">Nella stanza (non ancora amici)</div><div class="tv-list">${altri.map(s => { const inv = A.uscite.some(u => u.id === s.id); return `<div class="tv-item">${avatarHTML(s.id, 32)}<div class="tv-tx"><b>${esc((profiloDi(s.id) || {}).nome || s.name)}</b></div><button class="tv-btn tv-sm" data-tv="aggiungi" data-id="${s.id}" ${inv ? 'disabled' : ''}>${inv ? 'Richiesta mandata' : '➕ Aggiungi amico'}</button></div>`; }).join('')}</div>`;
+    /* chi è nella stanza: aggiungi amico + ⋯ (togli, segnala, blocca; chi ha creato la partita può cacciare) */
+    const altri = (R.rawPosti || []).filter(s => s && /^u-[A-Z0-9]{8}$/.test(s.id) && s.id !== C.id && ammesso(S, s.id));
+    if (altri.length) h += `<div class="tv-sep"></div><div class="tv-small tv-mut" style="margin-bottom:4px">Nella stanza${host ? ' · premi ⋯ per cacciare o segnalare' : ''}</div><div class="tv-list">${altri.map(s => { const inv = A.uscite.some(u => u.id === s.id); const am = eAmico(s.id); return `<div class="tv-item">${avatarHTML(s.id, 32)}<div class="tv-tx"><b>${esc((profiloDi(s.id) || {}).nome || s.name)}</b>${am ? '<small class="tv-on">Tuo amico</small>' : s.id === S.host ? '<small>Ha creato la partita</small>' : ''}</div>${am || bloccato(s.id) ? '' : `<button class="tv-btn tv-sm" data-tv="aggiungi" data-id="${s.id}" ${inv ? 'disabled' : ''}>${inv ? 'Richiesta mandata' : '➕ Amico'}</button>`}<button class="tv-btn tv-sm tv-gh tv-opz-b" data-tv="opz" data-id="${s.id}" aria-label="Opzioni" title="${host ? 'Caccia, segnala o blocca' : 'Segnala o blocca'}">⋯</button></div>`; }).join('')}</div>`;
+    if (host && Array.isArray(S.ban) && S.ban.filter(x => x !== C.id).length) h += `<div class="tv-sep"></div><div class="tv-small tv-mut" style="margin-bottom:4px">🚪 Cacciati da questa partita</div><div class="tv-list">${S.ban.filter(x => x !== C.id).map(id => `<div class="tv-item">${avatarHTML(id, 28)}<div class="tv-tx"><b translate="no">${esc(nomeDi(id))}</b></div><button class="tv-btn tv-sm tv-gh" data-tv="riammetti" data-id="${id}">Riammetti</button></div>`).join('')}</div>`;
     return h;
   }
 
@@ -1726,6 +1917,7 @@
       if (ao) { const L = amiciOrdinati().filter(a => online(a.id)); ao.innerHTML = L.length ? `<div class="tv-list">${L.map(a => rigaAmico(a, false)).join('')}</div>` : `<div class="tv-mut tv-small">${A.lista.length ? 'Nessun amico online in questo momento.' : 'Aggiungi i tuoi amici con il loro codice: qui vedrai chi è online e dove sta giocando.'} <button class="tv-btn tv-sm" data-tv="amici" style="margin-left:4px">👥 Amici</button></div>`; }
       renderAvvisi();
       renderPannello();
+      linguettaGiocatori();
     });
   }
   setInterval(() => { render(); }, 10000);   // aggiorna "online/offline" e stanze scadute
@@ -1773,7 +1965,7 @@
     document.querySelectorAll('.tv-schermo-slot').forEach(f => { if (!f.firstChild) f.innerHTML = schermoHTML(f.dataset.cls); });
     document.querySelectorAll('.tv-copy, .tv-copy-home').forEach(f => {
       if (f.querySelector('.tv-dona')) return;
-      const bach = PAGINA !== 'bacheca' ? ` <a class="tv-bach-link" href="${BASE}bacheca/${GIOCO(PAGINA) ? '?gioco=' + PAGINA : ''}">💬 Domande e commenti</a>` : '';
+      const bach = PAGINA !== 'bacheca' ? ` <a class="tv-bach-link" href="${BASE}bacheca/${GIOCO(PAGINA) ? '?gioco=' + PAGINA : ''}">💬 Forum</a>` : '';
       const d = document.createElement('div'); d.className = 'tv-dona-riga'; d.innerHTML = donaHTML() + bach + (f.classList.contains('tv-copy') ? ' ' + linguaHTML('tv-lingua-sm') : ''); f.appendChild(d);
     });
   }
@@ -1794,6 +1986,7 @@
     else if (TRASLOCO && TRASLOCO.id !== C.id) setTimeout(() => conferma('Portare qui l\'account del vecchio indirizzo?',
       'Su questo dispositivo, nel nuovo indirizzo, c\'è già un altro account. Vuoi usare quello che avevi sul vecchio sito? Gli amici di questo dispositivo restano e vengono uniti.',
       'Sì, usa quello vecchio', () => { const r = collegaDa(TRASLOCO.id.slice(2) + '.' + TRASLOCO.seg); if (r.ricarica) setTimeout(() => location.reload(), 1200); }), 800);
+    if (GIOCO(PAGINA)) { segnaUltimo(PAGINA); document.addEventListener('visibilitychange', () => { if (document.hidden) segnaUltimo(PAGINA); }); }
     A.lista.forEach(a => { sub('presenza/' + a.id); chiediProfilo(a.id); });
     sub('posta/' + C.id + '/#');
     sub('utenti/' + C.id + '/profilo');
@@ -1993,8 +2186,10 @@
     amici: () => amiciOrdinati().map(a => Object.assign({}, a, profiloDi(a.id) || {}, { online: online(a.id), stato: statoAmico(a.id) })),
     uscite: () => A.uscite.slice(), richieste: () => richiesteInArrivo(),
     chiediAmicizia, accettaAmicizia, rifiutaAmicizia, rimuoviAmico, annullaRichiesta, eAmico,
+    blocca, sblocca, bloccato, bloccati: () => A.bloc.slice(), segnala, opzioni: opzioniPersona, caccia,
     collegaGioco, puoEntrare, posti, vai, apriPannello, chiudiPannello, avviso, conferma, copia,
     stanze: stanzeAttive, GIOCHI, GIOCO, partiteDi, riassunto, riepilogoLocale,
+    ultimi: ultimiGiocati, comunita: giochiComunita,
     platino: { di: platinoDi, segna: segnaPlatino, mostra: mostraPlatino, svg: PLAT_SVG },
     riepilogoDi: id => { if (id === C.id) return { t: Date.now(), giochi: riepilogoLocale() }; sub('utenti/' + id + '/riepilogo'); return RIEP[id] || null; },
     seguiProfilo: id => { chiediProfilo(id); sub('presenza/' + id); },

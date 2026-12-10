@@ -206,7 +206,9 @@
     '🏆 Platinato': '🏆 Platinum', 'Platinato': 'Platinum',
     'Privacy': 'Privacy',
     'Tutti i giochi': 'All games',
-    'Domande e commenti': 'Questions & comments'
+    'Domande e commenti': 'Questions & comments',
+    'Domande, idee e commenti': 'Questions, ideas and comments',
+    'Forum: domande, idee e commenti': 'Forum: questions, ideas and comments'
   },
   schemi: [
     [/^(\d+) min fa$/, '$1 min ago'],
@@ -572,5 +574,54 @@
     [/^([\d.]+) punt[oi] · ([\d.]+) vittori[ae] · ([\d.]+) partit[ae]$/, (m, a, b, c) => `${a.replace(/\./g, ',')} ${a === '1' ? 'point' : 'points'} · ${b.replace(/\./g, ',')} ${b === '1' ? 'win' : 'wins'} · ${c.replace(/\./g, ',')} ${c === '1' ? 'game' : 'games'}`],
     [/^([\d.]+) vittori[ae] · ([\d.]+) partit[ae]$/, (m, b, c) => `${b.replace(/\./g, ',')} ${b === '1' ? 'win' : 'wins'} · ${c.replace(/\./g, ',')} ${c === '1' ? 'game' : 'games'}`],
     [/^([\d.]+) punt[oi] · (\d+)° nella Lega$/, (m, a, b) => `${a.replace(/\./g, ',')} ${a === '1' ? 'point' : 'points'} · #${b} in the League`]
+  ]
+});
+
+/* blocca, segnala, caccia (10/12/2026) */
+(window.TV_LINGUA = window.TV_LINGUA || []).push({
+  lingua: 'en',
+  testi: {
+    'Bloccato': 'Blocked', 'Ha creato la partita': 'Created the game', 'Vedi il profilo': 'View profile',
+    'Togli dagli amici': 'Remove friend', 'Aggiungi agli amici': 'Add as friend', 'Caccia dalla partita': 'Kick from the game',
+    'Esce subito e non può più rientrare': 'Leaves at once and cannot come back', 'Segnala': 'Report',
+    'Per insulti, imbrogli, nomi o foto inappropriati': 'For insults, cheating, inappropriate names or photos',
+    'Blocca': 'Block', 'Niente più richieste, inviti e partite insieme': 'No more requests, invites or games together',
+    'Sblocca': 'Unblock', 'Giocatori della partita': 'Players in this game',
+    'Hai creato tu la partita: puoi cacciare chi si comporta male.': 'You created this game: you can kick anyone who misbehaves.',
+    'Premi ⋯ accanto a un giocatore per aggiungerlo, segnalarlo o bloccarlo.': 'Press ⋯ next to a player to add, report or block them.',
+    'In questa partita ci sei solo tu (e i bot).': "It's just you in this game (and the bots).",
+    'Opzioni': 'Options', 'Togli, segnala o blocca': 'Remove, report or block', 'Caccia, segnala o blocca': 'Kick, report or block', 'Segnala o blocca': 'Report or block',
+    'Giocatori: aggiungi, segnala, blocca': 'Players: add, report, block', 'Giocatori: aggiungi, segnala, blocca, caccia': 'Players: add, report, block, kick',
+    'Insulti o comportamento offensivo': 'Insults or offensive behaviour', 'Nome o foto inappropriati': 'Inappropriate name or photo',
+    'Imbroglia o rovina le partite': 'Cheats or ruins games', 'Spam o pubblicità': 'Spam or advertising', 'Altro': 'Other',
+    'Racconta cosa è successo (facoltativo)': 'Tell us what happened (optional)', 'Blocca anche questa persona': 'Block this person too',
+    'Invia segnalazione': 'Send report', 'Non sei collegato: riprova tra poco.': "You're not connected: try again shortly.",
+    'Segnalazione inviata e persona bloccata. Grazie!': 'Report sent and person blocked. Thank you!',
+    'Segnalazione inviata. Grazie: la controlliamo il prima possibile.': "Report sent. Thank you: we'll look at it as soon as possible.",
+    'Sei stato tolto dalla partita': 'You were removed from the game',
+    "Chi ha creato la partita ti ha fatto uscire: non puoi rientrare in questa stanza. Puoi giocare in un'altra partita quando vuoi.": 'The person who created the game removed you: you cannot come back to this room. You can play another game whenever you like.',
+    'OK': 'OK', 'Chi ha creato questa partita ti ha tolto: non puoi rientrare.': 'The person who created this game removed you: you cannot come back.',
+    'Nella stanza': 'In the room', 'Nella stanza · premi ⋯ per cacciare o segnalare': 'In the room · press ⋯ to kick or report',
+    'Amico': 'Friend', 'Cacciati da questa partita': 'Kicked from this game', 'Riammetti': 'Let back in', 'Caccia': 'Kick',
+    'Hai bloccato questa persona: sbloccala prima dal menu Amici.': 'You blocked this person: unblock them first from the Friends menu.',
+    'Esce subito dalla stanza e non può più rientrare in questa partita.': 'They leave the room at once and cannot come back to this game.',
+    "Esce subito dalla partita e non può più rientrare: il gioco lo tratta come un giocatore che se n'è andato.": 'They leave the game at once and cannot come back: the game treats them like a player who left.',
+    'Smettete di essere amici, non ti arrivano più sue richieste né inviti, non vedi più le sue partite pubbliche e, se entra in una tua stanza, esce da solo. Puoi sbloccarlo quando vuoi dal menu Amici.': "You stop being friends, you no longer get their requests or invites, you don't see their public games, and if they join one of your rooms they are removed automatically. You can unblock them any time from the Friends menu.",
+    'Non vi vedrete più tra gli amici (potrete sempre tornare amici).': "You won't see each other as friends any more (you can always become friends again).",
+    'Altre opzioni': 'More options', 'Hai bloccato questa persona': 'You blocked this person',
+    'Forum': 'Forum'
+  },
+  schemi: [
+    [/^Persone bloccate \((\d+)\)$/, 'Blocked people ($1)'],
+    [/^Bloccato (.+)$/, (m, q, tr) => 'Blocked ' + (tr(q) || q)],
+    [/^La segnalazione arriva solo allo staff di Tavolata, non a (.+)\. Cosa è successo\?$/, 'Only the Tavolata staff sees your report, not $1. What happened?'],
+    [/^Togliere (.+) dagli amici\?$/, 'Remove $1 from your friends?'],
+    [/^Cacciare (.+) dalla partita\?$/, 'Kick $1 from the game?'],
+    [/^Bloccare (.+)\?$/, 'Block $1?'],
+    [/^(.+) è bloccato$/, '$1 is blocked'],
+    [/^(.+) è sbloccato$/, '$1 is unblocked'],
+    [/^(.+) è stato tolto dalla partita$/, '$1 was removed from the game'],
+    [/^(.+) può di nuovo entrare$/, '$1 can join again'],
+    [/^(.+) non è più tra i tuoi amici$/, '$1 is no longer your friend']
   ]
 });

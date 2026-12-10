@@ -29,6 +29,13 @@ const LEGA_OGNI_MS = 20000;                // ricalcolo al massimo ogni 20 s, so
 const PLAT_PUNTI = { lustro: 100, prato: 200 };
 const LEGA_MAX = 500;                      // giocatori nell'elenco pubblicato
 const UTENTE_RE = /^tavolata\/v1\/utenti\/(u-[A-Z0-9]{8})\/(profilo|riepilogo)$/;
+/* Segnalazioni (10/12/2026): i giocatori mandano tavolata/v1/segnala/<chi segnala> = { chi, motivo, nota, … }.
+   Non vengono mai inoltrate a nessuno: il server le salva nel suo database e lo staff le legge da
+   /mqtt/segnalazioni?chiave=<chiave>. Qui c'è solo l'impronta SHA-256 della chiave (la chiave vera non è nel codice). */
+const SEGNALA_RE = /^tavolata\/v1\/segnala\/(u-[A-Z0-9]{8})$/;
+const SEGNALA_HASH = '92905552f2351cb01c97cac6f6c0eece5991a36d797181bf7a7a0a70eba413fa';
+const SEGNALA_MAX_GIORNO = 15;             // per chi segnala
+const SEGNALA_TENUTE = 3000;
 
 /* argomenti che si ripubblicano da soli: non serve salvarli nel database */
 const VOLATILE = t => /\/pres\/[^/]+$/.test(t) || t.startsWith('tavolata/v1/presenza/') || t.startsWith('tavolata/v1/stanze/') || t === PING_TOPIC;
@@ -46,7 +53,7 @@ export default {
     if (url.pathname === '/mqtt' || url.pathname.startsWith('/mqtt/')) {
       const stub = env.BROKER.get(env.BROKER.idFromName('tavolata-v1'));
       if ((req.headers.get('Upgrade') || '').toLowerCase() === 'websocket') return stub.fetch(req);
-      if (url.pathname === '/mqtt/stato') return stub.fetch(req);
+      if (url.pathname === '/mqtt/stato' || url.pathname === '/mqtt/segnalazioni') return stub.fetch(req);
       return new Response('Server multiplayer di Tavolata: attivo.', { status: 200, headers: { 'content-type': 'text/plain; charset=utf-8' } });
     }
     return env.ASSETS.fetch(req);
@@ -131,7 +138,7 @@ class Conn {
         this.id = str() || 'anon-' + Math.random().toString(36).slice(2);
         if (fl & 4) {
           const wt = str(), wm = bin();
-          if (wt && !/[+#]/.test(wt) && !wt.startsWith(LEGA_PRE)) this.will = { topic: wt, p: wm, retain: !!(fl & 32) };
+          if (wt && !/[+#]/.test(wt) && !wt.startsWith(LEGA_PRE) && !wt.startsWith('tavolata/v1/segnala/')) this.will = { topic: wt, p: wm, retain: !!(fl & 32) };
         }
         if (fl & 128) bin();
         if (fl & 64) bin();
@@ -148,6 +155,7 @@ class Conn {
         if (qos === 1) this.invia(new Uint8Array([0x40, 2, pid >> 8, pid & 255]));
         else if (qos === 2) this.invia(new Uint8Array([0x50, 2, pid >> 8, pid & 255]));
         if (!topic || /[+#]/.test(topic) || topic.startsWith(LEGA_PRE)) return;   // la classifica la scrive solo il server
+        if (topic.startsWith('tavolata/v1/segnala/')) { this.br.segnalazione(topic, p); return; }   // solo per lo staff, mai inoltrate
         this.br.pubblica(topic, p, retain, this);
         return;
       }
@@ -205,6 +213,7 @@ export class Broker extends DurableObject {
     ctx.blockConcurrencyWhile(async () => {
       try {
         this.sql.exec('CREATE TABLE IF NOT EXISTS ret (topic TEXT PRIMARY KEY, p BLOB NOT NULL, t INTEGER NOT NULL)');
+        this.sql.exec('CREATE TABLE IF NOT EXISTS segnalazioni (n INTEGER PRIMARY KEY AUTOINCREMENT, t INTEGER NOT NULL, da TEXT NOT NULL, chi TEXT NOT NULL, d TEXT NOT NULL, vista INTEGER NOT NULL DEFAULT 0)');
         const ora = Date.now(); const vecchi = [];
         for (const r of this.sql.exec('SELECT topic, p, t FROM ret')) {
           this.letti++;
@@ -219,6 +228,7 @@ export class Broker extends DurableObject {
 
   async fetch(req) {
     const url = new URL(req.url);
+    if (url.pathname === '/mqtt/segnalazioni') return this.paginaSegnalazioni(url);
     if (url.pathname === '/mqtt/stato') {
       return Response.json({ connessioni: this.conns.size, conservati: this.ret.size, daSalvare: this.sporchi.size, lettiAllAvvio: this.letti, erroreDb: this.errDb || null });
     }
@@ -305,6 +315,49 @@ export class Broker extends DurableObject {
     } catch (e) { this.errDb = String(e && e.message || e); }   // limite giornaliero superato ecc.: si continua in memoria
   }
 
+  /* ---------- segnalazioni ---------- */
+  segnalazione(topic, p) {
+    const m = SEGNALA_RE.exec(topic); if (!m || p.length > 4000) return;
+    let d; try { d = JSON.parse(dec.decode(p)); } catch (e) { return; }
+    if (!d || typeof d !== 'object' || !/^u-[A-Z0-9]{8}$/.test(d.chi || '') || d.chi === m[1]) return;
+    const ora = Date.now(), da = m[1];
+    this.segnConta = this.segnConta || new Map();
+    const c = this.segnConta.get(da); const n = c && ora - c.t < GIORNO ? c.n : 0;
+    if (n >= SEGNALA_MAX_GIORNO) return;
+    this.segnConta.set(da, { t: c && ora - c.t < GIORNO ? c.t : ora, n: n + 1 });
+    const s = (v, k) => String(v == null ? '' : v).replace(/[\u0000-\u0008\u000b-\u001f]/g, '').slice(0, k);
+    const pulita = { motivo: s(d.motivo, 20), nota: s(d.nota, 500), nomeChi: s(d.nomeChi, 24), nomeDa: s(d.nomeDa, 24), gioco: s(d.gioco, 30), code: s(d.code, 8), stato: s(d.stato, 10), lingua: s(d.lingua, 5) };
+    try {
+      this.sql.exec('INSERT INTO segnalazioni (t, da, chi, d) VALUES (?, ?, ?, ?)', ora, da, d.chi, JSON.stringify(pulita));
+      this.sql.exec('DELETE FROM segnalazioni WHERE n <= (SELECT MAX(n) FROM segnalazioni) - ?', SEGNALA_TENUTE);
+    } catch (e) { this.errDb = String(e && e.message || e); }
+  }
+  async paginaSegnalazioni(url) {
+    const chiave = url.searchParams.get('chiave') || '';
+    const h = [...new Uint8Array(await crypto.subtle.digest('SHA-256', enc.encode(chiave)))].map(b => b.toString(16).padStart(2, '0')).join('');
+    if (h !== SEGNALA_HASH) return new Response('Pagina riservata allo staff di Tavolata.', { status: 403, headers: { 'content-type': 'text/plain; charset=utf-8' } });
+    const vista = +url.searchParams.get('vista') || 0, tutte = url.searchParams.get('tutte') === '1';
+    if (vista) { try { this.sql.exec('UPDATE segnalazioni SET vista = 1 WHERE n = ?', vista); } catch (e) { } return Response.redirect(url.origin + url.pathname + '?chiave=' + encodeURIComponent(chiave) + (tutte ? '&tutte=1' : ''), 303); }
+    const e = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    let righe = [];
+    try { righe = [...this.sql.exec(`SELECT n, t, da, chi, d, vista FROM segnalazioni ${tutte ? '' : 'WHERE vista = 0'} ORDER BY n DESC LIMIT 300`)]; } catch (err) { }
+    /* quante persone diverse hanno segnalato ciascuno (ultimi 60 giorni) */
+    const quanti = new Map();
+    try { for (const r of this.sql.exec('SELECT chi, COUNT(DISTINCT da) AS c FROM segnalazioni WHERE t > ? GROUP BY chi', Date.now() - 60 * GIORNO)) quanti.set(r.chi, r.c); } catch (err) { }
+    const MOT = { offese: '🤬 Insulti / offensivo', nome: '🪪 Nome o foto', imbroglia: '🃏 Imbroglia', spam: '📢 Spam', altro: '❓ Altro' };
+    const base = url.origin + url.pathname + '?chiave=' + encodeURIComponent(chiave);
+    const prof = id => url.origin + '/profilo/#' + id.slice(2);
+    const html = `<!DOCTYPE html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Segnalazioni · Tavolata</title>
+<style>body{font:15px/1.45 system-ui,sans-serif;background:#1d1a2f;color:#f4f1ff;margin:0;padding:18px}h1{font-size:22px;margin:0 0 4px}a{color:#ffcf4a}.mut{color:#a9a3c9;font-size:13px}.s{background:#2b2647;border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:12px 14px;margin:10px 0;max-width:760px}.s.v{opacity:.55}.r{display:flex;gap:8px;flex-wrap:wrap;align-items:baseline}.m{background:rgba(255,107,107,.2);color:#ffc9c9;border-radius:99px;padding:1px 9px;font-weight:700;font-size:13px}.q{background:#ff6b6b;color:#fff;border-radius:99px;padding:1px 8px;font-weight:800;font-size:12px}.n{white-space:pre-wrap;margin-top:6px}.btn{display:inline-block;margin-top:8px;padding:5px 12px;border-radius:10px;background:rgba(255,255,255,.08);color:#f4f1ff;text-decoration:none;font-weight:700;font-size:13px}</style></head><body>
+<h1>🚩 Segnalazioni</h1><p class="mut">${tutte ? 'Tutte (ultime 300)' : 'Da guardare'} · <a href="${base}${tutte ? '' : '&tutte=1'}">${tutte ? 'Solo quelle da guardare' : 'Mostra anche quelle già viste'}</a> · Pagina privata: non condividere il link.</p>
+${righe.length ? righe.map(r => { let d = {}; try { d = JSON.parse(r.d); } catch (err) { } const q = quanti.get(r.chi) || 1;
+  return `<div class="s${r.vista ? ' v' : ''}"><div class="r"><b>Segnalato: <a href="${prof(r.chi)}" target="_blank">${e(d.nomeChi || r.chi)}</a></b><span class="mut">${e(r.chi)}</span>${q > 1 ? `<span class="q">segnalato da ${q} persone</span>` : ''}<span class="m">${e(MOT[d.motivo] || d.motivo)}</span></div>
+  <div class="mut">da <a href="${prof(r.da)}" target="_blank">${e(d.nomeDa || r.da)}</a> · ${e(new Date(r.t).toLocaleString('it-IT', { timeZone: 'Europe/Rome' }))}${d.gioco ? ' · ' + e(d.gioco) : ''}${d.code ? ' · partita ' + e(d.code) : ''}${d.stato ? ' (' + e(d.stato) + ')' : ''}</div>
+  ${d.nota ? `<div class="n">${e(d.nota)}</div>` : ''}${r.vista ? '' : `<a class="btn" href="${base}&vista=${r.n}${tutte ? '&tutte=1' : ''}">✓ Segna come vista</a>`}</div>`; }).join('') : '<p>Nessuna segnalazione da guardare. 🎉</p>'}
+</body></html>`;
+    return new Response(html, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex' } });
+  }
+
   /* Lega: punti = 3 per ogni vittoria + 1 per ogni partita (somma di tutti i giochi).
      Elenco ordinato: [id, nome, punti, vittorie, partite, giochi diversi]. La posizione = indice + 1. */
   calcolaLega() {
@@ -316,6 +369,8 @@ export class Broker extends DurableObject {
       if (d && typeof d === 'object') (m[2] === 'profilo' ? prof : riep).set(m[1], d);
     }
     const L = [];
+    /* giochi più giocati dalla community (10/12/2026): per ogni gioco [partite, giocatori] → "I preferiti della community" in home */
+    const GG = {};
     for (const [id, r] of riep) {
       const g = r.giochi; if (!g || typeof g !== 'object') continue;
       let p = 0, v = 0, n = 0, pl = 0, bonus = 0;
@@ -323,6 +378,7 @@ export class Broker extends DurableObject {
         if (!x || typeof x !== 'object') continue;
         const pp = Math.max(0, Math.min(100000, Math.floor(+x.p || 0))), vv = Math.max(0, Math.min(pp, Math.floor(+x.v || 0)));
         p += pp; v += vv; if (pp) n++;
+        if (pp && /^[a-z0-9]{2,24}$/.test(gid) && (GG[gid] || Object.keys(GG).length < 60)) { const a = GG[gid] || (GG[gid] = [0, 0]); a[0] += Math.min(pp, 2000); a[1]++; }
         // platino dei giochi incrementali: punti in più, una volta per gioco
         if (pp && x.pl && PLAT_PUNTI[gid]) { pl++; bonus += PLAT_PUNTI[gid]; }
       }
@@ -331,10 +387,10 @@ export class Broker extends DurableObject {
       L.push([id, nome, 3 * v + p + bonus, v, p, n, +r.t || 0, pl]);
     }
     L.sort((a, b) => b[2] - a[2] || b[3] - a[3] || b[4] - a[4] || a[6] - b[6] || (a[0] < b[0] ? -1 : 1));
-    const doc = { v: 1, t: Date.now(), n: L.length, l: L.slice(0, LEGA_MAX).map(x => x.slice(0, 6).concat([x[7]])) };
+    const doc = { v: 1, t: Date.now(), n: L.length, l: L.slice(0, LEGA_MAX).map(x => x.slice(0, 6).concat([x[7]])), g: GG };
     const p = enc.encode(JSON.stringify(doc));
     const prima = this.ret.get(LEGA_TOPIC);
-    if (prima) { try { const old = JSON.parse(dec.decode(prima.p)); if (JSON.stringify(old.l) === JSON.stringify(doc.l)) return; } catch (e) { } }
+    if (prima) { try { const old = JSON.parse(dec.decode(prima.p)); if (JSON.stringify(old.l) === JSON.stringify(doc.l) && JSON.stringify(old.g || {}) === JSON.stringify(doc.g)) return; } catch (e) { } }
     this.pubblica(LEGA_TOPIC, p, true, null);
   }
 

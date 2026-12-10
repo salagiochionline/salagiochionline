@@ -232,6 +232,108 @@
   .social h3{font-family:"Fredoka",sans-serif;font-weight:600;font-size:1.2rem}
   @media (max-width:820px){.social{grid-template-columns:minmax(0,1fr)}}
 
+
+  /* ---------- file a scorrimento (stile Netflix): ultimi giocati e preferiti della community ---------- */
+  .fila{margin:6px 0 26px;position:relative}
+  .fila[hidden]{display:none}
+  .fila-testa{display:flex;align-items:baseline;gap:6px 12px;flex-wrap:wrap;margin:0 0 12px}
+  .fila-testa h2{font-family:"Fredoka",sans-serif;font-weight:600;font-size:1.45rem;line-height:1.15}
+  .fila-testa .sotto{color:var(--muted);font-weight:700;font-size:.92rem}
+  .fila-corpo{position:relative}
+  .fila-scorri{
+    display:flex;gap:14px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scroll-behavior:smooth;
+    padding:10px 20px 18px;margin:-10px -20px -18px;scrollbar-width:none;overscroll-behavior-x:contain;
+    -webkit-mask-image:linear-gradient(90deg,transparent 0,#000 20px,#000 calc(100% - 20px),transparent 100%);
+            mask-image:linear-gradient(90deg,transparent 0,#000 20px,#000 calc(100% - 20px),transparent 100%);
+  }
+  .fila-scorri::-webkit-scrollbar{display:none}
+  .tile{
+    --accent:#888;flex:0 0 auto;width:236px;scroll-snap-align:start;scroll-margin-left:20px;
+    display:flex;flex-direction:column;text-decoration:none;color:inherit;
+    background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden;
+    transition:transform .22s cubic-bezier(.2,.8,.3,1.2), box-shadow .22s, background .22s;
+  }
+  .tile:hover,.tile:focus-visible{transform:translateY(-5px) scale(1.03);background:var(--card-hi);box-shadow:0 16px 34px -12px rgba(0,0,0,.6),0 0 0 2px var(--accent);outline:none}
+  .tile-art{height:128px;position:relative;display:grid;place-items:center;border-bottom:1px solid var(--line);
+    background:radial-gradient(circle at 50% 120%, color-mix(in srgb, var(--accent) 55%, transparent), transparent 70%),linear-gradient(160deg, color-mix(in srgb, var(--accent) 30%, var(--bg-2)), var(--bg-2))}
+  .tile-art::before{content:"";position:absolute;inset:0;opacity:.25;background-image:repeating-linear-gradient(45deg, rgba(255,255,255,.06) 0 2px, transparent 2px 14px)}
+  .tile-art svg{position:relative;width:118px;height:100px;transition:transform .3s cubic-bezier(.2,.8,.3,1.4)}
+  .tile:hover .tile-art svg{transform:scale(1.08) rotate(2deg)}
+  .tile-play{position:absolute;right:10px;bottom:10px;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:var(--accent);color:#1a1726;box-shadow:0 4px 12px rgba(0,0,0,.35);opacity:0;transform:translateY(6px);transition:.2s}
+  .tile-play svg{width:18px;height:18px;margin-left:2px}
+  .tile:hover .tile-play,.tile:focus-visible .tile-play{opacity:1;transform:none}
+  .tile-body{padding:11px 14px 13px;display:flex;flex-direction:column;gap:2px;min-width:0}
+  .tile-body b{font-family:"Fredoka",sans-serif;font-weight:600;font-size:1.12rem;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tile-body small{color:var(--muted);font-weight:700;font-size:.84rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tile-body .kind{font-size:.7rem}
+  /* classifica: numero grande accanto alla carta, come la Top 10 di Netflix */
+  .classifica .tile{width:auto;background:none;border:0;border-radius:0;overflow:visible;flex-direction:row;align-items:flex-end;box-shadow:none!important;transform:none!important}
+  .classifica .tile .rank{
+    font-family:"Fredoka",sans-serif;font-weight:700;font-size:128px;line-height:.8;letter-spacing:-8px;margin:0 -14px 6px 0;
+    color:var(--bg);-webkit-text-stroke:3px rgba(255,255,255,.55);paint-order:stroke;position:relative;z-index:0;user-select:none;transition:-webkit-text-stroke-color .2s
+  }
+  .classifica .tile:nth-child(-n+3) .rank{-webkit-text-stroke-color:var(--yellow)}
+  .classifica .tile .carta{position:relative;z-index:1;width:200px;display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden;transition:transform .22s cubic-bezier(.2,.8,.3,1.2), box-shadow .22s, background .22s}
+  .classifica .tile:hover .carta,.classifica .tile:focus-visible .carta{transform:translateY(-5px) scale(1.03);background:var(--card-hi);box-shadow:0 16px 34px -12px rgba(0,0,0,.6),0 0 0 2px var(--accent)}
+  .classifica .tile:hover .rank{-webkit-text-stroke-color:#fff}
+  .classifica .tile-art{height:112px}
+  .classifica .tile-art svg{width:104px;height:88px}
+  .freccia{
+    position:absolute;top:0;bottom:0;z-index:3;width:46px;border:0;cursor:pointer;display:grid;place-items:center;
+    color:#fff;font-size:2.4rem;line-height:1;font-family:"Fredoka",sans-serif;opacity:0;transition:opacity .2s, background .2s;
+  }
+  .freccia.sx{left:-20px;border-radius:0 14px 14px 0;background:linear-gradient(90deg, rgba(20,17,36,.92), rgba(20,17,36,.35))}
+  .freccia.dx{right:-20px;border-radius:14px 0 0 14px;background:linear-gradient(270deg, rgba(20,17,36,.92), rgba(20,17,36,.35))}
+  .freccia:hover{background:rgba(20,17,36,.95)}
+  .freccia[disabled]{display:none}
+  @media (hover:hover) and (pointer:fine){ .fila-corpo:hover .freccia,.freccia:focus-visible{opacity:1} }
+  .fila-tutti{display:flex;align-items:center;gap:10px}
+  .fila-tutti h2{font-family:"Fredoka",sans-serif;font-weight:600;font-size:1.5rem}
+  /* chi ha già giocato non ha bisogno della spiegazione 1-2-3: la presentazione si accorcia e le file salgono in cima */
+  body.con-ultimi .hero{padding:22px 0 18px;gap:10px}
+  body.con-ultimi .hero h1{font-size:clamp(1.8rem,4.2vw,2.7rem)}
+  body.con-ultimi .hero p,body.con-ultimi .steps{display:none}
+
+  /* ---------- forum in evidenza ---------- */
+  .head-forum{display:inline-flex;align-items:center;gap:7px;padding:9px 16px;border-radius:999px;text-decoration:none;font-weight:800;font-size:15px;color:#d0ebff;background:rgba(77,171,247,.16);border:1px solid rgba(77,171,247,.5);transition:background .15s}
+  .head-forum:hover{background:rgba(77,171,247,.28)}
+  .head-forum .nuovi,.forum-vai .nuovi{min-width:20px;height:20px;padding:0 6px;border-radius:99px;background:#ff6b6b;color:#fff;font-size:12px;font-weight:800;display:inline-grid;place-items:center}
+  .forum{
+    margin:0 0 26px;border-radius:var(--radius);padding:22px 22px 20px;position:relative;overflow:hidden;
+    background:radial-gradient(420px 260px at 0% 0%, rgba(77,171,247,.22), transparent 70%),radial-gradient(380px 240px at 100% 100%, rgba(177,151,252,.18), transparent 70%),var(--card);
+    border:1px solid rgba(77,171,247,.35);
+  }
+  .forum-testa{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+  .forum-ico{width:56px;height:56px;border-radius:16px;display:grid;place-items:center;font-size:30px;background:rgba(77,171,247,.2);border:1px solid rgba(77,171,247,.4);flex:none;transform:rotate(-6deg)}
+  .forum-tx{flex:1;min-width:220px}
+  .forum-tx h2{font-family:"Fredoka",sans-serif;font-weight:600;font-size:1.45rem;line-height:1.15}
+  .forum-tx p{color:var(--muted);font-size:.98rem;margin-top:2px;max-width:62ch}
+  .forum-vai{width:auto;padding:12px 20px;font-size:1.05rem;background:#4dabf7;color:#0b2540;box-shadow:0 5px 0 #1c6fb0}
+  .forum-vai:active{box-shadow:0 2px 0 #1c6fb0}
+  .forum-msg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:18px}
+  .forum-msg:empty{display:none}
+  .fm{display:flex;flex-direction:column;gap:6px;text-decoration:none;color:inherit;background:rgba(20,17,36,.45);border:1px solid var(--line);border-radius:16px;padding:12px 14px;min-width:0;transition:border-color .15s, transform .15s}
+  .fm:hover{border-color:rgba(77,171,247,.6);transform:translateY(-2px)}
+  .fm-testa{display:flex;align-items:center;gap:8px;min-width:0}
+  .fm-av{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:.85rem;color:#1d1a2f;flex:none}
+  .fm-testa b{font-size:.92rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .fm-q{margin-left:auto;color:var(--muted);font-size:.78rem;font-weight:700;white-space:nowrap}
+  .fm-nuovo{font-size:.66rem;font-weight:800;letter-spacing:.5px;text-transform:uppercase;background:#ff6b6b;color:#fff;padding:1px 7px;border-radius:99px;flex:none}
+  .fm-staff{font-size:.66rem;font-weight:800;letter-spacing:.5px;text-transform:uppercase;background:var(--yellow);color:var(--bg);padding:1px 7px;border-radius:99px;flex:none}
+  .fm-t{font-size:.93rem;line-height:1.4;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+  .fm-piede{display:flex;gap:8px;flex-wrap:wrap;color:var(--muted);font-size:.78rem;font-weight:800;margin-top:auto}
+  .fm-piede .g{padding:1px 8px;border-radius:99px;background:rgba(255,255,255,.07)}
+  .fm.vuoto{grid-column:1/-1;align-items:center;text-align:center;color:var(--muted);font-weight:700}
+  @media (max-width:820px){ .forum-msg{grid-template-columns:minmax(0,1fr)} .forum-msg .fm:nth-child(n+3){display:none} }
+  @media (max-width:560px){
+    .tile{width:66vw;max-width:220px}
+    .tile-art{height:112px}
+    .classifica .tile .carta{width:58vw;max-width:190px}
+    .classifica .tile .rank{font-size:100px;letter-spacing:-6px}
+    .forum{padding:18px 16px}
+    .forum-vai{width:100%}
+    .head-forum{padding:8px 13px;font-size:14px}
+  }
   .empty{grid-column:1/-1;text-align:center;color:var(--muted);padding:40px 0}
 
   .tv-copy-home{flex-basis:100%;font-size:.8rem;opacity:.8;line-height:1.5}.tv-copy-home a{color:inherit}
@@ -277,7 +379,9 @@
       <span class="brand-name">Tavolata</span>
     </a>
     <div class="head-r">
-      <!-- dal 1/12/2026 tutto (amici, Lega, profilo, Google, domande, Ko-fi, lingua) sta nel menu che si apre premendo il profilo -->
+      <!-- dal 1/12/2026 tutto (amici, Lega, profilo, Google, Ko-fi, lingua) sta nel menu che si apre premendo il profilo;
+           dal 10/12/2026 il Forum ha anche un pulsante suo, sempre visibile -->
+      <a class="head-forum" href="./bacheca/" id="head-forum" title="Forum: domande, idee e commenti">💬 <span>Forum</span></a>
       <div id="tv-conto"></div>
     </div>
   </header>
@@ -292,14 +396,48 @@
     </div>
   </section>
 
+
+  <!-- file a scorrimento (10/12/2026): compaiono solo quando hanno qualcosa da mostrare -->
+  <section class="fila" id="fila-ultimi" hidden aria-labelledby="fila-ultimi-t">
+    <div class="fila-testa"><h2 id="fila-ultimi-t">🕹️ Ultimi giocati</h2><span class="sotto">Riprendi da dove eri rimasto</span></div>
+    <div class="fila-corpo">
+      <button type="button" class="freccia sx" aria-label="Indietro" disabled>‹</button>
+      <div class="fila-scorri" id="ultimi-l"></div>
+      <button type="button" class="freccia dx" aria-label="Avanti" disabled>›</button>
+    </div>
+  </section>
+
+  <section class="fila classifica" id="fila-comunita" hidden aria-labelledby="fila-comunita-t">
+    <div class="fila-testa"><h2 id="fila-comunita-t">🔥 I preferiti della community</h2><span class="sotto">I giochi più giocati su Tavolata</span></div>
+    <div class="fila-corpo">
+      <button type="button" class="freccia sx" aria-label="Indietro" disabled>‹</button>
+      <div class="fila-scorri" id="comunita-l"></div>
+      <button type="button" class="freccia dx" aria-label="Avanti" disabled>›</button>
+    </div>
+  </section>
+
   <section class="social" aria-label="Amici, partite pubbliche e Lega">
     <div class="tv-panel"><h3>🟢 Amici online</h3><div id="tv-amici-online"><div class="tv-mut tv-small">Caricamento…</div></div></div>
     <div class="tv-panel"><h3>🌍 Partite pubbliche in avvio</h3><div id="tv-stanze-tutte"><div class="tv-mut tv-small">Caricamento…</div></div></div>
     <div class="tv-panel lega"><h3>🏆 Lega Tavolata</h3><div id="tv-lega-home"><div class="tv-mut tv-small">Caricamento…</div></div></div>
   </section>
 
-  <div class="toolbar">
-    <h2>Scegli a cosa giocare <span id="count"></span></h2>
+
+  <!-- forum in evidenza (10/12/2026): gli ultimi messaggi si caricano quando il riquadro sta per comparire sullo schermo -->
+  <section class="forum" id="forum" aria-labelledby="forum-t">
+    <div class="forum-testa">
+      <div class="forum-ico" aria-hidden="true">💬</div>
+      <div class="forum-tx">
+        <h2 id="forum-t">Il forum di Tavolata</h2>
+        <p>Fai una domanda, proponi un gioco nuovo, segnala un problema o racconta com'è andata la tua ultima partita. Leggere è libero, per scrivere basta l'accesso con Google.</p>
+      </div>
+      <a class="big forum-vai" href="./bacheca/" id="forum-vai">Vai al forum →</a>
+    </div>
+    <div class="forum-msg" id="forum-msg"></div>
+  </section>
+
+  <div class="toolbar" id="tutti">
+    <h2>🎲 Tutti i giochi <span id="count"></span></h2>
     <div class="filters" role="group" aria-label="Filtra per tipo di gioco" id="filters"></div>
   </div>
 
@@ -313,7 +451,7 @@
 
   <footer>
     <span>Tavolata · fatto per giocare insieme 🎲</span>
-    <span><a href="./profilo/" style="color:inherit">👤 Il mio profilo e le statistiche</a> · <a href="./lega/" style="color:inherit">🏆 Lega Tavolata</a> · <a href="./bacheca/" style="color:inherit">💬 Domande e commenti</a> · Nuovi giochi in arrivo</span>
+    <span><a href="./profilo/" style="color:inherit">👤 Il mio profilo e le statistiche</a> · <a href="./lega/" style="color:inherit">🏆 Lega Tavolata</a> · <a href="./bacheca/" style="color:inherit">💬 Forum</a> · Nuovi giochi in arrivo</span>
     <span class="tv-copy-home">© 2026 Tavolata · Tutti i diritti riservati · <a href="./privacy/">Privacy</a><br>Progetto amatoriale: i nomi e i marchi dei giochi originali appartengono ai rispettivi proprietari.</span>
   </footer>
 </div>
@@ -965,6 +1103,115 @@ renderFiltri();
 render();
 addEventListener("tavolata:stats", () => render());
 
+
+/* =========================================================
+   FILE A SCORRIMENTO (10/12/2026): "Ultimi giocati" e "I preferiti della community"
+   - Ultimi giocati: Tavolata.ultimi() (giochi aperti su questo dispositivo + ultima partita delle statistiche)
+   - Preferiti della community: Tavolata.comunita() (il server somma le partite di tutti, insieme alla Lega)
+   ========================================================= */
+const ICO_PLAY = `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15a1 1 0 0 0 1.5.86l12.5-7.5a1 1 0 0 0 0-1.72L8.5 3.64A1 1 0 0 0 7 4.5z"/></svg>`;
+const giocoDaId = id => GIOCHI.find(g => g.url && g.url.replace(/[./]/g, "") === id) || null;
+function tileArt(g){ return `<div class="tile-art">${ICONE[g.icona] || ""}<span class="tile-play">${ICO_PLAY}</span></div>`; }
+function tileUltimo(x){
+  const g = giocoDaId(x.id); if (!g) return "";
+  const T = window.Tavolata;
+  return `<a class="tile" href="${escapeHtml(g.url)}" style="--accent:${g.colore}" aria-label="Gioca a ${escapeHtml(g.nome)}">
+    ${tileArt(g)}
+    <div class="tile-body"><b translate="no">${escapeHtml(g.nome)}</b><small><span>Giocato</span> <span>${escapeHtml(T ? T.quando(x.t) : "")}</span></small></div></a>`;
+}
+function tileComunita(x, i){
+  const g = giocoDaId(x.id); if (!g) return "";
+  return `<a class="tile" href="${escapeHtml(g.url)}" style="--accent:${g.colore}" aria-label="${i + 1}. ${escapeHtml(g.nome)}">
+    <span class="rank" aria-hidden="true">${i + 1}</span>
+    <span class="carta">${tileArt(g)}
+      <span class="tile-body"><b translate="no">${escapeHtml(g.nome)}</b><small>${x.giocatori} ${x.giocatori === 1 ? "giocatore" : "giocatori"} · ${x.partite.toLocaleString("it-IT")} ${x.partite === 1 ? "partita" : "partite"}</small></span>
+    </span></a>`;
+}
+function disegnaFila(sezId, listaId, html){
+  const sez = document.getElementById(sezId), box = document.getElementById(listaId);
+  sez.hidden = !html;
+  if (box.dataset.h !== html) { const x = box.scrollLeft; box.dataset.h = html; box.innerHTML = html; box.scrollLeft = x; }
+  aggiornaFrecce(sez);
+}
+function disegnaFile(){
+  const T = window.Tavolata; if (!T) return;
+  let ul = []; try { ul = T.ultimi().filter(x => giocoDaId(x.id)).slice(0, 12); } catch (e) { }
+  disegnaFila("fila-ultimi", "ultimi-l", ul.map(tileUltimo).join(""));
+  document.body.classList.toggle("con-ultimi", ul.length > 0);
+  let co = null; try { co = T.comunita(); } catch (e) { }
+  co = (co || []).filter(x => giocoDaId(x.id)).slice(0, 10);
+  disegnaFila("fila-comunita", "comunita-l", co.length >= 3 ? co.map(tileComunita).join("") : "");
+}
+function aggiornaFrecce(sez){
+  const sc = sez.querySelector(".fila-scorri"); if (!sc) return;
+  const max = sc.scrollWidth - sc.clientWidth - 4;
+  sez.querySelector(".freccia.sx").disabled = sc.scrollLeft <= 4;
+  sez.querySelector(".freccia.dx").disabled = sc.scrollLeft >= max;
+}
+document.querySelectorAll(".fila").forEach(sez => {
+  const sc = sez.querySelector(".fila-scorri");
+  sc.addEventListener("scroll", () => aggiornaFrecce(sez), { passive: true });
+  sez.querySelectorAll(".freccia").forEach(b => b.addEventListener("click", () => {
+    sc.scrollBy({ left: (b.classList.contains("dx") ? 1 : -1) * Math.max(240, sc.clientWidth * .85), behavior: "smooth" });
+  }));
+});
+addEventListener("resize", () => document.querySelectorAll(".fila").forEach(aggiornaFrecce));
+addEventListener("tavolata:stats", disegnaFile);
+addEventListener("tavolata:lega", disegnaFile);
+setInterval(disegnaFile, 60000);   // aggiorna "Giocato 5 min fa"
+
+/* =========================================================
+   FORUM IN EVIDENZA (10/12/2026): ultimi messaggi della bacheca
+   Si caricano solo quando il riquadro sta per comparire (Firestore pesa).
+   "Nuovo" = scritto dopo la tua ultima visita al forum (localStorage['tavolata-forum-visto'], segnato da bacheca/).
+   ========================================================= */
+(function(){
+  const box = document.getElementById("forum-msg");
+  let fatto = false;
+  function visto(){ try { return +localStorage.getItem("tavolata-forum-visto") || 0; } catch (e) { return 0; } }
+  function nomeGioco(id){ const T = window.Tavolata; const g = T && T.GIOCO(id); return g ? g.ico + " " + g.nome : id === "_sito" ? "🛠️ Il sito" : ""; }
+  function msgHTML(m, nr, v){
+    const T = window.Tavolata, col = /^#[0-9a-f]{6}$/i.test(m.colore || "") ? m.colore : "#9e9cd9";
+    const dentro = m.staff ? "🎲" : (m.emoji && m.emoji.length <= 8 ? escapeHtml(m.emoji) : escapeHtml((m.nome || "?").trim().charAt(0).toUpperCase() || "?"));
+    const gn = nomeGioco(m.gioco);
+    return `<a class="fm" href="./bacheca/${m.gioco && m.gioco !== "_sito" ? "?gioco=" + encodeURIComponent(m.gioco) : ""}">
+      <span class="fm-testa"><span class="fm-av" style="background:${m.staff ? "#ffcf4a" : col}" aria-hidden="true">${dentro}</span><b class="tv-notr">${escapeHtml(m.nome)}</b>${m.staff ? '<span class="fm-staff">Tavolata</span>' : ""}${v && m.t > v ? '<span class="fm-nuovo">Nuovo</span>' : ""}<span class="fm-q">${escapeHtml(T.quando(m.t))}</span></span>
+      <span class="fm-t tv-notr">${escapeHtml(m.testo)}</span>
+      <span class="fm-piede">${gn ? `<span class="g">${escapeHtml(gn)}</span>` : ""}<span>💬 ${nr ? nr + " " + (nr === 1 ? "risposta" : "risposte") : "Rispondi"}</span></span></a>`;
+  }
+  function segnaNuovi(n){
+    ["head-forum", "forum-vai"].forEach(id => {
+      const el = document.getElementById(id); if (!el) return;
+      let b = el.querySelector(".nuovi");
+      if (!n) { if (b) b.remove(); return; }
+      if (!b) { b = document.createElement("span"); b.className = "nuovi"; el.appendChild(b); }
+      b.textContent = n > 9 ? "9+" : n; b.title = n === 1 ? "1 messaggio nuovo" : n + " messaggi nuovi";
+    });
+  }
+  async function carica(){
+    if (fatto) return; fatto = true;
+    const T = window.Tavolata; if (!T || !T.google) return;
+    try {
+      const F = await T.google.database(); if (!F) return;
+      const snap = await F.fs.getDocs(F.fs.query(F.fs.collection(F.db, "bacheca"), F.fs.orderBy("t", "desc"), F.fs.limit(60)));
+      const tutti = snap.docs.map(d => { const x = d.data(); return Object.assign({}, x, { id: d.id, t: x.t && x.t.toMillis ? x.t.toMillis() : Date.now() }); })
+        .filter(m => typeof m.testo === "string" && typeof m.nome === "string");
+      const risp = {}; tutti.filter(m => m.su).forEach(m => { risp[m.su] = (risp[m.su] || 0) + 1; });
+      const princ = tutti.filter(m => !m.su).slice(0, 3);
+      const v = visto();
+      box.innerHTML = princ.length ? princ.map(m => msgHTML(m, risp[m.id] || 0, v)).join("")
+        : `<a class="fm vuoto" href="./bacheca/">Il forum è appena nato: scrivi tu il primo messaggio! ✍️</a>`;
+      const io = T.google.utente();
+      if (v) segnaNuovi(tutti.filter(m => m.t > v && !(io && m.uid === io.uid)).length);
+    } catch (e) { console.warn("forum", e); }   // senza messaggi resta il pulsante "Vai al forum"
+  }
+  const sez = document.getElementById("forum");
+  if ("IntersectionObserver" in window) {
+    const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { io.disconnect(); carica(); } }, { rootMargin: "400px 0px" });
+    io.observe(sez);
+  } else setTimeout(carica, 2000);
+})();
+
 /* ---------- schermata iniziale ---------- */
 (function(){
   const intro = document.getElementById("intro");
@@ -995,5 +1242,6 @@ addEventListener("tavolata:stats", () => render());
 </script>
 <script src="./comune/mqtt.min.js"></script>
 <script src="./comune/tavolata.js"></script>
+<script>disegnaFile();</script>
 </body>
 </html>

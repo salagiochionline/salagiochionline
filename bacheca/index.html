@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#1d1a2f">
-<title>Domande e commenti · Tavolata</title>
-<meta name="description" content="La bacheca di Tavolata: fai una domanda, segnala un problema, proponi un gioco nuovo o lascia un commento sui giochi da tavolo online.">
+<title>Forum · Domande e commenti · Tavolata</title>
+<meta name="description" content="Il forum di Tavolata: fai una domanda, segnala un problema, proponi un gioco nuovo o lascia un commento sui giochi da tavolo online.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect x='6' y='6' width='52' height='52' rx='12' fill='%23ffcf4a'/><circle cx='22' cy='22' r='5' fill='%231d1a2f'/><circle cx='42' cy='42' r='5' fill='%231d1a2f'/><circle cx='32' cy='32' r='5' fill='%231d1a2f'/></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -84,8 +84,8 @@
     <span class="head-r"><span class="tv-lingua-slot"></span><a class="back" href="../">🎲 Tutti i giochi</a></span>
   </header>
 
-  <h1>💬 Domande e commenti</h1>
-  <p class="intro">Hai una domanda su un gioco, hai trovato un problema o vorresti un gioco nuovo? Scrivi qui: ti rispondiamo in questa pagina. Puoi anche lasciare un commento o un'idea.</p>
+  <h1>💬 Forum</h1>
+  <p class="intro"><b>Domande e commenti.</b> Hai una domanda su un gioco, hai trovato un problema o vorresti un gioco nuovo? Scrivi qui: ti rispondiamo in questa pagina. Puoi anche lasciare un commento o un'idea.</p>
 
   <section class="card scrivi" id="scrivi" aria-label="Scrivi un messaggio">
     <div class="mut">Caricamento…</div>
@@ -274,6 +274,8 @@
 
   /* ---------- avvio: legge i messaggi in tempo reale ---------- */
   disegnaFiltro();
+  /* per la home: i messaggi scritti dopo questa visita sono "nuovi" (10/12/2026) */
+  try { localStorage.setItem('tavolata-forum-visto', String(Date.now())); addEventListener('pagehide', () => localStorage.setItem('tavolata-forum-visto', String(Date.now()))); } catch (e) { }
   (async () => {
     F = await T.google.database();
     if (!F) { erroreLettura = 'Non riesco a caricare i messaggi: controlla la connessione e ricarica la pagina.'; disegnaLista(); disegnaScrivi(); return; }

@@ -52,11 +52,30 @@
     /* disegno nella carta di Nomi, Cose, Città */
     'NOME': 'NAME', 'COSA': 'THING', 'CITTÀ': 'CITY',
     'Tavolata · fatto per giocare insieme 🎲': 'Tavolata · made for playing together 🎲',
-    'Marco': 'Mark', 'Mela': 'Melon', 'Milano': 'Madrid'
+    'Marco': 'Mark', 'Mela': 'Melon', 'Milano': 'Madrid',
+    /* file a scorrimento e forum in evidenza (10/12/2026) */
+    'Tutti i giochi': 'All games',
+    'Ultimi giocati': 'Recently played',
+    'Riprendi da dove eri rimasto': 'Pick up where you left off',
+    'I preferiti della community': 'Community favourites',
+    'I giochi più giocati su Tavolata': 'The most played games on Tavolata',
+    'Avanti': 'Next', 'Indietro': 'Back',
+    'Giocato': 'Played',
+    'Il forum di Tavolata': 'The Tavolata forum',
+    "Fai una domanda, proponi un gioco nuovo, segnala un problema o racconta com'è andata la tua ultima partita. Leggere è libero, per scrivere basta l'accesso con Google.": "Ask a question, suggest a new game, report a problem or tell everyone how your last game went. Reading is open to all; to write, just sign in with Google.",
+    'Vai al forum →': 'Go to the forum →', 'Vai al forum': 'Go to the forum',
+    'Il forum è appena nato: scrivi tu il primo messaggio! ✍️': 'The forum has just opened: be the first to write! ✍️',
+    'Il forum è appena nato: scrivi tu il primo messaggio!': 'The forum has just opened: be the first to write!',
+    'Nuovo': 'New', 'Rispondi': 'Reply', 'Il sito': 'The website',
+    'Forum: domande, idee e commenti': 'Forum: questions, ideas and comments',
+    '1 messaggio nuovo': '1 new message'
   },
   schemi: [
     [/^(Carte|Dadi|Tabellone|Party game|Casinò)( · (Carte|Dadi|Tabellone|Party game|Casinò))+$/, (m, a, b, c, tr) => m.split(' · ').map(x => tr(x) || x).join(' · ')],
     [/^Gioca a (.+)$/, 'Play $1'],
+    [/^(\d+) giocator([ei]) · ([\d.]+) partit([ae])$/, (m, a, x, b) => `${a} ${a === '1' ? 'player' : 'players'} · ${b.replace(/\./g, ',')} ${b === '1' ? 'game' : 'games'}`],
+    [/^(\d+) rispost[ae]$/, (m, n) => n + (n === '1' ? ' reply' : ' replies')],
+    [/^(\d+) messaggi nuovi$/, '$1 new messages'],
     [/^(\S+) giocatori$/, '$1 players'],
     [/^· (\d+) disponibil[ei], (\d+) in arrivo$/, '· $1 available, $2 coming soon'],
     [/^Nessun gioco trovato per «(.*)»( in questa categoria)?\.$/, (m, q, c) => `No games found for “${q}”${c ? ' in this category' : ''}.`]

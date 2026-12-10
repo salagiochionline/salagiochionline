@@ -3,6 +3,7 @@
   lingua: 'en',
   testi: {
     'Domande e commenti · Tavolata': 'Questions & comments · Tavolata',
+    'Forum · Domande e commenti · Tavolata': 'Forum · Questions & comments · Tavolata',
     'Domande e commenti': 'Questions & comments',
     'Tavolata, tutti i giochi': 'Tavolata, all games',
     "Hai una domanda su un gioco, hai trovato un problema o vorresti un gioco nuovo? Scrivi qui: ti rispondiamo in questa pagina. Puoi anche lasciare un commento o un'idea.": "Got a question about a game, found a problem or would like a new game? Write here: we'll answer on this page. You can also leave a comment or an idea.",
