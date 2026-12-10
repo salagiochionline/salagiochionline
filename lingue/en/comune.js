@@ -200,12 +200,18 @@
     '© 2026 Tavolata · Tutti i diritti riservati ·': '© 2026 Tavolata · All rights reserved ·',
     '© 2026 Tavolata · Tutti i diritti riservati': '© 2026 Tavolata · All rights reserved',
     'Progetto amatoriale: i nomi e i marchi dei giochi originali appartengono ai rispettivi proprietari.': 'Hobby project: the names and trademarks of the original games belong to their respective owners.',
+    'Torna alla home del gioco': 'Back to the game home',
+    'Hai comprato tutti i potenziamenti e preso tutti i trofei.': 'You bought every upgrade and got every trophy.',
+    "In questa partita non c'è più niente da fare: nella home del gioco trovi le statistiche, e accanto al gioco nella sala giochi c'è la tua coppa grigia.": 'There is nothing left to do in this game: you can see your stats in the game home, and your grey trophy is next to the game in the games room.',
+    '🏆 Platinato': '🏆 Platinum', 'Platinato': 'Platinum',
     'Privacy': 'Privacy',
     'Tutti i giochi': 'All games',
     'Domande e commenti': 'Questions & comments'
   },
   schemi: [
     [/^(\d+) min fa$/, '$1 min ago'],
+    [/^Hai platinato (.+)!$/, 'You got the platinum in $1!'],
+    [/^Platinato il (.+)$/, 'Platinum on $1'],
     [/^1 ora fa$/, '1 hour ago'],
     [/^(\d+) ore fa$/, '$1 hours ago'],
     [/^Ultimo salvataggio (.+)$/, (m, q, tr) => 'Last saved ' + (tr(q) || q)],

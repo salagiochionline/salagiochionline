@@ -179,6 +179,10 @@
       'lucidati': 'polished', '↻ Un altro': '↻ Another one', 'Un altro': 'Another one', '⏏ Esci': '⏏ Exit', 'Esci': 'Exit',
       "Tocca l'oggetto per cominciare a pulirlo": 'Tap the object to start cleaning it', 'COME NUOVO!': 'GOOD AS NEW!', 'Lucidati in modalità libera': 'Polished in free mode',
       ', che le ha regalate a tutti in pubblico dominio (licenza CC0). Mentre giochi il titolo scorre nel riquadro in alto, sotto il tempo del turno, e con » passi alla canzone dopo.': ', who gave them to everyone in the public domain (CC0 licence). While you play, the title scrolls in the box at the top, under the shift timer, and » skips to the next song.',
+      /* platino */
+      'Partita platinata!': 'Platinum game!', 'Il': 'On', 'Platinato': 'Platinum', 'non ancora': 'not yet',
+      "hai comprato tutto e preso tutti i trofei. In questa partita non c'è più niente da fare: guarda le statistiche, gioca la modalità libera o inizia una nuova partita.": 'you bought everything and got every trophy. There is nothing left to do in this game: look at your stats, play free mode or start a new game.',
+      'Hai comprato tutta la Bottega, tutti gli attrezzi al massimo e preso tutti i trofei. Bravissima!': 'You bought the whole Workshop, maxed every tool and got every trophy. Amazing!',
       /* descrizione per la home Tavolata */
       "Videogioco incrementale rilassante in pixel art: passa la spazzola sugli oggetti sporchi, aspira lo sporco, compra potenziamenti e restaura i tesori di cinque luoghi. Musica lo-fi, trofei e un segreto in soffitta.": 'Relaxing pixel-art incremental video game: brush the dirty objects, vacuum up the dirt, buy upgrades and restore the treasures of five places. Lo-fi music, trophies and a secret in the attic.',
     }),

@@ -34,6 +34,11 @@
   .pbtn.dark, .btn { background: #3a2470; box-shadow: inset 0 2px 0 #4c3290, inset 0 -3px 0 #2a1a55, 0 0 0 2px #1c1233, 0 4px 0 2px rgba(20,10,50,.45); }
   .pbtn.big { width: 100%; font-size: 20px; padding: 14px; margin: 6px 0; }
   .pbtn.sm { font-size: 10px; min-height: 30px; padding: 7px 10px 9px; }
+  .platbox { display: flex; gap: 14px; align-items: center; padding: 12px; background: #2a2638; box-shadow: 0 0 0 2px #8e96a3; margin: 10px 0; }
+  .platbox .pico { flex: none; display: grid; place-items: center; width: 54px; height: 54px; border-radius: 50%; background: #3a3650; box-shadow: 0 0 0 2px #c9ced6; }
+  .platbox .pico svg { width: 36px; height: 36px; }
+  .platbox b { display: block; font-size: 18px; color: #eef1f5; margin-bottom: 4px; }
+  .platbox span { font-size: 14px; line-height: 1.4; }
   .panel { background: #5b34b8; box-shadow: inset 0 2px 0 #7a52dc, inset 0 -3px 0 #3c2083, 0 0 0 2px #1c1233, 0 6px 0 2px rgba(20,10,50,.4); padding: 14px; margin: 4px 2px 18px; }
   .panel.dark { background: #3a2470; box-shadow: inset 0 2px 0 #4c3290, inset 0 -3px 0 #2a1a55, 0 0 0 2px #1c1233, 0 6px 0 2px rgba(20,10,50,.4); }
   .panel h2, .panel h3 { font: 20px/1.2 PratoPixel, monospace; margin: 0 0 10px; color: #fff2a3; text-shadow: 0 2px 0 #1c1233; }
@@ -1183,6 +1188,7 @@ function updateTravel(dt) {
   }
 }
 function startGame() {
+  if (state.plat) { renderHome(); return; }
   audioInit(); sfx.open();
   if (mapIdx !== state.map) { openMap(state.map); placePlayer(0); }
   state.screen = 'game'; state.screenT = 0; state.settings = false;
@@ -1558,7 +1564,7 @@ function saveData() {
   const solo = !state.coop;
   return {
     coins: state.coins, earned: state.earned, runEarned: state.runEarned, seeds: state.seeds, seedUpg: state.seedUpg, rebirths: state.rebirths, playTime: state.playTime, ended: state.ended, vol: state.vol, help: state.help, shakeOn: state.shakeOn, upg: state.upg, skills: state.skills, tools: state.tools, tool: state.tool, map: state.map, maps: state.maps, level: state.level, xp: state.xp, points: state.points,
-    day: solo ? state.day : state.coop.myDay, t: solo ? state.t : state.coop.myT, ep: state.ep || 0, ver: 3, done: state.done, cnt: state.cnt, best: state.best, ts: Date.now(), ach: state.ach, achInit: state.achInit,
+    day: solo ? state.day : state.coop.myDay, t: solo ? state.t : state.coop.myT, ep: state.ep || 0, ver: 3, done: state.done, cnt: state.cnt, best: state.best, ts: Date.now(), ach: state.ach, achInit: state.achInit, plat: state.plat || 0,
   };
 }
 function save() {
@@ -1580,6 +1586,7 @@ function applySave(d) {
   state.upg = Object.fromEntries(UPG.map((u) => [u.id, 0])); state.seedUpg = {}; state.tools = { scissors: 1 }; state.tool = 'scissors'; state.done = {};
   state.maps = { garden: 1 }; state.map = 0; state.skills = {}; state.active = {}; state.combo = 1;
   state.ep = +d.ep || 0;
+  state.plat = +d.plat || 0;
   state.cnt = Object.assign({ cells: 0, gold: 0, mole: 0, weed: 0, dog: 0 }, d.cnt || {});
   state.best = Object.assign({ rate: 0 }, d.best || {});
   // trofei: si uniscono (quelli di questo dispositivo + quelli del salvataggio), non si perdono mai
@@ -3053,6 +3060,19 @@ function checkTrophies(dt) {
     if (n) state.banner = { text: 'TROFEI!', sub: 'NE HAI GIA ' + n + ' DI ' + TROFEI.length + ': GUARDALI NEL MENU', t: 0 };
   }
   if (allSeedsMax() && !state.ach.segreto && !state.coop && state.screen === 'game') startFinale('segreto', 'game');
+  checkPlat();
+}
+/* platino: tutti i trofei, tutti i semi al massimo e, nella partita di adesso, tutti i potenziamenti del negozio al massimo e tutti gli attrezzi */
+const platOk = () => TROFEI.every((t) => state.ach[t.id]) && allSeedsMax() && UPG.every((u) => (state.upg[u.id] || 0) >= u.max) && TOOLS.every((t) => state.tools[t.id]);
+let platShow = false;
+function checkPlat() {
+  if (!state.plat && platOk()) { state.plat = Date.now(); save(); syncSave(true); if (window.Tavolata && Tavolata.platino) Tavolata.platino.segna('prato', myName); platShow = true; }
+  if (platShow && state.screen === 'game' && !trophyShow && !trophyQ.length) {
+    platShow = false;
+    const casa = () => { if (state.screen !== 'home') goHome(); };
+    if (window.Tavolata && Tavolata.platino) Tavolata.platino.mostra({ gioco: 'prato', nome: 'Prato', testo: 'Hai comprato tutti i potenziamenti, tutti gli attrezzi, tutti i semi d\'oro e preso tutti i trofei. Bravissima!', casa });
+    else { alert('Hai platinato Prato!'); casa(); }
+  }
 }
 // avviso "trofeo sbloccato" che scende dall'alto
 function drawTrophyToast() {
@@ -3613,7 +3633,7 @@ const fmtTime = (s) => { const h = Math.floor(s / 3600), m = Math.floor(s / 60) 
 // il modulo Tavolata lo copia cifrato sul server e su Google, e gli altri dispositivi dello stesso account lo ricevono.
 const STATS_KEY = 'pr-stats';
 function readRecs() { try { const a = JSON.parse(lsGet(STATS_KEY) || '[]'); return Array.isArray(a) ? a.filter((r) => r && typeof r === 'object') : []; } catch (e) { return []; } }
-function writeRecs(a) { lsSet(STATS_KEY, JSON.stringify(a.slice(-200))); }
+function writeRecs(a) { const pl = a.filter((r) => r && r.plat); lsSet(STATS_KEY, JSON.stringify(pl.concat(a.filter((r) => !(r && r.plat)).slice(-(200 - pl.length))))); }
 const progress = (sv) => [+sv.ep || 0, +sv.earned || 0, +sv.ts || 0];
 function cmpProg(a, b) { for (let i = 0; i < 3; i++) if (a[i] !== b[i]) return a[i] - b[i]; return 0; }
 let svDirty = false, lastSync = 0;
@@ -3695,6 +3715,7 @@ function statsHTML() {
     ['MONETE', fmt(state.coins)], ['GUADAGNATE IN TUTTO', fmt(state.earned)],
     ['LIVELLO', String(state.level)], ['PRATI FINITI', MAPS.filter((m) => state.done[m.id]).length + '/' + MAPS.length],
     ['RINASCITE', String(state.rebirths || 0)], ['SEMI D\'ORO', String(state.seeds || 0)],
+    ['PLATINATO', (() => { const t = state.plat || (window.Tavolata && Tavolata.platino ? Tavolata.platino.di('prato') : 0); return t ? new Date(t).toLocaleDateString('it-IT') : 'NON ANCORA'; })()],
     ['TEMPO DI GIOCO', fmtTime(state.playTime)], ['GIORNI', String(state.day)],
     ['CIUFFI TAGLIATI', fmt(c.cells || 0)], ['CIUFFI D\'ORO', fmt(c.gold || 0)],
     ['TALPE PRESE', fmt(c.mole || 0)], ['ERBACCE ABBATTUTE', fmt(c.weed || 0)],
@@ -3714,13 +3735,13 @@ function renderHome() {
     <div class="panel" id="pgioca">
       <label class="lb" for="nm">IL TUO NOME</label>
       <input type="text" id="nm" maxlength="16" value="${esc(myName)}" placeholder="COME TI CHIAMI?" autocomplete="off">
-      <button class="pbtn green big" id="bsolo">▶ ${hasSave ? 'CONTINUA LA PARTITA' : 'GIOCA DA SOLO'}</button>
+      ${state.plat ? `<div class="platbox"><span class="pico">${window.Tavolata && Tavolata.platino ? Tavolata.platino.svg : '🏆'}</span><div><b>PARTITA PLATINATA!</b><span>Il <span translate="no">${new Date(state.plat).toLocaleDateString('it-IT')}</span> hai comprato tutto e preso tutti i trofei. In questa partita non c'è più niente da fare: guarda le statistiche, entra nel prato di un amico con il codice o inizia una nuova partita.</span></div></div>` : `<button class="pbtn green big" id="bsolo">▶ ${hasSave ? 'CONTINUA LA PARTITA' : 'GIOCA DA SOLO'}</button>`}
       ${hasSave ? `<div class="note mut" style="text-align:center">${esc(homeSummary())}</div>
       <button class="pbtn dark big" id="bnuova">✚ INIZIA UNA NUOVA PARTITA</button>` : ''}
       <div class="sep"></div>
       <h3>🤝 PRATO INSIEME</h3>
       <p class="note">Invita gli amici nel tuo prato: tagliate l'erba insieme, ognuno con i suoi attrezzi e potenziamenti, e ognuno tiene le monete che guadagna.</p>
-      <button class="pbtn gold big" id="bcrea">CREA UN PRATO INSIEME</button>
+      ${state.plat ? '' : '<button class="pbtn gold big" id="bcrea">CREA UN PRATO INSIEME</button>'}
       <div class="row" style="margin-top:8px"><input type="text" id="jc" class="grow" maxlength="5" placeholder="CODICE" autocomplete="off" translate="no"><button class="pbtn" id="joinc">ENTRA</button></div>
     </div>
     <div class="panel dark" id="pstats"><h3>📊 LE TUE STATISTICHE</h3>${statsHTML()}</div>
@@ -3735,8 +3756,8 @@ function renderHome() {
   const salvaNome = () => { const v = nm.value.trim().slice(0, 16); if (!v) return; myName = v; lsSet('pr-name', v); if (window.Tavolata) Tavolata.impostaNome(v); };
   nm.onchange = salvaNome; nm.onblur = salvaNome;
   const serveNome = () => { salvaNome(); if (myName) return true; nm.focus(); toast('Scrivi prima il tuo nome'); return false; };
-  document.getElementById('bsolo').onclick = () => { if (serveNome()) startGame(); };
-  document.getElementById('bcrea').onclick = () => { if (serveNome()) createRoom(); };
+  const bso = document.getElementById('bsolo'); if (bso) bso.onclick = () => { if (serveNome()) startGame(); };
+  const bcr = document.getElementById('bcrea'); if (bcr) bcr.onclick = () => { if (serveNome()) createRoom(); };
   const jc = document.getElementById('jc');
   jc.oninput = () => { jc.value = jc.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5); };
   jc.onkeydown = (e) => { if (e.key === 'Enter') document.getElementById('joinc').click(); };
@@ -3895,6 +3916,7 @@ function act(fn) {
 }
 function busy(msg) { app.innerHTML = `<div class="home"><div class="panel"><h3>${esc(msg)}</h3></div></div>`; }
 async function createRoom() {
+  if (state.plat) return;
   busy('Preparo il prato…');
   state.screen = 'lobby'; syncBody();
   const ok = await Net.connect();
@@ -4362,6 +4384,7 @@ openMap(state.map);
 placePlayer(0);
 cam.x = state.x; cam.y = state.y - 10;
 window.__game = {
+  checkPlat, platOk, TROFEI,
   state, keys, cam, mouse, UPG, buy, pickups, SKILLS, learn, resetSkills, TOOLS, buyTool, selectTool, MAPS, buyMap, travel, firework, SEEDS, buySeed, rebirth, startEvent, AU, sfx, goHome,
   startGame, upgMax, openMapFresh: (i) => openMap(i, false), get props() { return props; }, createRoom, openGame, leaveRoom, adoptRemote, syncSave, readRecs, closeSession, joy, get room() { return room; }, get S() { return S; }, get seats() { return seats; },
   get grow() { return grow; }, get gold() { return gold; }, get cutN() { return cutN; }, get mapIdx() { return mapIdx; }, regiaId, myId, Net, setTouch,

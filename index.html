@@ -198,6 +198,8 @@
     padding:5px 11px;border-radius:99px;
   }
   .badge.live{background:#3ddc84;color:#0d3320}
+  .game h3 .plat{display:inline-grid;place-items:center;vertical-align:middle;margin-left:8px;width:26px;height:26px;border-radius:50%;background:#3a3650;box-shadow:0 0 0 2px #8e96a3}
+  .game h3 .plat svg{width:18px;height:18px}
   .badge.live::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#0d3320;margin-right:6px;vertical-align:1px;animation:blink 1.6s infinite}
   @keyframes blink{50%{opacity:.25}}
   .badge.soon{background:rgba(0,0,0,.35);color:#e9e5ff;border:1px solid rgba(255,255,255,.18);backdrop-filter:blur(4px)}
@@ -876,6 +878,14 @@ function corrisponde(g){
 
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 
+/* coppa grigia per chi ha platinato un gioco incrementale (record plat:true nelle sue statistiche) */
+const PLAT_KEY = { prato: "pr-stats", lustro: "lu-stats" };
+const PLAT_SVG = '<svg viewBox="0 0 16 16" width="16" height="16" shape-rendering="crispEdges" aria-hidden="true"><path fill="#2a2633" d="M3 1h10v1h2v4h-1v1h-1v1h-1v1h-1v2h1v1h1v3H3v-3h1v-1h1V9H4V8H3V7H2V6H1V2h2z"/><path fill="#c9ced6" d="M4 2h8v5h-1v1h-1v1H6V8H5V7H4zM2 3h1v2H2zM13 3h1v2h-1zM7 10h2v1H7zM5 12h6v2H5z"/><path fill="#eef1f5" d="M5 3h2v3H6V4H5z"/><path fill="#8e96a3" d="M10 3h1v4h-1v1H9V7h1zM5 13h6v1H5z"/></svg>';
+function platinato(g){
+  const k = PLAT_KEY[g.icona]; if (!k) return 0;
+  try { const rs = JSON.parse(localStorage.getItem(k) || "[]"); const r = Array.isArray(rs) && rs.find(x => x && x.plat); return r ? (+r.t || 1) : 0; } catch(e){ return 0; }
+}
+
 function cardHtml(g, i){
   const pronto = g.url && g.url.trim() !== "";
   const tag = pronto ? "a" : "div";
@@ -890,7 +900,7 @@ function cardHtml(g, i){
       </div>
       <div class="body">
         <div class="kind">${etichettaTipo(g)}</div>
-        <h3>${escapeHtml(g.nome)}</h3>
+        <h3>${escapeHtml(g.nome)}${platinato(g) ? `<span class="plat" title="Platinato il ${new Date(platinato(g)).toLocaleDateString('it-IT')}">${PLAT_SVG}</span>` : ""}</h3>
         <p>${escapeHtml(g.descrizione)}</p>
         <div class="meta">
           <span>${ICO_PLAYERS} ${escapeHtml(g.giocatori)} giocatori</span>
@@ -953,6 +963,7 @@ document.addEventListener("keydown", e => {
 
 renderFiltri();
 render();
+addEventListener("tavolata:stats", () => render());
 
 /* ---------- schermata iniziale ---------- */
 (function(){

@@ -61,6 +61,11 @@ body.v-game #scroll{display:none}
 .tv-copy{max-width:640px;margin:10px auto 0;padding:12px 16px 26px;text-align:center;font-size:12px;color:#c9bcff;opacity:.9}
 .tv-copy a{color:inherit}
 input[type=range]{width:100%;accent-color:#ffb84d}
+.platbox{display:flex;gap:14px;align-items:center;padding:14px;border-radius:12px;background:#2a2638;box-shadow:0 0 0 2px #8e96a3;margin:4px 0 12px}
+.platbox .pico{flex:none;display:grid;place-items:center;width:54px;height:54px;border-radius:50%;background:#3a3650;box-shadow:0 0 0 2px #c9ced6}
+.platbox .pico svg{width:36px;height:36px}
+.platbox b{display:block;font-size:18px;color:#eef1f5;margin-bottom:4px}
+.platbox span{font-size:14px;line-height:1.4}
 /* ---------- gioco ---------- */
 #game{position:fixed;inset:0;overflow:hidden;display:none;align-items:center;justify-content:center;background:#0d0812;touch-action:none}
 body.v-game #game{display:flex}
@@ -534,7 +539,7 @@ function save(){lastSave=Date.now();lsSet(SAVE_KEY,JSON.stringify(saveData()));s
 const hasProgress=()=>gs.earned>0||gs.shifts>0;
 // salvataggio che segue l'account (come in Prato): un record speciale st:true dentro le statistiche
 function readRecs(){try{const a=JSON.parse(lsGet(STATS_KEY)||'[]');return Array.isArray(a)?a.filter(r=>r&&typeof r==='object'):[]}catch(e){return[]}}
-function writeRecs(a){lsSet(STATS_KEY,JSON.stringify(a.slice(-200)))}
+function writeRecs(a){const pl=a.filter(r=>r&&r.plat);lsSet(STATS_KEY,JSON.stringify(pl.concat(a.filter(r=>!(r&&r.plat)).slice(-(200-pl.length)))))}
 const progress=sv=>[+sv.ep||0,+sv.earned||0,+sv.ts||0];
 function cmpProg(a,b){for(let i=0;i<3;i++)if(a[i]!==b[i])return a[i]-b[i];return 0}
 let svDirty=false,lastSync=0;
@@ -751,12 +756,18 @@ const toastQ=[];let toastOn=false;
 function unlock(id,quiet){if(gs.ach[id])return;gs.ach[id]=Date.now();save();const t=TROFEI.find(x=>x[0]===id);if(!t||quiet||SIM)return;toastQ.push(t);if(!toastOn)nextToast()}
 function nextToast(){const t=toastQ.shift();if(!t){toastOn=false;return}toastOn=true;const el=$('toast');if(t.key){$('tKind').textContent='NUOVA CHIAVE DEL BAULE · '+keysN()+'/8';$('tName').textContent=t.n;$('tDesc').textContent='Completato!';$('tIco').src=iconURL('chiave')}else{$('tKind').textContent='TROFEO SBLOCCATO';$('tName').textContent=t[1];$('tDesc').textContent=t[2];$('tIco').src=iconURL('coppa');sfx.trophy()}el.classList.add('show');setTimeout(()=>{el.classList.remove('show');setTimeout(nextToast,700)},3000)}
 const trophyCount=()=>TROFEI.filter(t=>gs.ach[t[0]]).length;
+/* platino: tutti i potenziamenti della Bottega, tutti gli attrezzi al massimo e tutti i trofei */
+const platOk=()=>gs.owned.length>=NODES.length&&TOOLS.every(t=>(gs.tools[t.id]||0)>=4)&&TROFEI.every(t=>gs.ach[t[0]]);
+let platShow=false;
+function checkPlat(){if(SIM)return;if(!gs.plat&&platOk()){gs.plat=Date.now();save();syncSave(true);if(window.Tavolata&&Tavolata.platino)Tavolata.platino.segna('lustro',myName);platShow=true}
+ if(platShow&&!fin&&screen==='game'){platShow=false;scrubSound(0,0,false);paused=true;if(run&&run.on){run.on=false;timers.length=0}
+  const vai=()=>{goHome()};if(window.Tavolata&&Tavolata.platino)Tavolata.platino.mostra({gioco:'lustro',nome:'Lustro',testo:'Hai comprato tutta la Bottega, tutti gli attrezzi al massimo e preso tutti i trofei. Bravissima!',casa:vai});else{alert('Hai platinato Lustro!');vai()}}}
 function checkTrophies(){const c=gs.cnt;
  if(gs.cleaned>=100)unlock('cento');if(gs.cleaned>=1000)unlock('mille');if(gs.grains>=5e5)unlock('milione');
  if(gs.earned>=1e3)unlock('soldi1');if(gs.earned>=1e6)unlock('soldi2');if(gs.earned>=1e9)unlock('soldi3');
  if(gs.tools.spugna)unlock('spugna');if(gs.tools.getto)unlock('getto');if(owned('schiuma'))unlock('schiuma');if(owned('robot'))unlock('robot');if(owned('fulmine'))unlock('fulmine');
  if(c.combo>=5)unlock('combo5');if(c.combo>=10)unlock('combo10');if(gs.cat.every(v=>v>0))unlock('catalogo');if(c.gold>=1)unlock('oro');if(c.gold>=10)unlock('mida');
- if(c.pets>=10)unlock('gatta');if(gs.big[0])unlock('mercatino');if(gs.big[2])unlock('museo');if(gs.owned.length>=NODES.length)unlock('papera');checkKeys();if(keysN()>=1)unlock('chiave')}
+ if(c.pets>=10)unlock('gatta');if(gs.big[0])unlock('mercatino');if(gs.big[2])unlock('museo');if(gs.owned.length>=NODES.length)unlock('papera');checkKeys();if(keysN()>=1)unlock('chiave');setTimeout(checkPlat,1200)}
 
 /* ---------- partita: oggetti e sporco ---------- */
 let run=null;   // turno in corso
@@ -1254,6 +1265,7 @@ function startFinale(kind,from){fin={kind,t:0,from,taps:0,lastTap:-9,fw:[],stars
 function finTap(){if(!fin)return;const late=fin.t>FIN_LEN[fin.kind]-6;if(late||T-fin.lastTap<.6){endFinale();return}fin.lastTap=T}
 function endFinale(){if(!fin)return;const k=fin.kind,from=fin.from;fin=null;mus.fin=null;nextSong();document.body.classList.remove('v-fin');
  if(!gs.fin[k]){gs.fin[k]=1;if(k==='fine')unlock('fine');if(k==='segreto'){gs.goldBrush=true;computeStats();unlock('segreto')}save()}
+ setTimeout(checkPlat,600);
  if(from==='home'){goHome()}else if(from==='end'){if(run){if(k==='segreto')msg('Da ora hai la spazzola d\'oro: è dieci volte più forte!');showEnd()}}else{if(ovStack.length){const b=ovStack[ovStack.length-1];$(b).classList.add('show')}else show('ovMenu')}}
 function updateFinale(dt){fin.t+=dt;if(fin.t>FIN_LEN[fin.kind]+1)endFinale();else setCaption()}
 let capKey='';
@@ -1332,7 +1344,7 @@ function homeBanner(){if(bannerURL)return bannerURL;const c=document.createEleme
  const s=document.createElement('canvas');s.width=PW*3;s.height=PH*3;const sg=s.getContext('2d');sg.imageSmoothingEnabled=false;sg.drawImage(c,0,0,s.width,s.height);return bannerURL=s.toDataURL()}
 function homeSummary(){return LOCS[unlockedMax()].n+' · '+fmt(gs.coins)+' monete · '+(gs.owned.length-1)+'/'+(NODES.length-1)+' potenziamenti'}
 function statsHTML(){const recs=readRecs().filter(r=>!r.st);const um=unlockedMax();
- const cells=[['Monete',fmt(gs.coins)],['Guadagnate in tutto',fmt(gs.earned)],['Oggetti restaurati',fmt(gs.cleaned)],['Granelli aspirati',fmt(gs.grains)],['Turni lavorati',String(gs.shifts)],['Luoghi sbloccati',(um+1)+'/5'],['Potenziamenti',(gs.owned.length-1)+'/'+(NODES.length-1)],['Chiavi del baule',keysN()+'/8'],['Catalogo',gs.cat.filter(v=>v>0).length+'/30'],['Oggetti d\'oro',String(gs.cnt.gold)],['Record in un turno',fmt(gs.cnt.shiftBest)],['Combo migliore','x'+gs.cnt.combo],['Coccole a Briciola',String(gs.cnt.pets)],['Lucidati in modalità libera',String(gs.free||0)],['Tempo di gioco',fmtTime(gs.play)],['Sessioni',String(recs.length)],['Trofei',trophyCount()+'/'+TROFEI.length]];
+ const cells=[['Monete',fmt(gs.coins)],['Guadagnate in tutto',fmt(gs.earned)],['Oggetti restaurati',fmt(gs.cleaned)],['Granelli aspirati',fmt(gs.grains)],['Turni lavorati',String(gs.shifts)],['Luoghi sbloccati',(um+1)+'/5'],['Potenziamenti',(gs.owned.length-1)+'/'+(NODES.length-1)],['Chiavi del baule',keysN()+'/8'],['Catalogo',gs.cat.filter(v=>v>0).length+'/30'],['Oggetti d\'oro',String(gs.cnt.gold)],['Record in un turno',fmt(gs.cnt.shiftBest)],['Combo migliore','x'+gs.cnt.combo],['Coccole a Briciola',String(gs.cnt.pets)],['Lucidati in modalità libera',String(gs.free||0)],['Tempo di gioco',fmtTime(gs.play)],['Sessioni',String(recs.length)],['Trofei',trophyCount()+'/'+TROFEI.length],['Platinato',(()=>{const t=gs.plat||(window.Tavolata&&Tavolata.platino?Tavolata.platino.di('lustro'):0);return t?new Date(t).toLocaleDateString('it-IT'):'non ancora'})()]];
  return `<div class="stats">${cells.map(([l,v])=>`<div class="stat"><b translate="no">${esc(v)}</b><span>${esc(l)}</span></div>`).join('')}</div>`}
 function renderHome(){if(screen!=='home')return;
  const a=document.activeElement;if(a&&a.id==='nm'&&app.contains(a)){const s=$('pstats');if(s)s.innerHTML='<h3>LE TUE STATISTICHE</h3>'+statsHTML();return}
@@ -1344,7 +1356,7 @@ function renderHome(){if(screen!=='home')return;
   <div class="panel pb">
    <label class="lb" for="nm">IL TUO NOME</label>
    <input type="text" id="nm" maxlength="16" value="${esc(myName)}" placeholder="Come ti chiami?" autocomplete="off">
-   <button class="btn big pb" id="bplay">▶ ${has?'CONTINUA LA PARTITA':'GIOCA'}</button>
+   ${gs.plat?`<div class="platbox"><span class="pico">${window.Tavolata&&Tavolata.platino?Tavolata.platino.svg:'🏆'}</span><div><b>Partita platinata!</b><span>Il <span translate="no">${new Date(gs.plat).toLocaleDateString('it-IT')}</span> hai comprato tutto e preso tutti i trofei. In questa partita non c'è più niente da fare: guarda le statistiche, gioca la modalità libera o inizia una nuova partita.</span></div></div>`:`<button class="btn big pb" id="bplay">▶ ${has?'CONTINUA LA PARTITA':'GIOCA'}</button>`}
    <button class="btn big pb dark" id="bfree">🧽 MODALITÀ LIBERA</button>
    <p class="note mut" style="text-align:center;margin:8px 0 0">Un oggetto alla volta, grande e senza tempo: lo pulisci con calma, poi arriva il prossimo.</p>
    ${has?`<p class="note mut" style="text-align:center;margin:16px 0 12px">${esc(homeSummary())}</p><button class="btn big pb dark" id="bnew">✚ INIZIA UNA NUOVA PARTITA</button>`:''}
@@ -1360,7 +1372,7 @@ function renderHome(){if(screen!=='home')return;
  </div>`;
  const nm=$('nm');const salvaNome=()=>{const v=nm.value.trim().slice(0,16);if(!v)return;myName=v;lsSet('lu-name',v);if(window.Tavolata)Tavolata.impostaNome(v)};
  nm.onchange=salvaNome;nm.onblur=salvaNome;
- $('bplay').onclick=()=>{salvaNome();if(!myName){myName='Giocatore'}startGame()};
+ const bp=$('bplay');if(bp)bp.onclick=()=>{salvaNome();if(!myName){myName='Giocatore'}startGame()};
  $('bfree').onclick=()=>{salvaNome();if(!myName){myName='Giocatore'}startFree()};
  const bn=$('bnew');if(bn)bn.onclick=()=>{const fai=()=>newGame();if(window.Tavolata&&Tavolata.conferma)Tavolata.conferma('Iniziare una nuova partita?','La partita che puoi continuare adesso si cancella (anche sugli altri dispositivi del tuo account) e si riparte dalla Soffitta con la spazzola. I trofei e le statistiche restano.','Nuova partita',fai);else if(confirm('Iniziare una nuova partita? Quella di adesso si cancella.'))fai()};
  $('hMus').oninput=e=>{gs.set.mus=+e.target.value;applyVol();save()};$('hSfx').oninput=e=>{gs.set.sfx=+e.target.value;applyVol();save()};
@@ -1369,7 +1381,7 @@ function renderHome(){if(screen!=='home')return;
 function msgHome(t){const d=document.createElement('div');d.className='pb';d.style.cssText='position:fixed;left:50%;bottom:20px;transform:translateX(-50%);padding:10px 14px;z-index:30;font-size:14px';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),3800)}
 function newGame(){const ach=gs.ach,set=gs.set,ep=(gs.ep||0)+1;gs=fresh();gs.ach=ach;gs.set=set;gs.ep=ep;computeStats();save();syncSave(true);startGame()}
 function syncBody(){const b=document.body.classList;b.toggle('v-home',screen==='home');b.toggle('v-game',screen==='game')}
-function startGame(){initAudio();startMusic();screen='game';syncBody();fit();computeStats();renderTools();startSession();hideAll();newRun();if(AC){applyVol()}}
+function startGame(){if(gs.plat){screen='home';syncBody();renderHome();return}initAudio();startMusic();screen='game';syncBody();fit();computeStats();renderTools();startSession();hideAll();newRun();if(AC){applyVol()}}
 function goHome(){leaveFree();if(run&&run.on){for(const o of objs)if(o.big>=0&&o.state==='idle')saveBigHp(o)}run=null;objs.length=0;hideAll();closeSession();save();syncSave(true);screen='home';syncBody();document.body.classList.remove('v-fin');if(fin||mus.fin){fin=null;mus.fin=null;nextSong()}scrubSound(0,0,false);renderHome();scrollTo(0,0)}
 function fit(){const st_=$('stage');const W_=innerWidth,H_=innerHeight;const w=Math.floor(Math.min(W_,H_*16/9));st_.style.width=w+'px'}
 const amb=$('amb'),ambg=amb.getContext('2d');let ambN=0;
@@ -1405,7 +1417,7 @@ window.__lustro={get gs(){return gs},set gs(v){gs=v},get run(){return run},objs,
   let t=this._t;if(!t||t.state!=='idle'||t.left<=0||t.catOn){t=this._t=ts.sort((a,b)=>(b.big>=0)-(a.big>=0)||Math.hypot(a.x-ptr.x,a.y-ptr.y)-Math.hypot(b.x-ptr.x,b.y-ptr.y))[0];this._p=null}
   if(!this._p||Math.random()<dt*6){this._p=randomDirty(t)}if(!this._p)return;
   const dx=this._p[0]-ptr.x,dy=this._p[1]-ptr.y,d=Math.hypot(dx,dy),v=this.speed*dt;ptr.in=true;ptr.touch=false;ptr.x+=dx/(d||1)*Math.min(v,d);ptr.y+=dy/(d||1)*Math.min(v,d)},
- speed:220,setSim:v=>{SIM=v},bigPending,unlockedMax,affordable,isAvail,petCat:()=>{if(catV&&catV.state==='sleep'){ptr.x=catV.x;ptr.y=catV.y;return petCatV()}return false},hideAll,catV:()=>catV,showEnd,startFree,get freeM(){return freeM},buyTool,TOOLS,toolNext,checkKeys,KEYS,openShop,setTheme:l=>{if(run)run.loc=l}};
+ speed:220,setSim:v=>{SIM=v},bigPending,unlockedMax,affordable,isAvail,petCat:()=>{if(catV&&catV.state==='sleep'){ptr.x=catV.x;ptr.y=catV.y;return petCatV()}return false},hideAll,catV:()=>catV,showEnd,checkPlat,platOk,TROFEI,startFree,get freeM(){return freeM},buyTool,TOOLS,toolNext,checkKeys,KEYS,openShop,setTheme:l=>{if(run)run.loc=l}};
 })();
 </script>
 </body>

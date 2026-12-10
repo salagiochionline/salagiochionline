@@ -712,7 +712,7 @@
   }
   function riepilogoLocale() {
     const giochi = {};
-    GIOCHI.forEach(g => { const rs = partiteDi(g, C.nomi); if (rs.length) { const r = riassunto(g, rs); giochi[g.id] = { p: r.partite, v: r.vinte, a: r.conAltri, u: r.ultima, x: r.extra }; } });
+    GIOCHI.forEach(g => { const rs = partiteDi(g, C.nomi); if (rs.length) { const r = riassunto(g, rs); const pt = g.inc ? platinoDi(g.id) : 0; if (pt) r.extra.unshift(['🏆 Platinato', new Date(pt).toLocaleDateString('it-IT')]); giochi[g.id] = { p: r.partite, v: r.vinte, a: r.conAltri, u: r.ultima, x: r.extra, pl: pt ? 1 : 0 }; } });
     return giochi;
   }
   let riepHash = '', riepT = 0;
@@ -809,7 +809,8 @@
     rs.forEach(r => { if (r && r.k && !tomb.has(r.k)) map.set(r.k, r); });
     const prima = rs.length;
     d.recs.forEach(r => { if (r && typeof r === 'object' && typeof r.k === 'string' && !tomb.has(r.k) && !map.has(r.k)) map.set(r.k, r); });
-    const out = [...map.values()].sort((a, b) => (a.t || 0) - (b.t || 0)).slice(-(g.max || 200));
+    const tutti = [...map.values()].sort((a, b) => (a.t || 0) - (b.t || 0)), pl = tutti.filter(r => r.plat);
+    const out = pl.concat(tutti.filter(r => !r.plat).slice(-((g.max || 200) - pl.length))).sort((a, b) => (a.t || 0) - (b.t || 0));
     s.tomb = [...tomb].slice(-600);
     const keys = out.map(r => r.k);
     const remKeys = new Set(d.recs.map(r => r && r.k));
@@ -1375,6 +1376,11 @@
   .tv-codice{font-family:ui-monospace,Menlo,monospace;font-size:20px;font-weight:800;letter-spacing:2px;color:#ffcf4a}
   .tv-modal{position:fixed;inset:0;z-index:9600;display:grid;place-items:center;background:rgba(10,8,20,.6);padding:16px}
   .tv-modal .tv-panel{background:#2b2647;max-width:420px;width:100%;margin:0}
+  .tv-plat .tv-panel{animation:tvPlat .6s cubic-bezier(.2,1.4,.4,1);font-family:Nunito,system-ui,sans-serif;color:#f4f1ff}
+  .tv-plat h3{font-family:Nunito,system-ui,sans-serif;font-weight:800}
+  .tv-plat-ico{display:inline-grid;place-items:center;width:96px;height:96px;border-radius:50%;background:radial-gradient(circle,#4a4660,#2b2647 70%);box-shadow:0 0 0 3px #8e96a3,0 0 30px rgba(220,226,235,.35)}
+  .tv-plat-ico svg{width:64px;height:64px}
+  @keyframes tvPlat{from{opacity:0;transform:scale(.7) translateY(20px)}}
   .tv-stanze-vuote{padding:10px 2px}
   @media (prefers-reduced-motion:reduce){.tv-card,.tv-dr{animation:none!important;transition:none!important}}
   
@@ -1947,6 +1953,36 @@
     addEventListener('keydown', rientra);
   }
 
+
+  /* =========================================================
+     PLATINO dei giochi incrementali (Prato, Lustro): tutti i potenziamenti
+     e tutti i trofei. Si segna con un record speciale nelle statistiche del
+     gioco ({k:'plat-<gioco>', st:true, plat:true}), così segue l'account e
+     non si perde mai. Nella home dei giochi compare una coppa grigia.
+     ========================================================= */
+  const PLAT_SVG = '<svg viewBox="0 0 16 16" width="16" height="16" shape-rendering="crispEdges" aria-hidden="true"><path fill="#2a2633" d="M3 1h10v1h2v4h-1v1h-1v1h-1v1h-1v2h1v1h1v3H3v-3h1v-1h1V9H4V8H3V7H2V6H1V2h2z"/><path fill="#c9ced6" d="M4 2h8v5h-1v1h-1v1H6V8H5V7H4zM2 3h1v2H2zM13 3h1v2h-1zM7 10h2v1H7zM5 12h6v2H5z"/><path fill="#eef1f5" d="M5 3h2v3H6V4H5z"/><path fill="#8e96a3" d="M10 3h1v4h-1v1H9V7h1zM5 13h6v1H5z"/></svg>';
+  function platinoDi(id) { const g = GIOCO(id); if (!g) return 0; const rs = jget(g.stats); if (!Array.isArray(rs)) return 0; const r = rs.find(x => x && x.plat); return r ? (+r.t || 1) : 0; }
+  function segnaPlatino(id, nome) {
+    const g = GIOCO(id); if (!g || platinoDi(id)) return;
+    let rs = jget(g.stats); if (!Array.isArray(rs)) rs = [];
+    rs.push({ k: 'plat-' + id, t: Date.now(), st: true, plat: true, name: nome || C.nome || '' });
+    jset(g.stats, rs);
+    try { controllaStats(true); pubRiepilogo(true); } catch (e) { }
+    emit('stats');
+  }
+  /* schermata "hai platinato": un pulsante che riporta alla home del gioco */
+  function mostraPlatino(o) {
+    o = o || {}; const g = GIOCO(o.gioco) || {};
+    const m = document.createElement('div'); m.className = 'tv-modal tv-plat'; m.style.zIndex = 100001;
+    m.innerHTML = `<div class="tv-panel" style="text-align:center;max-width:460px"><div class="tv-plat-ico">${PLAT_SVG}</div>
+      <h3 style="font-size:24px;margin:6px 0 8px">Hai platinato ${esc(o.nome || g.nome || '')}!</h3>
+      <p class="tv-mut" style="margin:0 0 10px">${esc(o.testo || 'Hai comprato tutti i potenziamenti e preso tutti i trofei.')}</p>
+      <p class="tv-small tv-mut" style="margin:0 0 16px">In questa partita non c'è più niente da fare: nella home del gioco trovi le statistiche, e accanto al gioco nella sala giochi c'è la tua coppa grigia.</p>
+      <button class="tv-btn tv-pri" data-y>Torna alla home del gioco</button></div>`;
+    document.body.appendChild(m);
+    m.querySelector('[data-y]').onclick = () => { m.remove(); o.casa && o.casa(); };
+  }
+
   window.Tavolata = {
     get id() { return C.id; },
     nome: () => C.nome,
@@ -1957,6 +1993,7 @@
     chiediAmicizia, accettaAmicizia, rifiutaAmicizia, rimuoviAmico, annullaRichiesta, eAmico,
     collegaGioco, puoEntrare, posti, vai, apriPannello, chiudiPannello, avviso, conferma, copia,
     stanze: stanzeAttive, GIOCHI, GIOCO, partiteDi, riassunto, riepilogoLocale,
+    platino: { di: platinoDi, segna: segnaPlatino, mostra: mostraPlatino, svg: PLAT_SVG },
     riepilogoDi: id => { if (id === C.id) return { t: Date.now(), giochi: riepilogoLocale() }; sub('utenti/' + id + '/riepilogo'); return RIEP[id] || null; },
     seguiProfilo: id => { chiediProfilo(id); sub('presenza/' + id); },
     online, statoAmico, linkDispositivo, collegaDa, codiceAmico, idDaCodice, EMOJI, COLORI, BASE, QS,
