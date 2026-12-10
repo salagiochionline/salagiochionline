@@ -22,6 +22,9 @@
     'Stai giocando una partita': "You're in the middle of a game",
     'Se esci adesso, la partita continua senza di te. Vuoi andare lo stesso?': 'If you leave now, the game goes on without you. Leave anyway?',
     'Vai': 'Go',
+    /* schermo intero */
+    'Schermo intero': 'Full screen',
+    'Esci dallo schermo intero': 'Exit full screen',
     /* statistiche (profilo) */
     'Patrimonio record': 'Record fortune',
     'Hotel costruiti': 'Hotels built',

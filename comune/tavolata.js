@@ -1336,6 +1336,8 @@
   .tv-tend-c{padding:10px 4px 6px 10px;margin:4px 0 6px 18px;border-left:2px solid rgba(255,207,74,.35)}
   .tv-voce select.tv-lingua{flex:none}
   .tv-conto-btn{padding:5px 12px 5px 5px!important;border-radius:99px!important}
+  #tv-conto:not(:empty){display:flex;align-items:center;gap:8px}
+  .tv-fs{padding:0!important;width:40px;height:40px;justify-content:center;border-radius:99px!important;flex:none}.tv-fs.tv-sm{width:32px;height:32px;border-radius:10px!important}.tv-fs svg{display:block}
   .tv-conto-btn .tv-mn{font-size:17px;line-height:1;opacity:.85;margin-left:2px}
   .tv-dot{position:absolute;right:-1px;bottom:-1px;width:30%;height:30%;min-width:9px;min-height:9px;border-radius:50%;background:#3ddc84;border:2px solid #1d1a2f}
   [data-tv-id] > img.tv-foto{width:100%;height:100%;object-fit:cover;border-radius:inherit;display:block}
@@ -1473,6 +1475,7 @@
     else if (a === 'unisciti') vai(b.dataset.g, b.dataset.c);
     else if (a === 'entra-pub') vai(b.dataset.g, b.dataset.c);
     else if (a === 'conto') apriPannello();
+    else if (a === 'schermo') schermoCambia();
     else if (a === 'amici') apriPannello('amici');
     else if (a === 'tendina') { APERTE[b.dataset.s] = !APERTE[b.dataset.s]; renderPannello(); }
     else if (a === 'chiudi') chiudiPannello();
@@ -1597,7 +1600,7 @@
   function barraHTML() {
     const n = nonLette(), on = quantiOnline();
     return `<button class="tv-chi" data-tv="conto">${avatarHTML(C.id, 40)}<span><b>${esc(C.nome || 'Scegli il tuo nome')}</b><small>${A.lista.length ? (on ? `🟢 ${on} ${on === 1 ? 'amico online' : 'amici online'}` : `${A.lista.length} ${A.lista.length === 1 ? 'amico' : 'amici'} · nessuno online`) : 'Aggiungi gli amici per invitarli a giocare'}</small></span></button>
-      <button class="tv-btn tv-sm" data-tv="conto" aria-label="Menu">☰ Menu ${n ? `<span class="tv-badge">${n}</span>` : ''}</button>`;
+      ${schermoHTML('tv-sm')}<button class="tv-btn tv-sm" data-tv="conto" aria-label="Menu">☰ Menu ${n ? `<span class="tv-badge">${n}</span>` : ''}</button>`;
   }
   /* ---- partite pubbliche in avvio ---- */
   function stanzeAttive(gioco) {
@@ -1708,7 +1711,7 @@
       const b = document.getElementById('tv-barra'); if (b) { const h = barraHTML(); if (b.dataset.h !== hashStr(h)) { b.dataset.h = hashStr(h); b.innerHTML = h; } }
       const pl = document.getElementById('tv-pubbliche-l'); if (pl) pl.innerHTML = stanzeHTML(G ? G.id : null);
       const ps = document.getElementById('tv-stanza'); if (ps) { const h = stanzaHTML(); if (ps.dataset.h !== hashStr(h)) { ps.dataset.h = hashStr(h); ps.innerHTML = h; } }
-      const conto = document.getElementById('tv-conto'); if (conto) { const h = `<button class="tv-btn tv-conto-btn" data-tv="conto" aria-label="Menu del profilo">${avatarHTML(C.id, 34)}<span>${esc(C.nome || 'Il mio profilo')}</span>${nonLette() ? `<span class="tv-badge">${nonLette()}</span>` : quantiOnline() ? `<span class="tv-small tv-on">● ${quantiOnline()}</span>` : ''}<span class="tv-mn" aria-hidden="true">☰</span></button>`; if (conto.dataset.h !== hashStr(h)) { conto.dataset.h = hashStr(h); conto.innerHTML = h; } }
+      const conto = document.getElementById('tv-conto'); if (conto) { const h = `${schermoHTML()}<button class="tv-btn tv-conto-btn" data-tv="conto" aria-label="Menu del profilo">${avatarHTML(C.id, 34)}<span>${esc(C.nome || 'Il mio profilo')}</span>${nonLette() ? `<span class="tv-badge">${nonLette()}</span>` : quantiOnline() ? `<span class="tv-small tv-on">● ${quantiOnline()}</span>` : ''}<span class="tv-mn" aria-hidden="true">☰</span></button>`; if (conto.dataset.h !== hashStr(h)) { conto.dataset.h = hashStr(h); conto.innerHTML = h; } }
       const lh = document.getElementById('tv-lega-home'); if (lh) { const h = legaHomeHTML(); if (lh.dataset.h !== hashStr(h)) { lh.dataset.h = hashStr(h); lh.innerHTML = h; } }
       const tutte = document.getElementById('tv-stanze-tutte'); if (tutte) tutte.innerHTML = stanzeHTML(null, true);
       const co = document.getElementById('tv-corso');
@@ -1761,6 +1764,7 @@
     /* le pagine possono preparare un posto: <span class="tv-dona-slot" data-testo="…"></span> */
     document.querySelectorAll('.tv-dona-slot').forEach(f => { if (!f.firstChild) f.innerHTML = donaBreveHTML(f.dataset.testo); });
     document.querySelectorAll('.tv-lingua-slot').forEach(f => { if (!f.firstChild) f.innerHTML = linguaHTML(f.dataset.cls); });
+    document.querySelectorAll('.tv-schermo-slot').forEach(f => { if (!f.firstChild) f.innerHTML = schermoHTML(f.dataset.cls); });
     document.querySelectorAll('.tv-copy, .tv-copy-home').forEach(f => {
       if (f.querySelector('.tv-dona')) return;
       const bach = PAGINA !== 'bacheca' ? ` <a class="tv-bach-link" href="${BASE}bacheca/${GIOCO(PAGINA) ? '?gioco=' + PAGINA : ''}">💬 Domande e commenti</a>` : '';
@@ -1854,6 +1858,95 @@
   setInterval(controllaVersione, 3 * 60000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - VERS.ultimo > 60000) controllaVersione(); });
 
+  /* =========================================================
+     SCHERMO INTERO (10/12/2026)
+     Tasto F (o il pulsante accanto al profilo / nella barra del gioco) per
+     entrare e uscire. F11 resta quello del browser e funziona come sempre.
+     Il tasto F non vale mentre si scrive, né con Ctrl/Alt/Cmd, né nei giochi
+     che lo usano in partita (il gioco lo dice con tastoF() in collegaGioco).
+     Cambiando pagina il browser esce dallo schermo intero: se ci si era
+     entrati da qui, si torna a schermo intero al primo clic o tasto.
+     ========================================================= */
+  const FS = {
+    ok: !!(document.fullscreenEnabled || document.webkitFullscreenEnabled),
+    vaVia: false,
+    K: 'tv-schermo'
+  };
+  const fsAttivo = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+  function fsRicorda(si) { try { si ? sessionStorage.setItem(FS.K, '1') : sessionStorage.removeItem(FS.K); } catch (e) { } }
+  function fsVoluto() { try { return sessionStorage.getItem(FS.K) === '1'; } catch (e) { return false; } }
+  function schermoEntra() {
+    if (!FS.ok || fsAttivo()) return;
+    const el = document.documentElement, f = el.requestFullscreen || el.webkitRequestFullscreen;
+    try {
+      const r = f.call(el, { navigationUI: 'hide' });
+      const dopo = () => {
+        fsRicorda(true);
+        /* su Chrome/Edge Esc arriva al gioco (menu, chiudi…): per uscire si tiene premuto Esc o si preme F */
+        try { if (navigator.keyboard && navigator.keyboard.lock) navigator.keyboard.lock(['Escape']).catch(() => { }); } catch (e) { }
+      };
+      if (r && r.then) r.then(dopo, () => { }); else dopo();
+    } catch (e) { }
+  }
+  function schermoEsci() {
+    fsRicorda(false);
+    if (!fsAttivo()) return;
+    try { (document.exitFullscreen || document.webkitExitFullscreen).call(document); } catch (e) { }
+  }
+  function schermoCambia() { fsAttivo() ? schermoEsci() : schermoEntra(); }
+  function schermoHTML(cls) {
+    if (!FS.ok) return '';
+    const on = fsAttivo();
+    const ico = on
+      ? '<path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/>'
+      : '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>';
+    /* già tradotto qui e segnato translate="no": altrimenti i dizionari dei giochi ritraducono
+       le parole inglesi (es. in Texas Hold'em "Full" diventava "Full house" all'infinito) */
+    if (TR.on) trCarica();
+    const t = esc(traduci(on ? 'Esci dallo schermo intero' : 'Schermo intero'));
+    return `<button type="button" class="tv-btn tv-fs ${cls || ''}" data-tv="schermo" translate="no" aria-label="${t}" title="${t} (F)"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ico}</svg></button>`;
+  }
+  function scrive(el) {
+    if (!el || el === document.body) return false;
+    if (el.isContentEditable) return true;
+    if (/^(TEXTAREA|SELECT)$/.test(el.tagName)) return true;
+    if (el.tagName === 'INPUT') return !/^(button|submit|reset|checkbox|radio|range|color|file|image)$/i.test(el.type || '');
+    return false;
+  }
+  /* su window (e non su document): parte dopo i tasti dei giochi, che così possono fermarlo con preventDefault */
+  addEventListener('keydown', e => {
+    if (!FS.ok || e.defaultPrevented || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key !== 'f' && e.key !== 'F') return;
+    if (scrive(e.target) || scrive(document.activeElement)) return;
+    try { if (G && G.tastoF && G.tastoF()) return; } catch (er) { }
+    e.preventDefault();
+    schermoCambia();
+  });
+  ['fullscreenchange', 'webkitfullscreenchange'].forEach(ev => document.addEventListener(ev, () => {
+    /* uscito con Esc o dal browser: non rientrare più da solo. Se invece si sta cambiando pagina
+       questa pagina sparisce prima che passi il tempo, e nella pagina nuova si rientra al primo clic */
+    if (!fsAttivo() && !FS.vaVia) setTimeout(() => { if (!fsAttivo() && !FS.vaVia) fsRicorda(false); }, 700);
+    if (!fsAttivo()) { try { navigator.keyboard && navigator.keyboard.unlock && navigator.keyboard.unlock(); } catch (e) { } }
+    render();
+    document.querySelectorAll('.tv-schermo-slot').forEach(f => { f.innerHTML = schermoHTML(f.dataset.cls); });
+  }));
+  addEventListener('pagehide', () => { FS.vaVia = true; });
+  addEventListener('pageshow', () => { FS.vaVia = false; });
+  /* pagina nuova dopo un cambio di pagina a schermo intero: si rientra al primo clic o tasto */
+  if (FS.ok && fsVoluto()) {
+    const rientra = e => {
+      if (e.type === 'keydown') {
+        if (e.key === 'Escape') { fsRicorda(false); return togli(); }
+        if (e.key === 'f' || e.key === 'F' || e.key === 'F11' || e.ctrlKey || e.metaKey || e.altKey) return togli();
+      }
+      togli();
+      if (fsVoluto() && !fsAttivo()) schermoEntra();
+    };
+    const togli = () => { removeEventListener('click', rientra); removeEventListener('keydown', rientra); };
+    addEventListener('click', rientra);
+    addEventListener('keydown', rientra);
+  }
+
   window.Tavolata = {
     get id() { return C.id; },
     nome: () => C.nome,
@@ -1870,6 +1963,7 @@
     collegato: () => Net.ok, esc, quando, render,
     broker: BROKER, controllaVersione, controllaConnessioni: subito => CLIENTI.forEach(c => { try { c.tvControlla(!!subito); } catch (e) { } }),
     kofi: KOFI, donaHTML: donaBreveHTML,
+    schermo: { attivo: fsAttivo, entra: schermoEntra, esci: schermoEsci, cambia: schermoCambia, html: schermoHTML, possibile: () => FS.ok },
     lega: { doc: () => LEGA.doc, di: legaDi, posizione: id => LEGA.pos.get(id) || 0, medaglia: medagliaDi, medagliaPos, medagliaSVG, MEDAGLIE },
     lingua: LINGUA, lingue: Object.assign({}, LINGUE), t: traduci, linguaHTML, traduciPagina: () => trAlbero(document),
     /* parola tradotta → parola italiana (per i giochi di parole: i confronti si fanno sempre in italiano) */

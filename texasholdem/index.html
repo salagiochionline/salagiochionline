@@ -3411,6 +3411,8 @@ init();
   const lobby = () => { if (view === 'game' && S && S.status === 'lobby') renderLobby(); };
   Tavolata.collegaGioco({
     id: 'texasholdem',
+    /* in partita F è un comando del gioco: niente schermo intero con F (resta il pulsante della barra e F11) */
+    tastoF: () => { try { return view === 'game' && !!G_(); } catch (e) { return false; } },
     stato: () => ({ view, code, S, seats, myId, DB, MODE }),
     act: fn => act(fn),
     max: () => { try { return MAXP; } catch (e) { return 0; } },
