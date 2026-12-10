@@ -544,14 +544,28 @@ const progress=sv=>[+sv.ep||0,+sv.earned||0,+sv.ts||0];
 function cmpProg(a,b){for(let i=0;i<3;i++)if(a[i]!==b[i])return a[i]-b[i];return 0}
 let svDirty=false,lastSync=0;
 function syncSave(force){if(!force&&(!svDirty||Date.now()-lastSync<120000))return;if(!hasProgress())return;lastSync=Date.now();svDirty=false;
- const mine=saveData();const recs=readRecs().filter(r=>!r.sv||((r.sv.ver===1||r.sv.ver===2)&&cmpProg(progress(r.sv),progress(mine))>0));
+ const mine=saveData();const recs=readRecs().filter(r=>!r.sv||r.bk||((r.sv.ver===1||r.sv.ver===2)&&cmpProg(progress(r.sv),progress(mine))>0));
  recs.push({k:'sv-'+Date.now().toString(36)+rid(4),t:Date.now(),st:true,name:myName||'Giocatore',sv:mine});writeRecs(recs)}
+/* copia di sicurezza (11/12/2026): prima che la partita venga sostituita da un'altra con meno monete
+   (progressi presi da un altro dispositivo, nuova partita) la vecchia si conserva qui e in un record
+   delle statistiche (bk:true, segue l'account). Nella home compare "Riprendi la partita di prima". */
+const BK_KEY='lustro-copia-sicurezza';
+function bkLeggi(){let b=null;try{b=JSON.parse(lsGet(BK_KEY)||'null')}catch(e){}for(const r of readRecs())if(r.bk&&r.sv&&(!b||(+r.sv.earned||0)>(+b.earned||0)))b=r.sv;return b&&(b.ver===1||b.ver===2)?b:null}
+function bkSalva(sv){if(!sv||!((+sv.earned||0)>0))return;const v=bkLeggi();if(v&&(+v.earned||0)>=(+sv.earned||0)&&!v.plat)return;
+ const c=JSON.parse(JSON.stringify(sv));lsSet(BK_KEY,JSON.stringify(c));
+ const recs=readRecs().filter(r=>!r.bk);recs.push({k:'bk-'+Date.now().toString(36)+rid(4),t:Date.now(),st:true,bk:true,name:myName||'Giocatore',sv:c});writeRecs(recs)}
+function bkRiprendi(){const b=bkLeggi();if(!b)return;const ora=JSON.parse(JSON.stringify(gs)),ach=Object.assign({},gs.ach);
+ applySave(b);for(const k in ach)if(!gs.ach[k])gs.ach[k]=ach[k];gs.ep=Math.max(+gs.ep||0,+ora.ep||0);
+ lsSet(BK_KEY,JSON.stringify(ora.earned>0?ora:null));const recs=readRecs().filter(r=>!r.bk);if((+ora.earned||0)>0)recs.push({k:'bk-'+Date.now().toString(36)+rid(4),t:Date.now(),st:true,bk:true,name:myName||'Giocatore',sv:ora});writeRecs(recs);
+ save();syncSave(true);setTimeout(checkPlat,500);msgHome('↩️ Hai ripreso la partita di prima');renderHome()}
 function adoptRemote(){
  if(screen!=='home')return false;let best=null;
  for(const r of readRecs()){if(!r.sv||(r.sv.ver!==1&&r.sv.ver!==2))continue;
+  if(r.bk)continue;
   for(const k in (r.sv.ach||{}))if(!gs.ach[k]){gs.ach[k]=r.sv.ach[k]}
   if(cmpProg(progress(r.sv),progress(best?best.sv:gs))>0)best=r}
  if(!best){return false}
+ if((+best.sv.earned||0)<(+gs.earned||0))bkSalva(saveData());
  applySave(best.sv);lsSet(SAVE_KEY,JSON.stringify(saveData()));setTimeout(checkPlat,500);
  msgHome('☁️ Ho caricato i progressi del tuo account dall\'altro dispositivo');renderHome();return true}
 // sessioni per le statistiche del profilo
@@ -1362,6 +1376,7 @@ function renderHome(){if(screen!=='home')return;
    <label class="lb" for="nm">IL TUO NOME</label>
    <input type="text" id="nm" maxlength="16" value="${esc(myName)}" placeholder="Come ti chiami?" autocomplete="off">
    ${gs.plat?`<div class="platbox"><span class="pico">${window.Tavolata&&Tavolata.platino?Tavolata.platino.svg:'🏆'}</span><div><b>Partita platinata!</b><span>Il <span translate="no">${new Date(gs.plat).toLocaleDateString('it-IT')}</span> hai comprato tutto e preso tutti i trofei. In questa partita non c'è più niente da fare: guarda le statistiche, gioca la modalità libera o inizia una nuova partita.</span></div></div>`:`<button class="btn big pb" id="bplay">▶ ${has?'CONTINUA LA PARTITA':'GIOCA'}</button>`}
+   ${(()=>{const b=bkLeggi();return b&&(+b.earned||0)>(+gs.earned||0)*1.5&&!gs.plat?`<button class="btn pb dark" id="bbk" style="width:100%;margin-top:8px">↩️ Riprendi la partita di prima <span class="mut" translate="no">(${fmt(b.earned)} monete)</span></button>`:''})()}
    <button class="btn big pb dark" id="bfree">🧽 MODALITÀ LIBERA</button>
    <p class="note mut" style="text-align:center;margin:8px 0 0">Un oggetto alla volta, grande e senza tempo: lo pulisci con calma, poi arriva il prossimo.</p>
    ${has?`<p class="note mut" style="text-align:center;margin:16px 0 12px">${esc(homeSummary())}</p><button class="btn big pb dark" id="bnew">✚ INIZIA UNA NUOVA PARTITA</button>`:''}
@@ -1379,12 +1394,13 @@ function renderHome(){if(screen!=='home')return;
  nm.onchange=salvaNome;nm.onblur=salvaNome;
  const bp=$('bplay');if(bp)bp.onclick=()=>{salvaNome();if(!myName){myName='Giocatore'}startGame()};
  $('bfree').onclick=()=>{salvaNome();if(!myName){myName='Giocatore'}startFree()};
+ const bk=$('bbk');if(bk)bk.onclick=()=>{const b=bkLeggi();if(!b)return;const fai=()=>bkRiprendi();if(window.Tavolata&&Tavolata.conferma)Tavolata.conferma('Riprendere la partita di prima?','Torni alla partita con '+fmt(b.earned)+' monete guadagnate. Quella di adesso diventa la nuova copia di sicurezza, quindi puoi sempre tornare indietro.','Riprendi',fai);else fai()};
  const bn=$('bnew');if(bn)bn.onclick=()=>{const fai=()=>newGame();if(window.Tavolata&&Tavolata.conferma)Tavolata.conferma('Iniziare una nuova partita?','La partita che puoi continuare adesso si cancella (anche sugli altri dispositivi del tuo account) e si riparte dalla Soffitta con la spazzola. I trofei e le statistiche restano.','Nuova partita',fai);else if(confirm('Iniziare una nuova partita? Quella di adesso si cancella.'))fai()};
  $('hMus').oninput=e=>{gs.set.mus=+e.target.value;applyVol();save()};$('hSfx').oninput=e=>{gs.set.sfx=+e.target.value;applyVol();save()};
  bindFin(app);
  if(window.Tavolata&&Tavolata.render)Tavolata.render()}
 function msgHome(t){const d=document.createElement('div');d.className='pb';d.style.cssText='position:fixed;left:50%;bottom:20px;transform:translateX(-50%);padding:10px 14px;z-index:30;font-size:14px';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),3800)}
-function newGame(){const ach=gs.ach,set=gs.set,ep=(gs.ep||0)+1;gs=fresh();gs.ach=ach;gs.set=set;gs.ep=ep;computeStats();save();syncSave(true);startGame()}
+function newGame(){bkSalva(saveData());const ach=gs.ach,set=gs.set,ep=(gs.ep||0)+1;gs=fresh();gs.ach=ach;gs.set=set;gs.ep=ep;computeStats();save();syncSave(true);startGame()}
 function syncBody(){const b=document.body.classList;b.toggle('v-home',screen==='home');b.toggle('v-game',screen==='game')}
 function startGame(){if(gs.plat){screen='home';syncBody();renderHome();return}initAudio();startMusic();screen='game';syncBody();fit();computeStats();renderTools();startSession();hideAll();newRun();if(AC){applyVol()}}
 function goHome(){leaveFree();if(run&&run.on){for(const o of objs)if(o.big>=0&&o.state==='idle')saveBigHp(o)}run=null;objs.length=0;hideAll();closeSession();save();syncSave(true);screen='home';syncBody();document.body.classList.remove('v-fin');if(fin||mus.fin){fin=null;mus.fin=null;nextSong()}scrubSound(0,0,false);renderHome();scrollTo(0,0)}
@@ -1406,6 +1422,27 @@ if(window.Tavolata){
   impostaNome:n=>{myName=n;const nm=$('nm');if(nm&&document.activeElement!==nm)nm.value=n}});
 }
 addEventListener('tavolata:stats',()=>{if(!adoptRemote()&&screen==='home')renderHome()});
+/* RIPRISTINI (11/12/2026): partite rimesse a posto a mano dallo staff per un account preciso.
+   resborra (u-MYWFXD2V) aveva platinato Lustro e ha perso i progressi più volte: le si dà la partita
+   completa (tutta la Bottega, attrezzi al livello 4, tutti i trofei e le chiavi) e quindi il platino.
+   Si applica una volta sola: poi c'è il record del platino nelle statistiche, che segue l'account. */
+const RIPRISTINI={'u-MYWFXD2V':{id:'plat-2026-12-11',earned:2043507696,cleaned:1845}};
+function ripristino(){
+ const T=window.Tavolata,R=T&&RIPRISTINI[T.id];if(!R||screen!=='home'||SIM)return;
+ const fatti=(()=>{try{return JSON.parse(lsGet('lustro-ripristini')||'[]')}catch(e){return[]}})();
+ if(fatti.includes(R.id)||(gs.rip||[]).includes(R.id)||(T.platino&&T.platino.di('lustro'))){clearInterval(ripT);return}
+ bkSalva(saveData());
+ const ora=Date.now();
+ gs.owned=NODES.map(n=>n.i);TOOLS.forEach(t=>{gs.tools[t.id]=4});
+ TROFEI.forEach(t=>{if(!gs.ach[t[0]])gs.ach[t[0]]=ora});
+ gs.keys=KEYS.map(k=>k.id);gs.big=gs.big.map(()=>1);gs.bigHp={};gs.cat=gs.cat.map(v=>Math.max(1,+v||0));
+ gs.fin=Object.assign({},gs.fin,{fine:1,segreto:1});gs.goldBrush=true;gs.loc=Math.max(+gs.loc||0,4);
+ gs.earned=Math.max(+gs.earned||0,R.earned);gs.cleaned=Math.max(+gs.cleaned||0,R.cleaned);gs.grains=Math.max(+gs.grains||0,5e5);gs.shifts=Math.max(+gs.shifts||0,40);
+ const c=gs.cnt;c.pets=Math.max(c.pets||0,10);c.gold=Math.max(c.gold||0,10);c.combo=Math.max(c.combo||0,10);c.clears=Math.max(c.clears||0,10);c.sparks=Math.max(c.sparks||0,300);
+ gs.songs=TRACKS.map((x,i)=>i);gs.rip=(gs.rip||[]).concat(R.id);
+ computeStats();save();lsSet('lustro-ripristini',JSON.stringify(fatti.concat(R.id)));syncSave(true);clearInterval(ripT);
+ renderHome();checkPlat()}
+const ripT=setInterval(ripristino,4000);setTimeout(ripristino,3500);
 setTimeout(adoptRemote,2500);
 setInterval(()=>{if(screen==='home')adoptRemote();syncSave(false)},20000);
 addEventListener('pagehide',()=>{closeSession();save();syncSave(true)});
