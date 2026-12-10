@@ -113,7 +113,7 @@
       'Cento restauri': 'A hundred restorations', 'Restaura 100 oggetti': 'Restore 100 objects',
       "Mani d'oro": 'Golden hands', 'Restaura 1.000 oggetti': 'Restore 1,000 objects',
       'Aspirapolvere umano': 'Human vacuum cleaner', 'Aspira 20.000 granelli in un turno': 'Vacuum 20,000 grains in one shift',
-      'Un milione di granelli': 'A million grains', 'Aspira 1.000.000 di granelli': 'Vacuum 1,000,000 grains',
+      'Mezzo milione di granelli': 'Half a million grains', 'Aspira 500.000 granelli': 'Vacuum 500,000 grains',
       'Primo gruzzolo': 'First savings', 'Guadagna 1.000 monete': 'Earn 1,000 coins',
       'Milionario': 'Millionaire', 'Guadagna 1 milione di monete': 'Earn 1 million coins',
       'Miliardario': 'Billionaire', 'Guadagna 1 miliardo di monete': 'Earn 1 billion coins',

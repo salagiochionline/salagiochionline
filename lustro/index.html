@@ -459,7 +459,7 @@ const KEYS=[
 const TROFEI=[
  ['primo','Prima lucidata','Riporta a nuovo il primo oggetto'],['turno','Primo stipendio','Finisci il primo turno'],['sabato','Straordinario','Lavora il primo sabato'],
  ['cento','Cento restauri','Restaura 100 oggetti'],['mille','Mani d\'oro','Restaura 1.000 oggetti'],['granelli','Aspirapolvere umano','Aspira 6.000 granelli in un turno'],
- ['milione','Un milione di granelli','Aspira 1.000.000 di granelli'],['soldi1','Primo gruzzolo','Guadagna 1.000 monete'],['soldi2','Milionario','Guadagna 1 milione di monete'],
+ ['milione','Mezzo milione di granelli','Aspira 500.000 granelli'],['soldi1','Primo gruzzolo','Guadagna 1.000 monete'],['soldi2','Milionario','Guadagna 1 milione di monete'],
  ['soldi3','Miliardario','Guadagna 1 miliardo di monete'],['spugna','Spugna magica','Compra la spugna'],['getto','Getto potente','Compra l\'idropulitrice'],
  ['schiuma','Fa tutto da sola','Compra la schiuma'],['robot','Piccoli aiutanti','Compra i robottini'],['fulmine','Fulmine a catena','Compra il fulmine a catena'],
  ['combo5','In ritmo','Fai una combo x5'],['combo10','Inarrestabile','Fai una combo x10'],['lampo','Lampo','Pulisci un oggetto in meno di un secondo e mezzo'],
@@ -752,7 +752,7 @@ function unlock(id,quiet){if(gs.ach[id])return;gs.ach[id]=Date.now();save();cons
 function nextToast(){const t=toastQ.shift();if(!t){toastOn=false;return}toastOn=true;const el=$('toast');if(t.key){$('tKind').textContent='NUOVA CHIAVE DEL BAULE · '+keysN()+'/8';$('tName').textContent=t.n;$('tDesc').textContent='Completato!';$('tIco').src=iconURL('chiave')}else{$('tKind').textContent='TROFEO SBLOCCATO';$('tName').textContent=t[1];$('tDesc').textContent=t[2];$('tIco').src=iconURL('coppa');sfx.trophy()}el.classList.add('show');setTimeout(()=>{el.classList.remove('show');setTimeout(nextToast,700)},3000)}
 const trophyCount=()=>TROFEI.filter(t=>gs.ach[t[0]]).length;
 function checkTrophies(){const c=gs.cnt;
- if(gs.cleaned>=100)unlock('cento');if(gs.cleaned>=1000)unlock('mille');if(gs.grains>=1e6)unlock('milione');
+ if(gs.cleaned>=100)unlock('cento');if(gs.cleaned>=1000)unlock('mille');if(gs.grains>=5e5)unlock('milione');
  if(gs.earned>=1e3)unlock('soldi1');if(gs.earned>=1e6)unlock('soldi2');if(gs.earned>=1e9)unlock('soldi3');
  if(gs.tools.spugna)unlock('spugna');if(gs.tools.getto)unlock('getto');if(owned('schiuma'))unlock('schiuma');if(owned('robot'))unlock('robot');if(owned('fulmine'))unlock('fulmine');
  if(c.combo>=5)unlock('combo5');if(c.combo>=10)unlock('combo10');if(gs.cat.every(v=>v>0))unlock('catalogo');if(c.gold>=1)unlock('oro');if(c.gold>=10)unlock('mida');
