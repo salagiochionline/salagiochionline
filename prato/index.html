@@ -3065,8 +3065,31 @@ function checkTrophies(dt) {
 /* platino: tutti i trofei, tutti i semi al massimo e, nella partita di adesso, tutti i potenziamenti del negozio al massimo e tutti gli attrezzi */
 const platOk = () => TROFEI.every((t) => state.ach[t.id]) && allSeedsMax() && UPG.every((u) => (state.upg[u.id] || 0) >= u.max) && TOOLS.every((t) => state.tools[t.id]);
 let platShow = false;
+// cosa manca per il platino (si vede nella home del gioco)
+function platMissing() {
+  const m = [];
+  const tm = TROFEI.filter((t) => !state.ach[t.id]), ns = tm.filter((t) => t.hidden).length, nm = tm.filter((t) => !t.hidden).map((t) => t.name.charAt(0) + t.name.slice(1).toLowerCase());
+  if (ns) nm.push(ns === 1 ? 'un trofeo segreto' : ns + ' trofei segreti');
+  if (nm.length) m.push('trofei: ' + nm.join(', '));
+  const sm = SEEDS.filter((u) => su(u.id) < u.max); if (sm.length) m.push('semi d\'oro al massimo: ' + sm.map((u) => u.name.charAt(0) + u.name.slice(1).toLowerCase()).join(', '));
+  const um = UPG.filter((u) => (state.upg[u.id] || 0) < u.max); if (um.length) m.push('negozio al massimo in questa partita: ' + um.map((u) => u.name.charAt(0) + u.name.slice(1).toLowerCase()).join(', '));
+  const tl = TOOLS.filter((t) => !state.tools[t.id]); if (tl.length) m.push('attrezzi: ' + tl.map((t) => t.name.charAt(0) + t.name.slice(1).toLowerCase()).join(', '));
+  return m;
+}
+// trofei già meritati e platino, controllati anche dalla home senza dover giocare
+function checkHome() {
+  if (!hasProgress()) return;
+  for (const tr of TROFEI) if (tr.ok && !state.ach[tr.id]) { let ok = false; try { ok = tr.ok(); } catch (e) { } if (ok) unlockTrophy(tr.id, true); }
+  checkPlat();
+  if (state.screen === 'home') renderHome();
+}
 function checkPlat() {
   if (!state.plat && platOk()) { state.plat = Date.now(); save(); syncSave(true); if (window.Tavolata && Tavolata.platino) Tavolata.platino.segna('prato', myName); platShow = true; }
+  if (platShow && state.screen === 'home') {
+    platShow = false; renderHome();
+    if (window.Tavolata && Tavolata.platino) Tavolata.platino.mostra({ gioco: 'prato', nome: 'Prato', testo: 'Hai comprato tutti i potenziamenti, tutti gli attrezzi, tutti i semi d\'oro e preso tutti i trofei. Bravissima!', casa: () => renderHome() });
+    return;
+  }
   if (platShow && state.screen === 'game' && !trophyShow && !trophyQ.length) {
     platShow = false;
     const casa = () => { if (state.screen !== 'home') goHome(); };
@@ -3659,6 +3682,7 @@ function adoptRemote() {
   if (!best || cmpProg(progress(best.sv), progress(mine)) <= 0) return false;
   applySave(best.sv);
   lsSet(SAVE_KEY, JSON.stringify(saveData()));
+  setTimeout(checkHome, 500);
   hasSave = hasProgress() || state.ep > 0;
   openMap(state.map); placePlayer(0);
   cam.x = state.x; cam.y = state.y - 10;
@@ -3744,7 +3768,7 @@ function renderHome() {
       ${state.plat ? '' : '<button class="pbtn gold big" id="bcrea">CREA UN PRATO INSIEME</button>'}
       <div class="row" style="margin-top:8px"><input type="text" id="jc" class="grow" maxlength="5" placeholder="CODICE" autocomplete="off" translate="no"><button class="pbtn" id="joinc">ENTRA</button></div>
     </div>
-    <div class="panel dark" id="pstats"><h3>📊 LE TUE STATISTICHE</h3>${statsHTML()}</div>
+    <div class="panel dark" id="pstats"><h3>📊 LE TUE STATISTICHE</h3>${statsHTML()}${!state.plat && hasSave ? `<p class="note mut" style="margin:12px 0 0">Per il platino ti manca: ${platMissing().map(esc).join(' · ')}</p>` : ''}</div>
     <div class="panel dark" id="ptrofei"><h3>🏆 TROFEI <span class="mut" translate="no">${trophyCount()}/${TROFEI.length}</span></h3>${trofeiHTML()}</div>
     <div class="panel dark"><h3>⚙️ ALTRO</h3>
       <div class="row"><button class="pbtn" id="bimpo">IMPOSTAZIONI</button></div>
@@ -4378,6 +4402,7 @@ function frame(now) {
 const manual = new URLSearchParams(location.search).has('manual');
 load();
 hasSave = hasProgress() || state.ep > 0;
+setTimeout(checkHome, 900);
 let nuova = false;
 try { if (sessionStorage.getItem('prato-nuova')) { sessionStorage.removeItem('prato-nuova'); nuova = true; } } catch (e) { /* niente */ }
 openMap(state.map);

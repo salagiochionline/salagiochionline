@@ -552,7 +552,7 @@ function adoptRemote(){
   for(const k in (r.sv.ach||{}))if(!gs.ach[k]){gs.ach[k]=r.sv.ach[k]}
   if(cmpProg(progress(r.sv),progress(best?best.sv:gs))>0)best=r}
  if(!best){return false}
- applySave(best.sv);lsSet(SAVE_KEY,JSON.stringify(saveData()));
+ applySave(best.sv);lsSet(SAVE_KEY,JSON.stringify(saveData()));setTimeout(checkPlat,500);
  msgHome('☁️ Ho caricato i progressi del tuo account dall\'altro dispositivo');renderHome();return true}
 // sessioni per le statistiche del profilo
 let sess={t0:0};
@@ -753,13 +753,18 @@ function scrubSound(level,clean,inside){if(!AC)return;const n=AC.currentTime;scr
 
 /* ---------- trofei ---------- */
 const toastQ=[];let toastOn=false;
-function unlock(id,quiet){if(gs.ach[id])return;gs.ach[id]=Date.now();save();const t=TROFEI.find(x=>x[0]===id);if(!t||quiet||SIM)return;toastQ.push(t);if(!toastOn)nextToast()}
+let quietAll=false;
+function unlock(id,quiet){if(gs.ach[id])return;gs.ach[id]=Date.now();save();const t=TROFEI.find(x=>x[0]===id);if(!t||quiet||quietAll||SIM)return;toastQ.push(t);if(!toastOn)nextToast()}
 function nextToast(){const t=toastQ.shift();if(!t){toastOn=false;return}toastOn=true;const el=$('toast');if(t.key){$('tKind').textContent='NUOVA CHIAVE DEL BAULE · '+keysN()+'/8';$('tName').textContent=t.n;$('tDesc').textContent='Completato!';$('tIco').src=iconURL('chiave')}else{$('tKind').textContent='TROFEO SBLOCCATO';$('tName').textContent=t[1];$('tDesc').textContent=t[2];$('tIco').src=iconURL('coppa');sfx.trophy()}el.classList.add('show');setTimeout(()=>{el.classList.remove('show');setTimeout(nextToast,700)},3000)}
 const trophyCount=()=>TROFEI.filter(t=>gs.ach[t[0]]).length;
 /* platino: tutti i potenziamenti della Bottega, tutti gli attrezzi al massimo e tutti i trofei */
 const platOk=()=>gs.owned.length>=NODES.length&&TOOLS.every(t=>(gs.tools[t.id]||0)>=4)&&TROFEI.every(t=>gs.ach[t[0]]);
 let platShow=false;
+function platMissing(){const m=[];const n=NODES.length-gs.owned.length;if(n>0)m.push(n===1?'1 potenziamento della Bottega':n+' potenziamenti della Bottega');
+ TOOLS.forEach(t=>{const lv=gs.tools[t.id]||0;if(lv<4)m.push(t.n+(lv?' al livello 4 (ora '+lv+')':' (non ce l\'hai)'))});
+ const tm=TROFEI.filter(t=>!gs.ach[t[0]]),ns=tm.filter(t=>t[3]).length,nm=tm.filter(t=>!t[3]).map(t=>t[1]);if(ns)nm.push(ns===1?'un trofeo segreto':ns+' trofei segreti');if(nm.length)m.push('trofei: '+nm.join(', '));return m}
 function checkPlat(){if(SIM)return;if(!gs.plat&&platOk()){gs.plat=Date.now();save();syncSave(true);if(window.Tavolata&&Tavolata.platino)Tavolata.platino.segna('lustro',myName);platShow=true}
+ if(platShow&&screen==='home'){platShow=false;renderHome();if(window.Tavolata&&Tavolata.platino)Tavolata.platino.mostra({gioco:'lustro',nome:'Lustro',testo:'Hai comprato tutta la Bottega, tutti gli attrezzi al massimo e preso tutti i trofei. Bravissima!',casa:()=>renderHome()});return}
  if(platShow&&!fin&&screen==='game'){platShow=false;scrubSound(0,0,false);paused=true;if(run&&run.on){run.on=false;timers.length=0}
   const vai=()=>{goHome()};if(window.Tavolata&&Tavolata.platino)Tavolata.platino.mostra({gioco:'lustro',nome:'Lustro',testo:'Hai comprato tutta la Bottega, tutti gli attrezzi al massimo e preso tutti i trofei. Bravissima!',casa:vai});else{alert('Hai platinato Lustro!');vai()}}}
 function checkTrophies(){const c=gs.cnt;
@@ -1362,7 +1367,7 @@ function renderHome(){if(screen!=='home')return;
    ${has?`<p class="note mut" style="text-align:center;margin:16px 0 12px">${esc(homeSummary())}</p><button class="btn big pb dark" id="bnew">✚ INIZIA UNA NUOVA PARTITA</button>`:''}
    <p class="note" style="margin:14px 0 0">Passa la spazzola sugli oggetti sporchi (al computer basta il mouse, al telefono trascina il dito). Lo sporco vola nell'aspiratore e diventa monete. Ogni turno dura poco: tra un turno e l'altro compra i potenziamenti nella Bottega di Ada.</p>
   </div>
-  <div class="panel pb dark" id="pstats"><h3>LE TUE STATISTICHE</h3>${statsHTML()}</div>
+  <div class="panel pb dark" id="pstats"><h3>LE TUE STATISTICHE</h3>${statsHTML()}${!gs.plat&&has?`<p class="note mut" style="margin:12px 0 0">Per il platino ti manca: ${platMissing().map(esc).join(' · ')}</p>`:''}</div>
   <div class="panel pb dark"><h3>TROFEI <span class="mut" translate="no">${trophyCount()}/${TROFEI.length}</span></h3><div class="trofs">${trofeiHTML()}</div><div class="row" style="margin-top:14px">${finBtnsHTML()}</div></div>
   <div class="panel pb dark"><h3>MUSICA</h3><p class="note">Le canzoni lo-fi sono di <b>HoliznaCC0</b>, che le ha regalate a tutti in pubblico dominio (licenza CC0). Mentre giochi il titolo scorre nel riquadro in alto, sotto il tempo del turno, e con » passi alla canzone dopo.</p>
    <p class="note mut" translate="no">${TRACKS.map(t=>esc(t.t)).join(' · ')}</p>
@@ -1406,6 +1411,8 @@ setInterval(()=>{if(screen==='home')adoptRemote();syncSave(false)},20000);
 addEventListener('pagehide',()=>{closeSession();save();syncSave(true)});
 
 makeBGs();loadSave();checkKeys(true);computeStats();setIcons();renderHome();
+// trofei già meritati e platino: si controllano anche dalla home, senza dover giocare
+setTimeout(()=>{if(SIM||!hasProgress())return;quietAll=true;try{checkTrophies()}finally{quietAll=false}checkPlat();if(screen==='home')renderHome()},900);
 requestAnimationFrame(ts=>{lastTs=ts;requestAnimationFrame(frame)});
 if(new URLSearchParams(location.search).get('gioca'))startGame();
 

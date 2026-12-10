@@ -203,6 +203,14 @@
       [/^bonus \+(.+) monete$/, 'bonus +$1 coins'],
       [/^Potenziamenti$/, 'Upgrades'],
       [/^Zona: (.+)$/, (m, z) => 'Zone: ' + t(z)],
+      [/^Per il platino ti manca: (.+)$/, (m, l, tr) => 'For the platinum you still need: ' + l.split(' · ').map(x => {
+        let r;
+        if ((r = x.match(/^trofei: (.+)$/))) return 'trophies: ' + r[1].split(', ').map(n => n === 'un trofeo segreto' ? 'a secret trophy' : /^\d+ trofei segreti$/.test(n) ? n.replace('trofei segreti', 'secret trophies') : (tr(n) || n)).join(', ');
+        if ((r = x.match(/^(\d+) potenziamenti della Bottega$/))) return r[1] + ' Workshop upgrades';
+        if (x === '1 potenziamento della Bottega') return '1 Workshop upgrade';
+        if ((r = x.match(/^(.+) al livello 4 \(ora (\d)\)$/))) return (tr(r[1]) || r[1]) + ' at level 4 (now ' + r[2] + ')';
+        if ((r = x.match(/^(.+) \(non ce l'hai\)$/))) return (tr(r[1]) || r[1]) + " (you don't have it)";
+        return tr(x) || x; }).join(' · ')],
       [/^NUOVA CHIAVE DEL BAULE · (\d+)\/8$/, 'NEW TRUNK KEY · $1/8'],
     ],
   });

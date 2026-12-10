@@ -212,6 +212,10 @@
   },
   schemi: [
     [/^TROFEI (\d+)\/(\d+)$/, 'TROPHIES $1/$2'],
+      [/^Per il platino ti manca: (.+)$/, (m, l, tr) => 'For the platinum you still need: ' + l.split(' · ').map(x => {
+        const r = x.match(/^(trofei|semi d'oro al massimo|negozio al massimo in questa partita|attrezzi): (.+)$/); if (!r) return tr(x) || x;
+        const head = { 'trofei': 'trophies', "semi d'oro al massimo": 'golden seeds maxed out', 'negozio al massimo in questa partita': 'shop maxed out in this game', 'attrezzi': 'tools' }[r[1]];
+        return head + ': ' + r[2].split(', ').map(n => n === 'un trofeo segreto' ? 'a secret trophy' : (tr(n.toUpperCase()) || tr(n) || n)).join(', '); }).join(' · ')],
     [/^NE HAI GIA (\d+) DI (\d+): GUARDALI NEL MENU$/, 'YOU ALREADY HAVE $1 OF $2: SEE THEM IN THE MENU'],
     /* home e stanza (HTML) */
     [/^Mi collego al prato ([A-Z0-9]{5})…$/, 'Connecting to lawn $1…'],
