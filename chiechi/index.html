@@ -1585,7 +1585,7 @@ function startMatch() {
    La svolge un solo dispositivo: chi ha creato la partita,
    oppure, se è offline o in secondo piano, il primo giocatore collegato.
    ========================================================= */
-function isPresent(id) { return id === myId || (lastSeen[id] && Date.now() - lastSeen[id] < 30000); }
+function isPresent(id) { if ((window.Tavolata && Tavolata.fuori && Tavolata.fuori(id))) return false; return id === myId || (lastSeen[id] && Date.now() - lastSeen[id] < 30000); }
 function isVisible(id) { return id === myId ? document.visibilityState !== 'hidden' : lastVis[id] !== false; }
 function dutyId() {
   if (!S) return null;
@@ -1618,7 +1618,7 @@ function dutyTick() {
       return act(N => { N.away = N.away || {}; N.disc = N.disc || {}; N.away[p.id] = { since: now, until: now + wait }; N.disc[p.id] = (N.disc[p.id] || 0) + 1; sysLog(N, `🔌 ${p.name} si è disconnesso: lo aspettiamo ${fmtTime(wait)}.`); });
     }
     if (here && away) return act(N => { delete N.away[p.id]; sysLog(N, `✅ ${p.name} è tornato!`); N.tAt = Date.now(); });
-    if (away && now > away.until) return act(N => { delete N.away[p.id]; const before = N.game.phase + ':' + N.game.turn + ':' + N.game.turnNo + ':' + N.game.round; E.removePlayer(N.game, p.id); afterAction(N, before); });
+    if (away && (now > away.until || (window.Tavolata && Tavolata.fuori && Tavolata.fuori(p.id)))) return act(N => { delete N.away[p.id]; const before = N.game.phase + ':' + N.game.turn + ':' + N.game.turnNo + ':' + N.game.round; E.removePlayer(N.game, p.id); afterAction(N, before); });
   }
   const t = G.options.turnTimer;
   if (t && (G.phase === 'turn' || G.phase === 'after')) {

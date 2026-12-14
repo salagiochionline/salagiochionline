@@ -1960,7 +1960,7 @@ function startMatch() {
    oppure, se è offline o in secondo piano, il primo giocatore collegato.
    ========================================================= */
 const isBotId = id => { const G = S && S.game; const p = G && G.players.find(p => p.id === id); return !!(p && p.bot); };
-function isPresent(id) { return id === myId || isBotId(id) || (lastSeen[id] && Date.now() - lastSeen[id] < 30000); }
+function isPresent(id) { if ((window.Tavolata && Tavolata.fuori && Tavolata.fuori(id))) return false; return id === myId || isBotId(id) || (lastSeen[id] && Date.now() - lastSeen[id] < 30000); }
 function isVisible(id) { return id === myId ? document.visibilityState !== 'hidden' : lastVis[id] !== false; }
 function dutyId() {
   if (!S) return null;
@@ -1999,7 +1999,7 @@ function dutyTick() {
       return;
     }
     if (here && away) return act(N => { delete N.away[p.id]; sysLog(N, `✅ ${p.name} è di nuovo qui!`); });
-    if (away && now > away.until) return act(N => { delete N.away[p.id]; E.removePlayer(N.game, p.id, T()); afterAction(N); });
+    if (away && (now > away.until || (window.Tavolata && Tavolata.fuori && Tavolata.fuori(p.id)))) return act(N => { delete N.away[p.id]; E.removePlayer(N.game, p.id, T()); afterAction(N); });
   }
   if (G.phase === 'over' && S.rAt && now - S.rAt > 25000) handleReq(myId, null, { type: 'next' });
 }

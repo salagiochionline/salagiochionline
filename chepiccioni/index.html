@@ -2042,7 +2042,7 @@ function startMatch() {
    oppure, se è offline o in secondo piano, il primo giocatore collegato.
    ========================================================= */
 const isBotId = id => { const G = S && S.game; const p = G && G.players.find(p => p.id === id); return !!(p && p.bot); };
-function isPresent(id) { return id === myId || isBotId(id) || (lastSeen[id] && Date.now() - lastSeen[id] < 30000); }
+function isPresent(id) { if ((window.Tavolata && Tavolata.fuori && Tavolata.fuori(id))) return false; return id === myId || isBotId(id) || (lastSeen[id] && Date.now() - lastSeen[id] < 30000); }
 function isVisible(id) { return id === myId ? document.visibilityState !== 'hidden' : lastVis[id] !== false; }
 function dutyId() {
   if (!S) return null;
@@ -2094,7 +2094,7 @@ function dutyTick() {
       return;
     }
     if (here && away) return act(N => { delete N.away[p.id]; sysLog(N, `✅ ${p.name} è di nuovo qui!`); });
-    if (away && now > away.until) return act(N => { delete N.away[p.id]; E.removePlayer(N.game, p.id, T()); afterAction(N); });
+    if (away && (now > away.until || (window.Tavolata && Tavolata.fuori && Tavolata.fuori(p.id)))) return act(N => { delete N.away[p.id]; E.removePlayer(N.game, p.id, T()); afterAction(N); });
   }
   if (G.hold && !Object.keys(S.away || {}).length) handleReq(myId, null, { type: 'resume' });
   if (!G.hold && Object.keys(S.away || {}).some(id => needed(G, id)) && ['turn', 'choose'].includes(G.phase)) handleReq(myId, null, { type: 'hold', who: Object.keys(S.away)[0] });
@@ -2180,7 +2180,10 @@ function cryptoTick() {
           });
         }
       }
-      if (fin && regia && !sentFor['mixed:' + rk]) { sentFor['mixed:' + rk] = 1; handleReq(myId, null, { type: 'mixed', g: D.g }); }
+      /* la regia dice che il mazzo è pronto; se la scrittura si perde (per esempio sovrascritta da un altro
+         dispositivo nello stesso momento) riprova dopo qualche secondo invece di restare ferma per sempre */
+      if (fin && regia && Date.now() - (sentFor['mixed:' + rk] || 0) > 4000) { sentFor['mixed:' + rk] = Date.now(); handleReq(myId, null, { type: 'mixed', g: D.g }); }
+      if (!fin || !regia) mixWatch(D, rk, mine, regia, bots);
     } else if (fin) {
       // quote per le carte pescate dagli altri (documento cumulativo)
       const doShares = (id, x) => {
@@ -2201,10 +2204,27 @@ function cryptoTick() {
     if (regia) G.players.filter(p => p.bot && p.status === 'in').forEach(p => openCards(G, p.id, true));
     // carte distribuite e aperte: lo dico alla regia
     if (meIn && G.phase === 'deal' && G.hand[myId].length && !G.opened[myId] && G.hand[myId].every(pk => cardOf(G, pk) != null)) {
-      const k = 'op:' + G.gameNo + ':' + G.hand[myId].join(','); if (!sentFor[k]) { sentFor[k] = 1; send({ type: 'opened', pks: G.hand[myId].slice() }); }
+      const k = 'op:' + G.gameNo + ':' + G.hand[myId].join(','); if (Date.now() - (sentFor[k] || 0) > 6000) { sentFor[k] = Date.now(); send({ type: 'opened', pks: G.hand[myId].slice() }); }
     }
   }
   endOfRound(G, dutyId() === myId, meIn); // anche a partita finita la regia fa il controllo
+}
+/* controllo della mescolata (14/12/2026, "si blocca al mescolamento" nel forum): se il mazzo non è
+   pronto da un po', ognuno ripubblica i documenti che ha già fatto (chiave e mescolata, anche dei bot
+   per la regia), nel caso un messaggio si sia perso per strada. Prima bisognava ricaricare la pagina. */
+const mixSeen = {};
+function mixWatch(D, rk, mine, regia, bots) {
+  const now = Date.now(), w = mixSeen[rk] = mixSeen[rk] || { t0: now, last: now };
+  if (now - w.t0 < 8000 || now - w.last < 6000) return;
+  w.last = now;
+  const ids = (mine ? [myId] : []).concat(regia ? bots : []);
+  ids.forEach(id => {
+    const kd = cdoc('key', dk(D.g, id), rk); if (kd) DB.doc(`games/${code}/key/${dk(D.g, id)}`).set(kd).catch(() => { });
+    const s = D.mixers.indexOf(id), md = s >= 0 ? cdoc('mix', dk(D.g, s), rk) : null;
+    if (md) DB.doc(`games/${code}/mix/${dk(D.g, s)}`).set(md).catch(() => { });
+  });
+  /* un lavoro rimasto a metà si può rifare */
+  Object.keys(jobs).forEach(k => { if ((k.startsWith('mix:' + rk) || k.startsWith('key:' + rk)) && jobs[k] === 1 && now - w.t0 > 20000) delete jobs[k]; });
 }
 const botOpen = {};
 function openCards(G, id, bot) {

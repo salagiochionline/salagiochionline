@@ -625,3 +625,27 @@
     [/^(.+) non è più tra i tuoi amici$/, '$1 is no longer your friend']
   ]
 });
+
+/* votazione per togliere un giocatore (14/12/2026) */
+(window.TV_LINGUA = window.TV_LINGUA || []).push({
+  lingua: 'en',
+  testi: {
+    'Vota per toglierlo dalla partita': 'Vote to remove them from the game', 'Vota sì per toglierlo': 'Vote yes to remove them',
+    "Se la maggioranza dei giocatori è d'accordo, esce subito": 'If most players agree, they leave at once',
+    'Hai creato tu la partita: puoi cacciare chi si comporta male o chi è andato via.': 'You created this game: you can kick anyone who misbehaves or has left.',
+    'Premi ⋯ accanto a un giocatore per aggiungerlo, segnalarlo o bloccarlo. Se qualcuno è andato via e non torna, potete votare per toglierlo dalla partita.': "Press ⋯ next to a player to add, report or block them. If someone has left and isn't coming back, you can vote to remove them from the game.",
+    '🗳️ Togli': '🗳️ Remove', 'Giocatori: aggiungi, segnala, blocca, vota per togliere': 'Players: add, report, block, vote to remove',
+    '🗳️ Votazione per toglierlo dalla partita': '🗳️ Vote to remove them from the game',
+    'No, resta': 'No, they stay', 'Sì, toglilo': 'Yes, remove', 'Vota sì': 'Vote yes',
+    '🗳️ Hai votato per farlo restare': '🗳️ You voted to keep them', '🗳️ Voto registrato': '🗳️ Vote recorded',
+    "Gli altri giocatori hanno votato per farti uscire: non puoi rientrare in questa stanza. Puoi giocare in un'altra partita quando vuoi.": 'The other players voted to remove you: you cannot come back to this room. You can play another game whenever you like.'
+  },
+  schemi: [
+    [/^(\d+) voti su (\d+) che servono$/, '$1 of the $2 votes needed'],
+    [/^(\d+) sì su (\d+) che servono$/, '$1 yes of the $2 needed'],
+    [/^🗳️ Votazione aperta: (\d+)\/(\d+)$/, '🗳️ Vote open: $1/$2'],
+    [/^Votare per togliere (.+)\?$/, 'Vote to remove $1?'],
+    [/^(.+) esce subito dalla partita e non può più rientrare: il gioco lo tratta come un giocatore che se n'è andato\.$/, '$1 leaves the game at once and cannot come back: the game treats them like a player who left.'],
+    [/^Gli altri giocatori ricevono la proposta\. Se almeno (\d+) giocatori votano sì \(tu compreso\), (.+) esce subito dalla partita e non può più rientrare\.$/, 'The other players get the proposal. If at least $1 players vote yes (you included), $2 leaves the game at once and cannot come back.']
+  ]
+});

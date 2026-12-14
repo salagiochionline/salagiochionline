@@ -562,6 +562,9 @@
     } else if (tipo === 'invito') {
       const gi = GIOCO(d.gioco); const code = String(d.code || '').toUpperCase();
       if (!gi || !/^[A-Z0-9]{5}$/.test(code) || Date.now() - (+d.t || 0) > INVITO_MS) { svuota(tipo, da); return; }
+      /* già accettato/rifiutato, oppure sei già in quella stanza: si cancella senza mostrarlo */
+      const stG = statoGioco();
+      if (invitoUsato(da, code, +d.t) || (G && G.id === gi.id && stG && stG.code === code)) { if (POSTA[key]) { delete POSTA[key]; render(); } svuota(tipo, da); return; }
       const nuovo = !POSTA[key] || POSTA[key].code !== code;
       POSTA[key] = { tipo, da, nome: pulisciNome(d.nome) || 'Un amico', gioco: gi.id, code, t: +d.t };
       if (nuovo) { suona(); vibra(); }
@@ -604,8 +607,26 @@
     avviso('📨 Invito mandato a ' + ((profiloDi(id) || {}).nome || 'un amico'));
     render();
   }
-  function rifiutaInvito(da) { svuota('invito', da); render(); }
-  function accettaInvito(da) { const m = POSTA['invito/' + da]; svuota('invito', da); if (m) vai(m.gioco, m.code); }
+  function rifiutaInvito(da) { const m = POSTA['invito/' + da]; if (m) invitoUsato(da, m.code, m.t, true); svuota('invito', da); render(); }
+  /* inviti già accettati o rifiutati (questo browser): se il messaggio conservato sul server torna
+     (per esempio perché la pagina è cambiata prima che la cancellazione arrivasse), non ricompare */
+  function invitoUsato(da, code, t, segna) {
+    let u = {}; try { u = JSON.parse(localStorage.getItem('tavolata-inviti-usati') || '{}') || {}; } catch (e) { }
+    const k = da + '/' + code, ora = Date.now();
+    if (!segna) return !!u[k] && +u[k] >= +t;   // un invito nuovo (mandato dopo) passa
+    Object.keys(u).forEach(x => { if (ora - u[x] > INVITO_MS * 2) delete u[x]; });
+    u[k] = +t || ora; try { localStorage.setItem('tavolata-inviti-usati', JSON.stringify(u)); } catch (e) { }
+  }
+  function accettaInvito(da) {
+    const m = POSTA['invito/' + da];
+    if (m) invitoUsato(da, m.code, m.t, true);
+    delete POSTA['invito/' + da]; render(); emit('posta');
+    if (!m) { svuota('invito', da); return; }
+    /* la cancellazione dell'invito deve arrivare al server prima di cambiare pagina */
+    let fatto = false; const parti = () => { if (fatto) return; fatto = true; vai(m.gioco, m.code); };
+    try { if (Net.c) Net.c.publish(TP + 'posta/' + C.id + '/invito/' + da, '', { qos: 1, retain: true }, parti); } catch (e) { }
+    setTimeout(parti, Net.c && Net.ok ? 900 : 0);
+  }
 
   /* andare a una partita (anche in un altro gioco) */
   function vai(gioco, code) {
@@ -1228,7 +1249,7 @@
     tick();
     osserva();
   }
-  const cacciatoDa = (S, id) => !!(S && Array.isArray(S.ban) && S.ban.includes(id) && S.host !== id);
+  const cacciatoDa = (S, id) => !!(S && Array.isArray(S.ban) && S.ban.includes(id) && (S.host !== id || (Array.isArray(S.banV) && S.banV.includes(id))));
   const ammesso = (S, id) => !cacciatoDa(S, id) && (!S || !S.vis || S.vis === 'pubblica' || S.host === id || (S.allow || []).includes(id));
   function puoEntrare(d) {
     if (d && cacciatoDa(d, C.id)) { R.bloccato = { code: d.code, vis: 'ban' }; setTimeout(render, 0); return false; }
@@ -1309,6 +1330,7 @@
     if ((inStanza ? st.code : null) !== R.code) { if (inStanza) apriStanza(st.code, st); else chiudiStanza(); }
     if (R.bloccato && (!inStanza || st.code !== R.bloccato.code)) R.bloccato = null;
     if (inStanza && cacciatoDa(S, C.id)) { seiCacciato(st.code); return; }
+    { const vk = inStanza && S.voti ? JSON.stringify(S.voti) + (S.ban || []).join() : ''; if (vk !== R.votiKey) { R.votiKey = vk; renderAvvisi(); } }
     if (inStanza && S.host === C.id && S.status === 'lobby') (R.rawPosti || []).forEach(x => { if (x && bloccato(x.id) && !cacciatoDa(S, x.id)) caccia(x.id, true); });
     if (inStanza && S.status === 'lobby') {
       /* chi crea la stanza: scelta iniziale di chi può entrare */
@@ -1485,6 +1507,8 @@
       const pr = profiloDi(m.da); const nome = esc((pr && pr.nome) || m.nome);
       if (m.tipo === 'invito') {
         if (Date.now() - m.t > INVITO_MS) return;
+        const stI = statoGioco();
+        if (G && G.id === m.gioco && stI && stI.code === m.code) { invitoUsato(m.da, m.code, m.t, true); setTimeout(() => { if (POSTA['invito/' + m.da] === m) { svuota('invito', m.da); renderAvvisi(); } }, 0); return; }
         const gi = GIOCO(m.gioco);
         carte.push(`<div class="tv-card" data-k="i-${m.da}-${m.code}"><div class="tv-row">${avatarHTML(m.da, 40)}<p><b>${nome}</b> ti invita a giocare a <b>${esc(gi.ico + ' ' + gi.nome)}</b></p></div><div class="tv-acts"><button class="tv-btn tv-sm tv-gh" data-tv="no-inv" data-id="${m.da}">No grazie</button><button class="tv-btn tv-sm tv-pri" data-tv="si-inv" data-id="${m.da}">Entra ▶</button></div></div>`);
       } else if (m.tipo === 'amicizia') {
@@ -1495,6 +1519,14 @@
     if (st && st.S && st.S.status === 'lobby' && st.S.host === C.id && !pannelloVisibile()) {
       R.bussate.filter(b => !b.no && !(st.S.allow || []).includes(b.id)).forEach(b => {
         carte.push(`<div class="tv-card" data-k="b-${b.id}"><div class="tv-row">${avatarHTML(b.id, 40)}<p><b>${esc((profiloDi(b.id) || {}).nome || b.nome)}</b> chiede di entrare nella tua stanza</p></div><div class="tv-acts"><button class="tv-btn tv-sm tv-gh" data-tv="no-bus" data-id="${b.id}">Rifiuta</button><button class="tv-btn tv-sm tv-ok" data-tv="si-bus" data-id="${b.id}">Accetta</button></div></div>`);
+      });
+    }
+    if (st && st.S && st.S.status === 'playing' && st.S.voti && st.code && !cacciatoDa(st.S, C.id)) {
+      Object.keys(st.S.voti).forEach(chi => {
+        const v = votoAperto(st.S, chi); if (!v || chi === C.id) return;
+        if ((v.da || []).includes(C.id) || (v.no || []).includes(C.id) || (R.votoVisto || {})[st.code + '/' + chi + '/' + v.t]) return;
+        if (!votanti(st.S, chi).includes(C.id)) return;
+        carte.push(`<div class="tv-card" data-k="v-${chi}-${v.t}"><div class="tv-row">${avatarHTML(chi, 40)}<p><b translate="no">${esc(nomeDi(chi))}</b><br><span>🗳️ Votazione per toglierlo dalla partita</span><br><span class="tv-small tv-mut">${(v.da || []).length} sì su ${votiServono(st.S, chi)} che servono</span></p></div><div class="tv-acts"><button class="tv-btn tv-sm tv-gh" data-tv="no-voto" data-id="${chi}">No, resta</button><button class="tv-btn tv-sm tv-pri" data-tv="si-voto" data-id="${chi}">Sì, toglilo</button></div></div>`);
       });
     }
     toasts.forEach(t => carte.push(`<div class="tv-card tv-toast" data-k="t-${t.id}">${esc(t.msg)}</div>`));
@@ -1515,6 +1547,8 @@
     const a = b.dataset.tv, id = b.dataset.id;
     e.preventDefault();
     if (a === 'si-inv') accettaInvito(id);
+    else if (a === 'si-voto') votaFuori(id, true);
+    else if (a === 'no-voto') votaFuori(id, false);
     else if (a === 'no-inv') rifiutaInvito(id);
     else if (a === 'si-am') { accettaAmicizia(id); avviso('🎉 Ora siete amici!'); }
     else if (a === 'no-am') rifiutaAmicizia(id);
@@ -1602,12 +1636,53 @@
     G.act(N => { N.ban = (N.ban || []).filter(x => x !== id); if (N.vis && N.vis !== 'pubblica') N.allow = uniq([...(N.allow || []), id]); });
     avviso('✅ ' + nomeDi(id) + ' può di nuovo entrare');
   }
+  /* ---- votazione per togliere un giocatore (dal 14/12/2026, richiesta nel forum) ----
+     Durante la partita chiunque può proporre di togliere un giocatore (per esempio chi è andato via
+     e non torna): se la maggioranza degli altri giocatori veri vota sì, esce subito come se fosse
+     stato cacciato e il gioco lo toglie senza aspettare i secondi della disconnessione.
+     Nel documento della partita: N.voti = { <chi>: { t, da: [id che hanno votato sì], no: [id] } },
+     N.banV = chi è uscito per votazione (vale anche per chi ha creato la partita). */
+  const VOTO_MS = 3 * 60000;
+  function votanti(S, chi) {
+    const ids = new Set((R.rawPosti || []).map(x => x && x.id));
+    if (S && S.host) ids.add(S.host);
+    return [...ids].filter(id => /^u-[A-Z0-9]{8}$/.test(id || '') && id !== chi && !cacciatoDa(S, id) && (id === C.id || JSON.stringify(S.game || S).includes(id)));
+  }
+  const votiServono = (S, chi) => Math.floor(votanti(S, chi).length / 2) + 1;
+  function votoAperto(S, chi) { const v = S && S.voti && S.voti[chi]; return v && Date.now() - (+v.t || 0) < VOTO_MS && !cacciatoDa(S, chi) ? v : null; }
+  function votaFuori(chi, si) {
+    const st = statoGioco(); if (!st || !st.S || !st.code || chi === C.id || st.S.status !== 'playing') return;
+    let uscito = false;
+    G.act(N => {
+      N.voti = N.voti || {};
+      let v = N.voti[chi];
+      if (!v || Date.now() - (+v.t || 0) > VOTO_MS) v = N.voti[chi] = { t: Date.now(), da: [], no: [] };
+      v.da = (v.da || []).filter(x => x !== C.id); v.no = (v.no || []).filter(x => x !== C.id);
+      (si === false ? v.no : v.da).push(C.id);
+      const serve = votiServono(N, chi);
+      if (v.da.length >= serve) {
+        N.ban = uniq([...(N.ban || []), chi]); N.banV = uniq([...(N.banV || []), chi]);
+        if (Array.isArray(N.allow)) N.allow = N.allow.filter(x => x !== chi);
+        delete N.voti[chi]; uscito = true;
+      } else if (v.no.length > votanti(N, chi).length - serve) delete N.voti[chi];   // la maggioranza non si può più raggiungere
+      Object.keys(N.voti).forEach(k => { if (Date.now() - (+N.voti[k].t || 0) > VOTO_MS) delete N.voti[k]; });
+    });
+    R.votoVisto = R.votoVisto || {}; R.votoVisto[st.code + '/' + chi] = true;
+    avviso(uscito ? '🗳️ ' + nomeDi(chi) + ' è stato tolto dalla partita' : si === false ? '🗳️ Hai votato per farlo restare' : '🗳️ Voto registrato');
+    render();
+  }
+  function proponiFuori(chi) {
+    const st = statoGioco(); if (!st || !st.S) return;
+    const n = nomeDi(chi), serve = votiServono(st.S, chi);
+    conferma('Votare per togliere ' + n + '?', serve <= 1 ? n + ' esce subito dalla partita e non può più rientrare: il gioco lo tratta come un giocatore che se n\'è andato.' : 'Gli altri giocatori ricevono la proposta. Se almeno ' + serve + ' giocatori votano sì (tu compreso), ' + n + ' esce subito dalla partita e non può più rientrare.', 'Vota sì', () => votaFuori(chi, true));
+  }
+
   function seiCacciato(code) {
     if (R.fuori === code) return; R.fuori = code;
     togliCorso(G.id, code);
     const vai = () => { location.href = BASE + G.id + '/' + QS; };
     const m = document.createElement('div'); m.className = 'tv-modal'; m.style.zIndex = 9700;
-    m.innerHTML = `<div class="tv-panel" style="text-align:center"><div style="font-size:2.2rem">🚪</div><h3 style="margin:6px 0">Sei stato tolto dalla partita</h3><p class="tv-mut" style="margin:0 0 14px">Chi ha creato la partita ti ha fatto uscire: non puoi rientrare in questa stanza. Puoi giocare in un'altra partita quando vuoi.</p><button class="tv-btn tv-pri" data-y style="margin:auto">OK</button></div>`;
+    m.innerHTML = `<div class="tv-panel" style="text-align:center"><div style="font-size:2.2rem">🚪</div><h3 style="margin:6px 0">Sei stato tolto dalla partita</h3><p class="tv-mut" style="margin:0 0 14px">${(() => { const st = statoGioco(); return st && st.S && Array.isArray(st.S.banV) && st.S.banV.includes(C.id); })() ? 'Gli altri giocatori hanno votato per farti uscire' : 'Chi ha creato la partita ti ha fatto uscire'}: non puoi rientrare in questa stanza. Puoi giocare in un'altra partita quando vuoi.</p><button class="tv-btn tv-pri" data-y style="margin:auto">OK</button></div>`;
     document.body.appendChild(m);
     m.querySelector('[data-y]').onclick = vai;
     setTimeout(vai, 6000);
@@ -1643,6 +1718,8 @@
     if (!/^u-[A-Z0-9]{8}$/.test(id) || id === C.id) return;
     const st = statoGioco(), S = st && st.S;
     const host = !!(S && S.host === C.id && st.code), nellaStanza = host && ((R.rawPosti || []).some(x => x && x.id === id) || JSON.stringify(S).includes(id));
+    const puoVotare = !host && !!(S && st.code && S.status === 'playing' && giocatoriAltri().includes(id));
+    const vAp = puoVotare && votoAperto(S, id), gia = vAp && (vAp.da || []).includes(C.id);
     const voce = (az, ico, t, sotto, cls) => `<button type="button" class="tv-voce ${cls || ''}" data-az="${az}"><span class="tv-vi">${ico}</span><span class="tv-vt">${t}${sotto ? `<small>${sotto}</small>` : ''}</span></button>`;
     const blo = bloccato(id);
     const m = document.createElement('div'); m.className = 'tv-modal tv-opz';
@@ -1652,6 +1729,7 @@
         ${voce('profilo', '👤', 'Vedi il profilo')}
         ${eAmico(id) ? voce('togli', '➖', 'Togli dagli amici') : (!blo && !A.uscite.some(u => u.id === id) ? voce('aggiungi', '➕', 'Aggiungi agli amici') : '')}
         ${nellaStanza ? voce('caccia', '🚪', 'Caccia dalla partita', 'Esce subito e non può più rientrare', 'tv-ko') : ''}
+        ${puoVotare && !gia ? voce('vota', '🗳️', vAp ? 'Vota sì per toglierlo' : 'Vota per toglierlo dalla partita', vAp ? (vAp.da || []).length + ' voti su ' + votiServono(S, id) + ' che servono' : 'Se la maggioranza dei giocatori è d\'accordo, esce subito', 'tv-ko') : ''}
         ${voce('segnala', '🚩', 'Segnala', 'Per insulti, imbrogli, nomi o foto inappropriati')}
         ${blo ? voce('sblocca', '✅', 'Sblocca') : voce('blocca', '🚫', 'Blocca', 'Niente più richieste, inviti e partite insieme', 'tv-ko')}
       </div>
@@ -1667,6 +1745,7 @@
       if (az === 'profilo') location.href = BASE + 'profilo/' + QS + '#' + id.slice(2);
       else if (az === 'aggiungi') { const r = chiediAmicizia(id); avviso(r.ok ? '📨 Richiesta di amicizia mandata' : r.msg); render(); }
       else if (az === 'togli') conferma('Togliere ' + n + ' dagli amici?', 'Non vi vedrete più tra gli amici (potrete sempre tornare amici).', 'Togli', () => { rimuoviAmico(id); avviso('➖ ' + n + ' non è più tra i tuoi amici'); render(); });
+      else if (az === 'vota') { if (votoAperto((statoGioco() || {}).S, id)) votaFuori(id, true); else proponiFuori(id); }
       else if (az === 'caccia') conferma('Cacciare ' + n + ' dalla partita?', S && S.status === 'lobby' ? 'Esce subito dalla stanza e non può più rientrare in questa partita.' : 'Esce subito dalla partita e non può più rientrare: il gioco lo tratta come un giocatore che se n\'è andato.', 'Caccia', () => caccia(id));
       else if (az === 'segnala') segnala(id);
       else if (az === 'blocca') conferma('Bloccare ' + n + '?', 'Smettete di essere amici, non ti arrivano più sue richieste né inviti, non vedi più le sue partite pubbliche e, se entra in una tua stanza, esce da solo. Puoi sbloccarlo quando vuoi dal menu Amici.', 'Blocca', () => blocca(id));
@@ -1684,18 +1763,18 @@
     const L = giocatoriAltri(), host = st.S.host === C.id;
     const m = document.createElement('div'); m.className = 'tv-modal tv-opz';
     m.innerHTML = `<div class="tv-panel"><h3 style="margin:0 0 4px">👥 Giocatori della partita</h3>
-      <p class="tv-small tv-mut" style="margin:0 0 12px">${host ? 'Hai creato tu la partita: puoi cacciare chi si comporta male.' : 'Premi ⋯ accanto a un giocatore per aggiungerlo, segnalarlo o bloccarlo.'}</p>
-      ${L.length ? `<div class="tv-list">${L.map(id => `<div class="tv-item">${avatarHTML(id, 36)}<div class="tv-tx"><b translate="no">${esc(nomeDi(id))}</b><small>${id === st.S.host ? 'Ha creato la partita' : eAmico(id) ? 'Tuo amico' : bloccato(id) ? 'Bloccato' : ''}</small></div><button class="tv-btn tv-sm" data-opz="${id}" aria-label="Opzioni">⋯</button></div>`).join('')}</div>` : '<div class="tv-small tv-mut">In questa partita ci sei solo tu (e i bot).</div>'}
+      <p class="tv-small tv-mut" style="margin:0 0 12px">${host ? 'Hai creato tu la partita: puoi cacciare chi si comporta male o chi è andato via.' : 'Premi ⋯ accanto a un giocatore per aggiungerlo, segnalarlo o bloccarlo. Se qualcuno è andato via e non torna, potete votare per toglierlo dalla partita.'}</p>
+      ${L.length ? `<div class="tv-list">${L.map(id => `<div class="tv-item">${avatarHTML(id, 36)}<div class="tv-tx"><b translate="no">${esc(nomeDi(id))}</b><small>${votoAperto(st.S, id) ? '🗳️ Votazione aperta: ' + (votoAperto(st.S, id).da || []).length + '/' + votiServono(st.S, id) : id === st.S.host ? 'Ha creato la partita' : eAmico(id) ? 'Tuo amico' : bloccato(id) ? 'Bloccato' : ''}</small></div>${!host && st.S.status === 'playing' && !(votoAperto(st.S, id) && (votoAperto(st.S, id).da || []).includes(C.id)) ? `<button class="tv-btn tv-sm tv-gh" data-vota="${id}" title="Vota per toglierlo dalla partita">🗳️ Togli</button>` : ''}<button class="tv-btn tv-sm" data-opz="${id}" aria-label="Opzioni">⋯</button></div>`).join('')}</div>` : '<div class="tv-small tv-mut">In questa partita ci sei solo tu (e i bot).</div>'}
       <div class="tv-row" style="justify-content:flex-end;margin-top:14px"><button class="tv-btn tv-gh" data-x>Chiudi</button></div></div>`;
     document.body.appendChild(m);
-    m.onclick = e => { if (e.target === m || e.target.closest('[data-x]')) return m.remove(); const b = e.target.closest('[data-opz]'); if (b) { m.remove(); opzioniPersona(b.dataset.opz); } };
+    m.onclick = e => { if (e.target === m || e.target.closest('[data-x]')) return m.remove(); const v = e.target.closest('[data-vota]'); if (v) { m.remove(); const id = v.dataset.vota; if (votoAperto((statoGioco() || {}).S, id)) votaFuori(id, true); else proponiFuori(id); return; } const b = e.target.closest('[data-opz]'); if (b) { m.remove(); opzioniPersona(b.dataset.opz); } };
   }
   function linguettaGiocatori() {
     const st = statoGioco();
     const serve = !!(st && st.view === 'game' && st.S && st.S.status === 'playing' && giocatoriAltri().length);
     let b = document.getElementById('tv-gioc');
     if (!serve) { if (b) b.remove(); return; }
-    if (!b) { b = document.createElement('button'); b.id = 'tv-gioc'; b.type = 'button'; b.title = 'Giocatori: aggiungi, segnala, blocca' + (st.S.host === C.id ? ', caccia' : ''); b.setAttribute('aria-label', 'Giocatori della partita'); b.innerHTML = '👥'; b.onclick = apriGiocatori; document.body.appendChild(b); }
+    if (!b) { b = document.createElement('button'); b.id = 'tv-gioc'; b.type = 'button'; b.title = 'Giocatori: aggiungi, segnala, blocca' + (st.S.host === C.id ? ', caccia' : ', vota per togliere'); b.setAttribute('aria-label', 'Giocatori della partita'); b.innerHTML = '👥'; b.onclick = apriGiocatori; document.body.appendChild(b); }
   }
 
   /* ---- descrizione di dove si trova un amico ---- */
@@ -2186,7 +2265,10 @@
     amici: () => amiciOrdinati().map(a => Object.assign({}, a, profiloDi(a.id) || {}, { online: online(a.id), stato: statoAmico(a.id) })),
     uscite: () => A.uscite.slice(), richieste: () => richiesteInArrivo(),
     chiediAmicizia, accettaAmicizia, rifiutaAmicizia, rimuoviAmico, annullaRichiesta, eAmico,
-    blocca, sblocca, bloccato, bloccati: () => A.bloc.slice(), segnala, opzioni: opzioniPersona, caccia,
+    blocca, sblocca, bloccato, bloccati: () => A.bloc.slice(), segnala, opzioni: opzioniPersona, caccia, votaFuori,
+    /* true se quel giocatore è stato tolto dalla partita di adesso (cacciato o per votazione):
+       i giochi lo considerano subito assente e lo tolgono senza aspettare */
+    fuori: id => { const st = statoGioco(); return !!(st && st.S && id && cacciatoDa(st.S, id)); },
     collegaGioco, puoEntrare, posti, vai, apriPannello, chiudiPannello, avviso, conferma, copia,
     stanze: stanzeAttive, GIOCHI, GIOCO, partiteDi, riassunto, riepilogoLocale,
     ultimi: ultimiGiocati, comunita: giochiComunita,

@@ -2386,7 +2386,7 @@ function startMatch() {
    oppure, se è offline o in secondo piano, il primo giocatore collegato.
    ========================================================= */
 const isBotId = id => { const G = S && S.game; const p = G && G.players.find(p => p.id === id); return !!(p && p.bot); };
-function isPresent(id) { return id === myId || isBotId(id) || (lastSeen[id] && Date.now() - lastSeen[id] < 30000); }
+function isPresent(id) { if ((window.Tavolata && Tavolata.fuori && Tavolata.fuori(id))) return false; return id === myId || isBotId(id) || (lastSeen[id] && Date.now() - lastSeen[id] < 30000); }
 function isVisible(id) { return id === myId ? document.visibilityState !== 'hidden' : lastVis[id] !== false; }
 function dutyId() {
   if (!S) return null;
@@ -2452,7 +2452,7 @@ function dutyTick() {
       return;
     }
     if (here && away) return act(N => { delete N.away[p.id]; sysLog(N, `✅ ${p.name} è di nuovo qui!`); });
-    if (away && now > away.until) {
+    if (away && (now > away.until || (window.Tavolata && Tavolata.fuori && Tavolata.fuori(p.id)))) {
       // non è tornato: se servivano le sue quote per scoprire le carte, la mano si annulla
       const cn = cryptoNeed(G, p.id);
       act(N => { delete N.away[p.id]; });
@@ -2575,7 +2575,7 @@ function genTick(G, D, regia, meIn, cur) {
     }
     return;
   }
-  if (regia && !D.ready && !sentFor['mixed:' + rk]) { sentFor['mixed:' + rk] = 1; handleReq(myId, null, { type: 'mixed', h: D.h, g: D.g }); }
+  if (regia && !D.ready && Date.now() - (sentFor['mixed:' + rk] || 0) > 4000) { sentFor['mixed:' + rk] = Date.now(); handleReq(myId, null, { type: 'mixed', h: D.h, g: D.g }); }
   // quote: carte coperte degli altri, carte del tavolo quando servono
   const want = id => {
     const i = D.mixers.indexOf(id), pos = [];

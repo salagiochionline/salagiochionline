@@ -1555,7 +1555,7 @@ function startMatch() {
    Li svolge un solo dispositivo: chi ha creato la partita,
    oppure, se è offline, il primo giocatore ancora collegato.
    ========================================================= */
-function isPresent(id) { return id === myId || (lastSeen[id] && Date.now() - lastSeen[id] < 30000); }
+function isPresent(id) { if ((window.Tavolata && Tavolata.fuori && Tavolata.fuori(id))) return false; return id === myId || (lastSeen[id] && Date.now() - lastSeen[id] < 30000); }
 function dutyId() {
   if (!S) return null;
   if (!S.game) return S.host;
@@ -1579,7 +1579,7 @@ function dutyTick() {
         chatSys(N, `🔌 ${p.name} si è disconnesso: lo aspettiamo ${fmtTime(wait)}.`); });
     }
     if (here && away) return act(N => { delete N.away[p.id]; chatSys(N, `✅ ${p.name} è tornato!`); });
-    if (away && now > away.until) {
+    if (away && (now > away.until || (window.Tavolata && Tavolata.fuori && Tavolata.fuori(p.id)))) {
       return act(N => {
         delete N.away[p.id];
         E.removePlayer(N.game, p.id);

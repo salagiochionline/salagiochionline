@@ -1543,7 +1543,7 @@ function startMatch() {
 const G_ = () => S && S.game;
 const nCarte = n => n === 1 ? '1 carta' : n + ' carte';
 const isBotId = id => { const G = G_(); const p = G && G.players.find(p => p.id === id); return !!(p && p.bot); };
-function isPresent(id) { return id === myId || isBotId(id) || (lastSeen[id] && Date.now() - lastSeen[id] < 30000); }
+function isPresent(id) { if ((window.Tavolata && Tavolata.fuori && Tavolata.fuori(id))) return false; return id === myId || isBotId(id) || (lastSeen[id] && Date.now() - lastSeen[id] < 30000); }
 function isVisible(id) { return id === myId ? document.visibilityState !== 'hidden' : lastVis[id] !== false; }
 function dutyId() {
   if (!S) return null;
@@ -1715,7 +1715,7 @@ function dutyTick() {
     }
     if (here && away) return act(N => { delete N.away[p.id]; sysLog(N, `✅ ${p.name} è di nuovo qui!`, 'sys'); });
     if (away && !busy) return act(N => { delete N.away[p.id]; });
-    if (away && now > away.until) {
+    if (away && (now > away.until || (window.Tavolata && Tavolata.fuori && Tavolata.fuori(p.id)))) {
       const pr = progOf(p.id, G);
       return act(N => { delete N.away[p.id]; N.game.out[p.id] = 1; sysLog(N, `🪑 ${p.name} non è tornato: resta con ${nCarte(pr ? pr.f || 0 : 0)} sulle basi e rientra dalla prossima smazzata.`); });
     }

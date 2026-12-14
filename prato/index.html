@@ -1879,7 +1879,10 @@ function update(dt) {
   if (state.rainbow > 0) state.rainbow -= dt;
   // prato finito al 100%: si sblocca il prossimo
   const full = cutCount >= cuttable;
-  if (full && !state.full && lawnMine()) lawnDone();
+  /* anche se il prato era già tutto tagliato quando l'hai aperto ma non era mai stato segnato come finito
+     (succedeva se l'ultimo ciuffo veniva tagliato nel gioco insieme in un momento in cui il prato non
+     risultava tuo: poi restava bloccato al 100% senza sbloccare niente; forum, 11/12/2026) */
+  if (full && lawnMine() && state.screen === 'game' && (!state.full || !state.done[MAPS[mapIdx].id])) lawnDone();
   state.full = full;
   if (state.travelSoon > 0) {
     state.travelSoon -= dt;

@@ -2291,7 +2291,7 @@ function startMatch() {
    oppure, se è offline o in secondo piano, il primo giocatore collegato.
    ========================================================= */
 const isBotId = id => { const G = S && S.game; const p = G && G.players.find(p => p.id === id); return !!(p && p.bot); };
-function isPresent(id) { return id === myId || isBotId(id) || (lastSeen[id] && Date.now() - lastSeen[id] < 30000); }
+function isPresent(id) { if ((window.Tavolata && Tavolata.fuori && Tavolata.fuori(id))) return false; return id === myId || isBotId(id) || (lastSeen[id] && Date.now() - lastSeen[id] < 30000); }
 function isVisible(id) { return id === myId ? document.visibilityState !== 'hidden' : lastVis[id] !== false; }
 function dutyId() {
   if (!S) return null;
@@ -2357,7 +2357,7 @@ function dutyTick() {
       return;
     }
     if (here && away) return act(N => { delete N.away[p.id]; sysLog(N, `✅ ${p.name} è di nuovo qui!`); });
-    if (away && now > away.until) return act(N => { delete N.away[p.id]; E.removePlayer(N.game, p.id, T()); afterAction(N); });
+    if (away && (now > away.until || (window.Tavolata && Tavolata.fuori && Tavolata.fuori(p.id)))) return act(N => { delete N.away[p.id]; E.removePlayer(N.game, p.id, T()); afterAction(N); });
   }
   if (G.hold && !Object.keys(S.away || {}).some(id => needed(G, id, true))) handleReq(myId, null, { type: 'resume' });
   if (!G.hold && Object.keys(S.away || {}).some(id => needed(G, id, true))) handleReq(myId, null, { type: 'hold', who: Object.keys(S.away).find(id => needed(G, id, true)) });
@@ -2446,7 +2446,7 @@ function cryptoTick() {
             });
           }
         }
-        if (fin && regia && !sentFor['mixed:' + rk]) { sentFor['mixed:' + rk] = 1; handleReq(myId, null, { type: 'mixed', g: D.g }); }
+        if (fin && regia && Date.now() - (sentFor['mixed:' + rk] || 0) > 4000) { sentFor['mixed:' + rk] = Date.now(); handleReq(myId, null, { type: 'mixed', g: D.g }); }
       } else if (fin) {
         // quote per le posizioni tenute dagli altri (documento cumulativo)
         const h = holders(G, D);
@@ -2468,7 +2468,7 @@ function cryptoTick() {
     if (meIn) openMine(G, myId, false);
     if (regia) G.players.filter(p => p.bot && E.alive(G, p.id)).forEach(p => openMine(G, p.id, true));
     // obiettivo aperto: lo dico alla regia
-    if (meIn && G.objPos[myId] && !G.opened[myId] && myObj(G) != null) { const k = 'op:' + G.gameNo + ':' + G.objPos[myId]; if (!sentFor[k]) { sentFor[k] = 1; send({ type: 'opened', pk: G.objPos[myId] }); } }
+    if (meIn && G.objPos[myId] && !G.opened[myId] && myObj(G) != null) { const k = 'op:' + G.gameNo + ':' + G.objPos[myId]; if (Date.now() - (sentFor[k] || 0) > 6000) { sentFor[k] = Date.now(); send({ type: 'opened', pk: G.objPos[myId] }); } }
     checkMyObjective(G);
   }
   endOfRound(G, dutyId() === myId, meIn); // anche a partita finita la regia fa il controllo

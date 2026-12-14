@@ -1698,7 +1698,7 @@ const G_ = () => S && S.game;
 const meP = () => S && S.game ? S.game.players.find(p => p.id === myId) : null;
 const nameOf = id => { const p = S && S.game && S.game.players.find(p => p.id === id); return p ? p.name : '?'; };
 const pIdx = id => S.game.players.findIndex(p => p.id === id);
-function isPresent(id) { return id === myId || (lastSeen[id] && Date.now() - lastSeen[id] < 30000); }
+function isPresent(id) { if ((window.Tavolata && Tavolata.fuori && Tavolata.fuori(id))) return false; return id === myId || (lastSeen[id] && Date.now() - lastSeen[id] < 30000); }
 function isVisibleId(id) { return id === myId ? !document.hidden : presVis[id] !== false; }
 function dutyId() {
   if (!S) return null;
@@ -1867,7 +1867,7 @@ function dutyTick() {
           chatSys(N, `🔌 ${p.name} si è disconnesso: lo aspettiamo ${fmtTime(wait)}.`); });
       }
       if (here && away) return act(N => { clearAway(N, p.id); });
-      if (away && now > away.until) {
+      if (away && (now > away.until || (window.Tavolata && Tavolata.fuori && Tavolata.fuori(p.id)))) {
         return act(N => {
           const before = { phase: N.game.phase, turnNo: N.game.turnNo, round: N.game.round };
           delete N.away[p.id];
