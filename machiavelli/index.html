@@ -7,6 +7,8 @@
 <meta name="theme-color" content="#1d1a2f">
 <title>Machiavelli · gioco di carte online con gli amici</title>
 <meta name="description" content="Machiavelli: scale e tris sul tavolo, da smontare e ricomporre a piacere. Gioca online con gli amici, senza account.">
+<meta property="og:title" content="Machiavelli · gioco di carte online con gli amici">
+<meta property="og:description" content="Machiavelli: scale e tris sul tavolo, da smontare e ricomporre a piacere. Gioca online con gli amici, senza account.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect x='6' y='12' width='30' height='42' rx='6' fill='%23fbf8f1' transform='rotate(-12 21 33)'/><rect x='26' y='8' width='30' height='42' rx='6' fill='%23fbf8f1' stroke='%231d1a2f' stroke-width='2' transform='rotate(10 41 29)'/><text x='36' y='38' font-size='20' fill='%23d22f45' transform='rotate(10 41 29)'>♥</text></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -1961,9 +1963,9 @@ function buildGameUI() {
         </div>
       </main>
       <aside id="side" class="side ${sideOpen ? 'open' : ''}">
-        <div class="side-head">Chat e cronaca <span class="small mut netst">${esc(netText())}</span></div>
+        <div class="side-head">📖 Diario e chat <span class="small mut netst">${esc(netText())}</span></div>
         <div id="feed" class="feed"></div>
-        <form id="chatForm" class="chatform" autocomplete="off"><input id="chatInput" placeholder="Scrivi un messaggio…" maxlength="200"><button class="btn primary" type="submit">Invia</button></form>
+        <form id="chatForm" class="chatform" autocomplete="off"><input id="chatInput" placeholder="Scrivi un messaggio…" maxlength="200"><button class="btn primary" type="submit">Invia</button><div class="emobar">${['😂', '👏', '😱', '🔥', '😎', '🙈', '😤', '🍀', '🤔', '🐢'].map(x => `<button type="button" data-emo="${x}">${x}</button>`).join('')}</div></form>
       </aside>
     </div>
   </section>`;
@@ -2225,7 +2227,7 @@ function handleEvents(G) {
       case 'roundEnd': resultsReadyAt = Date.now() + 1500; break;
     }
   }
-  if (isMyTurn() && WS && !WS.announced) { WS.announced = true; if (G.players.filter(p => p.status === 'in').length > 1) toast('Tocca a te!', 'big'); }
+  if (isMyTurn() && WS && !WS.announced) { WS.announced = true; if (G.players.filter(p => p.status === 'in').length > 1) (typeof tvBuzz === 'function' && tvBuzz(35), toast('Tocca a te!', 'big')); }
 }
 
 /* ---------- barra "giocatore disconnesso" ---------- */
@@ -2261,7 +2263,7 @@ function renderModal(G) {
   if (G.phase === 'roundEnd' || G.phase === 'gameEnd') {
     const wait = resultsReadyAt - Date.now();
     if (wait > 0) { hideModal(); clearTimeout(resultsTimer); resultsTimer = setTimeout(() => { if (S && S.game) renderGame(); }, wait + 30); return; }
-    return showModal(resultsHTML(G));
+    { const _rh = resultsHTML(G); if (typeof tvFesta === 'function') tvFesta(_rh); return showModal(_rh); }
   }
   hideModal();
 }
@@ -2515,6 +2517,40 @@ window.__mach = { get S() { return S; }, get WS() { return WS; }, get myId() { r
   sync();
 })();
 </script>
+<script>
+/* 😂 Reazioni rapide in chat, 🎉 festa per chi vince e 📳 vibrazione quando tocca a te:
+   come nei giochi più nuovi della sala (aggiunto il 15/12/2026) */
+function tvBuzz(ms) { try { navigator.vibrate && navigator.vibrate(ms) } catch (e) { } }
+function tvConfetti() {
+  try { if (matchMedia('(prefers-reduced-motion: reduce)').matches) return; } catch (e) { }
+  const box = document.createElement('div'); box.className = 'tv-confetti';
+  const cols = ['#ffcf3f', '#ff8787', '#4dabf7', '#69db7c', '#b197fc', '#ff922b'];
+  for (let i = 0; i < 90; i++) { const c = document.createElement('i'); c.style.left = Math.random() * 100 + 'vw'; c.style.background = cols[i % cols.length]; c.style.animationDelay = (Math.random() * .8) + 's'; c.style.animationDuration = (1.8 + Math.random() * 1.4) + 's'; box.appendChild(c); }
+  document.body.appendChild(box); setTimeout(() => box.remove(), 4000);
+}
+let tvFestaK = '';
+/* chiamata quando compaiono i risultati: a fine partita, coriandoli per chi ha vinto */
+function tvFesta(res) {
+  try {
+    if (!S || S.status !== 'ended' || (S.ended && Date.now() - S.ended > 20000)) return;
+    const k = S.code + ':' + (S.started || 0); if (tvFestaK === k) return; tvFestaK = k;
+    if (/Hai vinto|Avete vinto/.test(String(res))) { tvConfetti(); tvBuzz([80, 60, 160]); } else tvBuzz(60);
+  } catch (e) { }
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest && e.target.closest('form.chatform [data-emo]'); if (!b) return;
+  e.preventDefault(); if (typeof sendChat === 'function') sendChat(b.dataset.emo, true);
+});
+</script>
+<style>
+.chatform{flex-wrap:wrap}
+.emobar{display:flex;gap:4px;flex-wrap:wrap;justify-content:center;width:100%}
+.emobar button{background:rgba(255,255,255,.07);border:1px solid var(--line);border-radius:10px;font-size:1.2rem;padding:.12em .38em;cursor:pointer;color:inherit;font-family:inherit}
+.emobar button:hover{background:rgba(255,255,255,.15)}
+.tv-confetti{position:fixed;inset:0;pointer-events:none;z-index:120;overflow:hidden}
+.tv-confetti i{position:absolute;top:-20px;width:9px;height:14px;border-radius:2px;animation:tvfall 2.4s linear forwards}
+@keyframes tvfall{to{transform:translateY(110vh) rotate(720deg)}}
+</style>
 <script>
 /* 👤 Account Tavolata: profilo, amici, inviti e stanze (codice comune in ../comune/tavolata.js) */
 (function () {

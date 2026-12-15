@@ -7,6 +7,8 @@
 <meta name="theme-color" content="#1d1a2f">
 <title>Nomi, Cose, Città · gioco di parole online con gli amici</title>
 <meta name="description" content="Nomi, Cose, Città: esce una lettera, scrivi una parola per ogni categoria prima che qualcuno gridi STOP. Gioca online con gli amici, senza account.">
+<meta property="og:title" content="Nomi, Cose, Città · gioco di parole online con gli amici">
+<meta property="og:description" content="Nomi, Cose, Città: esce una lettera, scrivi una parola per ogni categoria prima che qualcuno gridi STOP. Gioca online con gli amici, senza account.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect x='6' y='6' width='52' height='52' rx='12' fill='%23ffe066'/><text x='32' y='46' font-size='38' font-family='Arial' font-weight='700' text-anchor='middle' fill='%231d1a2f'>A</text></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Patrick+Hand&display=swap" rel="stylesheet">
@@ -1831,9 +1833,9 @@ function buildGameUI() {
     <div class="layout">
       <main class="maincol"><div class="stage" id="stage"><div class="stage-in" id="stageIn"></div></div></main>
       <aside id="side" class="side ${sideOpen ? 'open' : ''}">
-        <div class="side-head">Chat e cronaca <span class="small mut netst">${esc(netText())}</span></div>
+        <div class="side-head">📖 Diario e chat <span class="small mut netst">${esc(netText())}</span></div>
         <div id="feed" class="feed"></div>
-        <form id="chatForm" class="chatform" autocomplete="off"><input id="chatInput" placeholder="Scrivi un messaggio…" maxlength="200"><button class="btn primary" type="submit">Invia</button></form>
+        <form id="chatForm" class="chatform" autocomplete="off"><input id="chatInput" placeholder="Scrivi un messaggio…" maxlength="200"><button class="btn primary" type="submit">Invia</button><div class="emobar">${['😂', '👏', '😱', '🔥', '😎', '🙈', '😤', '🍀', '🤔', '🐢'].map(x => `<button type="button" data-emo="${x}">${x}</button>`).join('')}</div></form>
       </aside>
     </div>
   </section>`;
@@ -2408,6 +2410,19 @@ window.__ncc = { get S() { return S; }, get mine() { return mine; }, get myId() 
   sync();
 })();
 </script>
+<script>
+/* 😂 Reazioni rapide in chat: come nei giochi più nuovi della sala (aggiunto il 15/12/2026) */
+document.addEventListener('click', e => {
+  const b = e.target.closest && e.target.closest('form.chatform [data-emo]'); if (!b) return;
+  e.preventDefault(); if (typeof sendChat === 'function') sendChat(b.dataset.emo, true);
+});
+</script>
+<style>
+.chatform{flex-wrap:wrap}
+.emobar{display:flex;gap:4px;flex-wrap:wrap;justify-content:center;width:100%}
+.emobar button{background:rgba(255,255,255,.07);border:1px solid var(--line);border-radius:10px;font-size:1.2rem;padding:.12em .38em;cursor:pointer;color:inherit;font-family:inherit}
+.emobar button:hover{background:rgba(255,255,255,.15)}
+</style>
 <script>
 /* 👤 Account Tavolata: profilo, amici, inviti e stanze (codice comune in ../comune/tavolata.js) */
 (function () {
