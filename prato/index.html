@@ -3273,7 +3273,11 @@ function endFinale() {
   songStop();
   state.finale = null;
   if (F.kind === 'fine') unlockTrophy('fine');
-  else { unlockTrophy('segreto'); }
+  else {
+    unlockTrophy('segreto');
+    // 16/12/2026 (pidopuzzo): il finale segreto non è ancora il platino: lo diciamo subito
+    if (!state.plat && !platOk()) state.banner = { text: 'QUASI PLATINO!', sub: 'GUARDA NELLA HOME COSA TI MANCA', t: 0 };
+  }
   particles.length = 0;
   if (F.ret === 'home') { state.screen = 'home'; state.screenT = 0; syncBody(); renderHome(); return; }
   if (F.ret === 'end') { state.screen = 'end'; state.screenT = 0; }

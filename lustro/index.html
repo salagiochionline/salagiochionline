@@ -454,7 +454,7 @@ const TOOL_LV=[1,1.2,1.45,1.75];
 const KEYS=[
  {id:'k1',n:'Rimetti a nuovo 25 oggetti',v:()=>gs.cleaned,max:25},
  {id:'k2',n:'Accarezza Briciola 3 volte',v:()=>gs.cnt.pets,max:3},
- {id:'k3',n:'Pulisci tutto il banco 10 volte',v:()=>gs.cnt.clears,max:10},
+ {id:'k3',n:'Pulisci tutto il banco 10 volte',v:()=>+gs.cnt.clears||0,max:10},
  {id:'k4',n:'Fai una combo x6',v:()=>gs.cnt.combo,max:6},
  {id:'k5',n:'Trova 18 oggetti diversi per il Catalogo',v:()=>gs.cat.filter(c=>c>0).length,max:18},
  {id:'k6',n:'Lavora 40 turni',v:()=>gs.shifts,max:40},
@@ -534,7 +534,10 @@ function migrate1(d){const TC={};OLD_TCELL.split('|').forEach(e=>{const[k,v]=e.s
  const own=[0];let ch=true;while(ch){ch=false;for(const n of NODES){if(!n.i||own.includes(n.i)||!own.includes(n.p)||!(cnt[n.b]>0))continue;own.push(n.i);cnt[n.b]--;ch=true}}
  let refund=0;for(const b in cnt){const l=(paid[b]||[]).sort((x,y)=>y-x);for(let k=0;k<cnt[b];k++)refund+=l[k]||0}
  d.owned=own;d.tools=tools;d.coins=(+d.coins||0)+refund;d.keys=[];d.ver=2;return d}
-function applySave(d){if(d.ver===1)d=migrate1(JSON.parse(JSON.stringify(d)));const f=fresh(),ach=Object.assign({},gs.ach||{},d.ach||{});gs=Object.assign(f,d);gs.ach=ach;gs.cnt=Object.assign(f.cnt,d.cnt||{});gs.set=Object.assign(f.set,d.set||{});gs.tools=Object.assign(f.tools,d.tools||{});if(!gs.owned.includes(0))gs.owned.unshift(0);computeStats()}
+/* contatori sempre numeri (16/12/2026: a Brambilla la chiave del banco mostrava NaN/10 e non avanzava).
+   Un contatore rovinato torna a 0; quello del banco pulito, se il trofeo Banco pulito c'è già, torna a 10. */
+function fixCnt(){const c=gs.cnt,z=fresh().cnt;for(const k in z){const v=+c[k];if(c[k]==null||!isFinite(v)){c[k]=(k==='clears'&&gs.ach&&gs.ach.perfetto)?10:0}else c[k]=v}}
+function applySave(d){if(d.ver===1)d=migrate1(JSON.parse(JSON.stringify(d)));const f=fresh(),ach=Object.assign({},gs.ach||{},d.ach||{});gs=Object.assign(f,d);gs.ach=ach;gs.cnt=Object.assign(f.cnt,d.cnt||{});fixCnt();gs.set=Object.assign(f.set,d.set||{});gs.tools=Object.assign(f.tools,d.tools||{});if(!gs.owned.includes(0))gs.owned.unshift(0);computeStats()}
 function saveData(){gs.ts=Date.now();return JSON.parse(JSON.stringify(gs))}
 let lastSave=0;
 function save(){lastSave=Date.now();lsSet(SAVE_KEY,JSON.stringify(saveData()));svDirty=true}
@@ -592,7 +595,7 @@ function computeStats(){const c=u=>owned(u);
 const unlockedMax=()=>{let m=0;for(let l=1;l<5;l++)if(gs.big[l-1])m=l;return m};
 const keysN=()=>gs.keys.length;
 // nuove chiavi guadagnate con i progressi
-function checkKeys(quiet){let nw=0;for(const k of KEYS){if(gs.keys.includes(k.id))continue;if(k.v()>=k.max){gs.keys.push(k.id);nw++;if(!quiet&&!SIM){toastQ.push({key:true,n:k.n});if(!toastOn)nextToast();if(run&&!fin)flys.push({x:CX,y:CY,t:0,ic:'chiave'});sfx.key()}}}
+function checkKeys(quiet){fixCnt();let nw=0;for(const k of KEYS){if(gs.keys.includes(k.id))continue;if(k.v()>=k.max){gs.keys.push(k.id);nw++;if(!quiet&&!SIM){toastQ.push({key:true,n:k.n});if(!toastOn)nextToast();if(run&&!fin)flys.push({x:CX,y:CY,t:0,ic:'chiave'});sfx.key()}}}
  if(nw){if(!quiet&&!SIM&&keysN()>=8)setTimeout(()=>msg('Hai tutte e 8 le chiavi! Torna in Soffitta: il vecchio baule ti aspetta.'),3500);save()}return nw}
 function bigPending(l){if(l===0&&keysN()>=8&&gs.big[0]&&!gs.big[BAULE])return BAULE;return(!gs.big[l]&&gs.locCount[l]>=LOCS[l].need)?l:-1}
 
@@ -884,7 +887,7 @@ const dirtyLeft=()=>objs.filter(o=>o.state==='idle'||o.state==='enter').length;
 function boardTick(dt){if(!run.on)return;
  if(run.arr>0&&!run.clearing){run.arrT-=dt;if(run.arrT<=0||(dirtyLeft()===0&&run.toPlace===0)){if(placeOne(.05)){run.arr--;run.arrT=run.arrEvery}else run.arrT=.5}}
  if(!run.clearing&&run.arr===0&&run.toPlace===0&&dirtyLeft()===0){run.clearing=T}
- if(run.clearing&&(objs.every(o=>o.dead||o.state==='fade')||T-run.clearing>3)){const b=Math.round(run.earned*ST.clearB);run.bonus=b;run.cleared=true;if(b){gs.coins+=b;gs.earned+=b;sess.earned+=b;run.earned+=b;sfx.coin()}gs.cnt.clears++;banner('BANCO PULITO!',b?'bonus +'+fmt(b)+' monete':'');endShift()}}
+ if(run.clearing&&(objs.every(o=>o.dead||o.state==='fade')||T-run.clearing>3)){const b=Math.round(run.earned*ST.clearB);run.bonus=b;run.cleared=true;if(b){gs.coins+=b;gs.earned+=b;sess.earned+=b;run.earned+=b;sfx.coin()}gs.cnt.clears=(+gs.cnt.clears||0)+1;banner('BANCO PULITO!',b?'bonus +'+fmt(b)+' monete':'');endShift()}}
 function endShift(){if(!run||!run.on)return;run.on=false;
  const leftDirty=objs.filter(o=>o.state==='idle'&&o.big<0).length;
  for(const o of objs){if(o.state==='idle'||o.state==='enter'){if(o.big>=0){saveBigHp(o);o.state='fade';o.st=0}else{o.state='leave';o.st=0;o.lx0=o.x;o.ly0=o.y;o.pay=0}}}
@@ -1169,7 +1172,7 @@ function renderCat(){let h='';
  $('catBody').innerHTML=h}
 
 /* ---------- trofei (pannello e home) ---------- */
-function keysHTML(){return KEYS.map(k=>{const ok=gs.keys.includes(k.id),v=Math.min(k.max,k.v()),pc=ok?100:Math.floor(v/k.max*100);return `<div class="krow pb ${ok?'ok':'no'}"><img class="pi" src="${iconURL('chiave')}" alt=""><div class="kt">${esc(k.n)}<div class="kb"><i style="width:${pc}%"></i></div></div><span class="kn" translate="no">${ok?'✓':(k.max>=1e4?fmtS(v)+'/'+fmtS(k.max):v+'/'+k.max)}</span></div>`}).join('')}
+function keysHTML(){return KEYS.map(k=>{const ok=gs.keys.includes(k.id),v=Math.min(k.max,+k.v()||0),pc=ok?100:Math.floor(v/k.max*100);return `<div class="krow pb ${ok?'ok':'no'}"><img class="pi" src="${iconURL('chiave')}" alt=""><div class="kt">${esc(k.n)}<div class="kb"><i style="width:${pc}%"></i></div></div><span class="kn" translate="no">${ok?'✓':(k.max>=1e4?fmtS(v)+'/'+fmtS(k.max):v+'/'+k.max)}</span></div>`}).join('')}
 function trofeiHTML(){return TROFEI.map(t=>{const ok=!!gs.ach[t[0]],sec=t[3]&&!ok;return `<div class="tro pb ${ok?'ok':'no'}"><img class="pi" src="${iconURL(sec?'domanda':'coppa')}" alt=""><b>${sec?'Segreto':t[1]}</b><span>${sec?'Un trofeo segreto...':t[2]}</span></div>`}).join('')}
 function finBtnsHTML(){const b=[];if(gs.fin.fine)b.push('<button class="btn sm" data-fin="fine">🎬 RIVEDI IL FINALE</button>');if(gs.fin.segreto)b.push('<button class="btn sm gold" data-fin="segreto">🦆 RIVEDI IL FINALE SEGRETO</button>');return b.join('')}
 
