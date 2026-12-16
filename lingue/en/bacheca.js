@@ -39,6 +39,14 @@
     'Il messaggio sparisce per tutti, insieme alle risposte che puoi cancellare.': 'The message will disappear for everyone, together with the replies you can delete.',
     'Messaggio cancellato': 'Message deleted',
     'Non è stato possibile cancellare il messaggio.': 'The message could not be deleted.',
-    'Non riesco a caricare i messaggi: controlla la connessione e ricarica la pagina.': "I can't load the messages: check your connection and reload the page."
+    'Non riesco a caricare i messaggi: controlla la connessione e ricarica la pagina.': "I can't load the messages: check your connection and reload the page.",
+    /* sticker e GIF (16/12/2026) */
+    'Sticker': 'Stickers',
+    'Togli': 'Remove',
+    'Cerca su KLIPY': 'Search KLIPY',
+    'Cerca una GIF': 'Search for a GIF',
+    'Nessuna GIF trovata.': 'No GIFs found.',
+    'Non riesco a caricare le GIF: riprova tra poco.': "I can't load the GIFs: try again in a moment.",
+    'Scrivi qualcosa o scegli uno sticker prima di pubblicare.': 'Write something or pick a sticker before posting.'
   }
 });

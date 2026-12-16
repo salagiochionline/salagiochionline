@@ -73,6 +73,43 @@
   .rispondi textarea{min-height:70px}
   .vuoto{color:var(--muted);text-align:center;padding:26px 6px}
   @media (max-width:560px){ .card{padding:16px} }
+  /* sticker e GIF (16/12/2026) */
+  .att{font:inherit;font-weight:800;font-size:.9rem;color:var(--text);background:var(--bg-2);border:1px solid var(--line);border-radius:999px;padding:7px 13px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;line-height:1.2;transition:border-color .15s,color .15s}
+  .att:hover,.att.on{border-color:var(--yellow);color:var(--yellow)}
+  .gifb{font-family:"Fredoka",sans-serif;font-weight:700;font-size:.74rem;letter-spacing:.6px;border:2px solid currentColor;border-radius:6px;padding:0 5px;line-height:1.35}
+  .allegato:empty{display:none}
+  .allegato{display:flex;align-items:flex-end;gap:12px;margin-top:10px;flex-wrap:wrap}
+  .allegato .stk{width:104px;height:104px;animation:stkPop .3s ease-out}
+  .allegato .gif{max-width:200px;max-height:150px;border-radius:12px;animation:stkPop .3s ease-out}
+  .allegato button{font:inherit;font-size:.85rem;font-weight:700;color:var(--muted);background:rgba(255,255,255,.06);border:0;border-radius:99px;padding:6px 12px;cursor:pointer}
+  .allegato button:hover{color:var(--text)}
+  @keyframes stkPop{0%{transform:scale(.6) rotate(-6deg);opacity:0}70%{transform:scale(1.06)}100%{transform:none;opacity:1}}
+  .picker{margin-top:10px;background:var(--bg-2);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+  .pk-testa{display:flex;align-items:center;gap:6px;padding:8px 8px 0}
+  .pk-tab{font:inherit;font-weight:800;font-size:.9rem;color:var(--muted);background:none;border:0;border-radius:99px;padding:6px 13px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+  .pk-tab.on{background:var(--yellow);color:var(--bg)}
+  .pk-chiudi{margin-left:auto;font:inherit;font-weight:800;color:var(--muted);background:none;border:0;border-radius:99px;width:34px;height:34px;cursor:pointer}
+  .pk-chiudi:hover{color:var(--text);background:rgba(255,255,255,.06)}
+  .pk-corpo{max-height:300px;overflow-y:auto;padding:10px;overscroll-behavior:contain}
+  .pk-stk{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:4px}
+  .pk-stk button{background:none;border:0;border-radius:14px;padding:4px;cursor:pointer;transition:transform .12s,background .12s}
+  .pk-stk button:hover,.pk-stk button:focus-visible{background:rgba(255,255,255,.07);transform:scale(1.07) rotate(-3deg)}
+  .pk-stk img{width:100%;height:auto;display:block}
+  .pk-cerca input{width:100%;font:inherit;font-size:1rem;color:var(--text);background:var(--card);border:1px solid var(--line);border-radius:999px;padding:9px 16px;outline:none;margin-bottom:10px}
+  .pk-cerca input:focus{border-color:var(--yellow)}
+  .pk-gif{columns:3 120px;column-gap:6px}
+  .pk-gif button{display:block;width:100%;margin:0 0 6px;padding:0;border:0;border-radius:10px;overflow:hidden;cursor:pointer;background:rgba(255,255,255,.05);break-inside:avoid;min-height:60px}
+  .pk-gif button:hover img,.pk-gif button:focus-visible img{opacity:.8}
+  .pk-gif img{width:100%;display:block}
+  .pk-stato:empty{display:none}
+  .pk-stato{text-align:center;padding:8px}
+  .pk-piede{font-size:.72rem;letter-spacing:.4px;color:var(--muted);text-align:right;padding:2px 12px 8px;font-weight:800}
+  .media{margin-top:6px}
+  .media .stk{width:128px;height:128px;display:block}
+  .risp .media .stk{width:100px;height:100px}
+  .media .gif{display:block;max-width:min(280px,100%);max-height:240px;border-radius:14px;background:rgba(255,255,255,.04)}
+  .risp .media .gif{max-width:min(220px,100%);max-height:180px}
+  @media (max-width:560px){ .att span:not(.gifb){display:none} .pk-stk{grid-template-columns:repeat(auto-fill,minmax(72px,1fr))} .pk-gif{columns:2} }
   .tv-copy{max-width:900px;margin:28px auto 0;padding:14px 16px 24px;text-align:center;font:12px/1.55 system-ui,sans-serif;color:#a9a3c9;opacity:.8}.tv-copy a{color:inherit}
 </style>
 <script>/* lingua: nasconde la pagina finché non è tradotta (vedi comune/tavolata.js) */try{var tvL=new URLSearchParams(location.search).get('lingua')||localStorage.getItem('tavolata-lingua')||(navigator.languages&&navigator.languages[0])||navigator.language||'it';if(!/^it/i.test(tvL))document.documentElement.className+=' tv-trad'}catch(e){}</script><style>html.tv-trad body{visibility:hidden}</style>
@@ -103,6 +140,7 @@
 
 <script src="../comune/mqtt.min.js"></script>
 <script src="../comune/tavolata.js"></script>
+<script src="./media.js"></script>
 <script>
 /* =========================================================
    BACHECA — domande e commenti (dal 24/11/2026)
@@ -124,6 +162,7 @@
 
   const GIOCHI = T.GIOCHI.slice();
   const giocoDi = id => GIOCHI.find(g => g.id === id) || null;
+  const TM = window.TavolataMedia;
 
   /* ---------- filtro ---------- */
   function disegnaFiltro() {
@@ -144,6 +183,11 @@
     const g = giocoDi(id); return g ? `<span class="gioco" style="color:${g.colore}">${esc(g.ico + ' ' + g.nome)}</span>` : '';
   }
   const quando = m => m.t ? T.quando(m.t) : tr('adesso');
+  /* testo + eventuale sticker o GIF (16/12/2026) */
+  function corpo(m) {
+    const x = TM.leggi(m.testo);
+    return (x.testo ? `<div class="testo tv-notr">${esc(x.testo)}</div>` : '') + (x.media ? `<div class="media">${TM.html(x.media, '../')}</div>` : '');
+  }
   function puoCancellare(m) { const u = T.google.utente(); return !!u && (m.uid === u.uid || sonoStaff); }
 
   /* ---------- un messaggio con le sue risposte ---------- */
@@ -153,13 +197,13 @@
       ${avatar(m)}
       <div>
         <div class="testa"><b class="tv-notr">${esc(m.nome)}</b>${m.staff ? '<span class="staff">Tavolata</span>' : ''}${etichettaGioco(m.gioco)}<span class="quando">${esc(quando(m))}</span></div>
-        <div class="testo tv-notr">${esc(m.testo)}</div>
+        ${corpo(m)}
         <div class="azioni">
           ${u ? `<button type="button" data-az="rispondi" data-id="${m.id}">↩️ Rispondi</button>` : ''}
           ${puoCancellare(m) ? `<button type="button" data-az="cancella" data-id="${m.id}">🗑️ Cancella</button>` : ''}
         </div>
-        ${risposte.length ? `<div class="risposte">${risposte.map(r => `<div class="risp${r.staff ? ' staffr' : ''}" data-id="${r.id}">${avatar(r, true)}<div><div class="testa"><b class="tv-notr">${esc(r.nome)}</b>${r.staff ? '<span class="staff">Tavolata</span>' : ''}<span class="quando">${esc(quando(r))}</span></div><div class="testo tv-notr">${esc(r.testo)}</div>${puoCancellare(r) ? `<div class="azioni"><button type="button" data-az="cancella" data-id="${r.id}">🗑️ Cancella</button></div>` : ''}</div></div>`).join('')}</div>` : ''}
-        ${aperta === m.id ? `<div class="rispondi"><textarea id="risp-t" maxlength="${MAX}" placeholder="Scrivi la tua risposta…"></textarea><div class="riga"><span class="spazio"></span><button type="button" class="btn gh" data-az="chiudi">Annulla</button><button type="button" class="btn" data-az="invia-risp" data-id="${m.id}">Rispondi</button></div><div class="err" id="risp-err"></div></div>` : ''}
+        ${risposte.length ? `<div class="risposte">${risposte.map(r => `<div class="risp${r.staff ? ' staffr' : ''}" data-id="${r.id}">${avatar(r, true)}<div><div class="testa"><b class="tv-notr">${esc(r.nome)}</b>${r.staff ? '<span class="staff">Tavolata</span>' : ''}<span class="quando">${esc(quando(r))}</span></div>${corpo(r)}${puoCancellare(r) ? `<div class="azioni"><button type="button" data-az="cancella" data-id="${r.id}">🗑️ Cancella</button></div>` : ''}</div></div>`).join('')}</div>` : ''}
+        ${aperta === m.id ? `<div class="rispondi"><textarea id="risp-t" maxlength="${MAX}" placeholder="${esc(tr('Scrivi la tua risposta…'))}"></textarea>${allegatoHTML(m.id)}<div class="riga">${bottoniAtt(m.id)}<span class="spazio"></span><button type="button" class="btn gh" data-az="chiudi">Annulla</button><button type="button" class="btn" data-az="invia-risp" data-id="${m.id}">Rispondi</button></div><div data-slot="${m.id}"></div><div class="err" id="risp-err"></div></div>` : ''}
       </div>
     </article>`;
   }
@@ -175,6 +219,7 @@
     box.innerHTML = princ.length ? princ.map(m => msgHTML(m, risp[m.id] || [])).join('')
       : `<div class="vuoto">${filtro === 'tutti' ? 'Ancora nessun messaggio. Scrivi tu il primo!' : 'Nessun messaggio su questo argomento.'}</div>`;
     const ta2 = $('risp-t'); if (ta2 && bozza != null) { ta2.value = bozza; if (foc) ta2.focus(); }
+    mettiPicker();
   }
 
   /* ---------- riquadro per scrivere ---------- */
@@ -197,26 +242,123 @@
     const opz = [['generale', '💬 Generale'], ['_sito', '🛠️ Il sito']].concat(GIOCHI.map(x => [x.id, x.ico + ' ' + x.nome]));
     box.innerHTML = `<h2>✍️ Scrivi un messaggio</h2>
       <div class="chi" style="margin-bottom:10px">${avatar({ nome: c.nome, emoji: c.emoji, colore: c.colore, staff: sonoStaff })}<div><b class="tv-notr">${esc(c.nome)}</b>${sonoStaff ? ' <span class="staff">Tavolata</span>' : ''}<div class="small mut">Scrivi come</div></div></div>
-      <textarea id="nuovo-t" maxlength="${MAX}" placeholder="Fai una domanda o lascia un commento…"></textarea>
+      <textarea id="nuovo-t" maxlength="${MAX}" placeholder="${esc(tr('Fai una domanda o lascia un commento…'))}"></textarea>
+      ${allegatoHTML('nuovo')}
       <div class="riga">
+        ${bottoniAtt('nuovo')}
         <select class="arg" id="nuovo-arg" aria-label="Argomento">${opz.map(([v, l]) => `<option value="${v}"${v === argSel ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select>
         <span class="small mut" id="conta">0/${MAX}</span>
         <span class="spazio"></span>
         <button type="button" class="btn" id="invia">Pubblica</button>
       </div>
+      <div data-slot="nuovo"></div>
       <div class="err" id="nuovo-err"></div>
       <p class="regole">Il messaggio è pubblico, con il tuo nome Tavolata. Non scrivere dati personali (telefono, indirizzo, email). I messaggi offensivi o pubblicitari vengono cancellati.</p>`;
     $('nuovo-t').value = bozza; aggiornaConta();
     $('nuovo-t').addEventListener('input', aggiornaConta);
-    $('invia').addEventListener('click', () => invia($('nuovo-t'), null, $('nuovo-err'), $('nuovo-arg').value));
+    $('invia').addEventListener('click', () => invia($('nuovo-t'), null, $('nuovo-err'), $('nuovo-arg').value, 'nuovo'));
+    mettiPicker();
   }
-  function aggiornaConta() { const t = $('nuovo-t'); if (t) $('conta').textContent = t.value.length + '/' + MAX; }
+  /* lo sticker o la GIF occupa una parte dei 1000 caratteri */
+  const limite = dove => MAX - (allegati[dove] ? TM.token(allegati[dove]).length + 1 : 0);
+  function aggiornaConta() { const t = $('nuovo-t'); if (t) $('conta').textContent = t.value.length + '/' + limite('nuovo'); }
+
+  /* ---------- sticker e GIF (16/12/2026) ----------
+     Un solo pannello (pk) che si sposta sotto il riquadro in cui si sta scrivendo ("nuovo" o la risposta aperta).
+     Lo sticker/GIF scelto resta in allegati[dove] finché non si pubblica o si toglie. */
+  const allegati = {};
+  const bottoniAtt = dove => `<button type="button" class="att" data-att="sticker" data-dove="${dove}" aria-label="Sticker">🙂 <span>Sticker</span></button>`
+    + (TM.gifAttive ? `<button type="button" class="att" data-att="gif" data-dove="${dove}" aria-label="GIF"><span class="gifb">GIF</span></button>` : '');
+  const allegatoHTML = dove => `<div class="allegato" data-all="${dove}">${allegati[dove] ? TM.html(allegati[dove], '../') + `<button type="button" data-togli="${dove}">✕ Togli</button>` : ''}</div>`;
+  const pk = document.createElement('div'); pk.className = 'picker'; pk.hidden = true;
+  const pq = sel => pk.querySelector(sel);
+  let pkDove = null, pkScheda = 'sticker';
+  let gifQ = null, gifPag = 0, gifAltre = true, gifCarica = false, gifAbort = null, gifReq = 0, gifTimer = 0;
+  pk.innerHTML = `<div class="pk-testa">
+      <button type="button" class="pk-tab" data-pk="sticker">🙂 Sticker</button>
+      ${TM.gifAttive ? '<button type="button" class="pk-tab" data-pk="gif"><span class="gifb">GIF</span></button>' : ''}
+      <button type="button" class="pk-chiudi" data-pk="chiudi" aria-label="Chiudi">✕</button>
+    </div>
+    <div class="pk-corpo" data-sc="sticker"><div class="pk-stk">${TM.STICKER.map(s => `<button type="button" data-stk="${s.id}" title="${esc(TM.nome(s.id))}"><img class="tv-notr" src="${esc(TM.src(s.id, '../'))}" alt="${esc(TM.nome(s.id))}" width="256" height="256" loading="lazy" draggable="false"></button>`).join('')}</div></div>
+    ${TM.gifAttive ? `<div class="pk-corpo" data-sc="gif" id="pk-gifc" hidden><div class="pk-cerca"><input type="search" id="pk-q" placeholder="Cerca su KLIPY" maxlength="60" autocomplete="off" enterkeyhint="search" aria-label="Cerca una GIF"></div><div class="pk-gif" id="pk-gif"></div><div class="pk-stato small mut" id="pk-stato"></div></div><div class="pk-piede tv-notr" data-sc="gif" hidden>Powered by KLIPY</div>` : ''}`;
+  function apriPicker(dove, scheda) {
+    if (!pk.hidden && pkDove === dove && pkScheda === scheda) { chiudiPicker(); return; }
+    pkDove = dove; pk.hidden = false; mostraScheda(scheda); mettiPicker();
+  }
+  function chiudiPicker() { pk.hidden = true; pkDove = null; pk.remove(); aggiornaBottoni(); }
+  function mettiPicker() {
+    if (pk.hidden || !pkDove) return;
+    const slot = document.querySelector(`[data-slot="${CSS.escape(pkDove)}"]`);
+    if (!slot) { chiudiPicker(); return; }
+    if (pk.parentNode !== slot) slot.appendChild(pk);
+    aggiornaBottoni();
+  }
+  function mostraScheda(s) {
+    pkScheda = s;
+    pk.querySelectorAll('.pk-tab').forEach(b => b.classList.toggle('on', b.dataset.pk === s));
+    pk.querySelectorAll('[data-sc]').forEach(el => { el.hidden = el.dataset.sc !== s; });
+    if (s === 'gif') { if (gifQ === null) cercaGif(''); if (matchMedia('(hover:hover)').matches) setTimeout(() => { const q = pq('#pk-q'); if (q) q.focus(); }, 30); }
+    aggiornaBottoni();
+  }
+  function aggiornaBottoni() { document.querySelectorAll('.att').forEach(b => b.classList.toggle('on', !pk.hidden && b.dataset.dove === pkDove && b.dataset.att === pkScheda)); }
+  function ridisegnaAllegato(dove) { const el = document.querySelector(`[data-all="${CSS.escape(dove)}"]`); if (el) el.outerHTML = allegatoHTML(dove); aggiornaConta(); }
+  function scegli(media) {
+    const dove = pkDove; if (!dove) return;
+    allegati[dove] = media; chiudiPicker(); ridisegnaAllegato(dove);
+    const ta = dove === 'nuovo' ? $('nuovo-t') : $('risp-t'); if (ta && matchMedia('(hover:hover)').matches) ta.focus();
+  }
+  document.addEventListener('click', e => {
+    const a = e.target.closest('.att'); if (a) { apriPicker(a.dataset.dove, a.dataset.att); return; }
+    const t = e.target.closest('[data-togli]'); if (t) { delete allegati[t.dataset.togli]; ridisegnaAllegato(t.dataset.togli); }
+  });
+  pk.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.pk === 'chiudi') chiudiPicker();
+    else if (b.dataset.pk) mostraScheda(b.dataset.pk);
+    else if (b.dataset.stk) scegli({ tipo: 'sticker', val: b.dataset.stk });
+    else if (b.dataset.gif && TM.gifOk(b.dataset.gif)) scegli({ tipo: 'gif', val: b.dataset.gif });
+  });
+  addEventListener('keydown', e => { if (e.key === 'Escape' && !pk.hidden) chiudiPicker(); });
+  /* GIF: tendenze quando la ricerca è vuota, poi altre pagine scorrendo */
+  function cercaGif(q) {
+    gifQ = q; gifPag = 0; gifAltre = true; gifCarica = false; gifReq++;
+    if (gifAbort) gifAbort.abort();
+    const box = pq('#pk-gif'); if (box) box.innerHTML = '';
+    const c = pq('#pk-gifc'); if (c) c.scrollTop = 0;
+    caricaGif();
+  }
+  async function caricaGif() {
+    if (gifCarica || !gifAltre || !pq('#pk-gif')) return;
+    gifCarica = true; const id = ++gifReq, q = gifQ, ctl = gifAbort = new AbortController();
+    const st = pq('#pk-stato'); st.textContent = tr('Caricamento…');
+    try {
+      const r = await TM.cercaGif(q, gifPag + 1, ctl.signal);
+      if (id !== gifReq) return;
+      gifPag++; gifAltre = r.altre && r.gif.length > 0;
+      pq('#pk-gif').insertAdjacentHTML('beforeend', r.gif.map(g => `<button type="button" data-gif="${esc(g.url)}" title="${esc(g.titolo)}"><img class="tv-notr" src="${esc(g.anteprima)}" alt="${esc(g.titolo)}" loading="lazy" referrerpolicy="no-referrer" draggable="false"></button>`).join(''));
+      st.textContent = pq('#pk-gif').children.length ? '' : tr('Nessuna GIF trovata.');
+    } catch (e) {
+      if (id === gifReq && !(e && e.name === 'AbortError')) { console.warn('gif', e); st.textContent = tr('Non riesco a caricare le GIF: riprova tra poco.'); gifAltre = false; }
+    } finally { if (id === gifReq) gifCarica = false; }
+  }
+  if (TM.gifAttive) {
+    pk.querySelector('#pk-q').addEventListener('input', e => {
+      clearTimeout(gifTimer);
+      const q = e.target.value.trim();
+      if (q.length === 1) return;
+      gifTimer = setTimeout(() => { if (q !== gifQ) cercaGif(q); }, 450);
+    });
+    pk.querySelector('#pk-q').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); clearTimeout(gifTimer); const q = e.target.value.trim(); if (q !== gifQ) cercaGif(q); } });
+    pk.querySelector('#pk-gifc').addEventListener('scroll', e => { const c = e.target; if (c.scrollHeight - c.scrollTop - c.clientHeight < 160) caricaGif(); });
+  }
 
   /* ---------- scrivere e cancellare ---------- */
-  async function invia(area, su, errEl, gioco) {
-    const testo = (area.value || '').replace(/\r/g, '').replace(/\n{3,}/g, '\n\n').trim();
+  async function invia(area, su, errEl, gioco, dove) {
+    const media = allegati[dove] || null;
+    const solo = (area.value || '').replace(/\r/g, '').replace(/\n{3,}/g, '\n\n').trim();
     errEl.textContent = '';
-    if (!testo) { errEl.textContent = tr('Scrivi qualcosa prima di pubblicare.'); return; }
+    if (!solo && !media) { errEl.textContent = tr('Scrivi qualcosa o scegli uno sticker prima di pubblicare.'); return; }
+    const testo = TM.unisci(solo, media);
     if (testo.length > MAX) { errEl.textContent = tr('Il messaggio è troppo lungo.'); return; }
     const attesa = Math.ceil((ultimoInvio + PAUSA - Date.now()) / 1000);
     if (attesa > 0) { errEl.textContent = tr('Aspetta qualche secondo prima di scrivere di nuovo.'); return; }
@@ -231,8 +373,9 @@
     try {
       await F.fs.addDoc(F.fs.collection(F.db, 'bacheca'), d);
       ultimoInvio = Date.now();
-      area.value = ''; aggiornaConta();
-      if (su) aperta = null;
+      area.value = ''; delete allegati[dove]; if (pkDove === dove) chiudiPicker();
+      if (su) aperta = null; else ridisegnaAllegato(dove);
+      aggiornaConta();
       T.avviso(su ? '✅ Risposta pubblicata' : '✅ Messaggio pubblicato');
       disegnaLista();
     } catch (e) {
@@ -254,9 +397,9 @@
   $('lista').addEventListener('click', e => {
     const b = e.target.closest('[data-az]'); if (!b) return;
     const az = b.dataset.az, id = b.dataset.id;
-    if (az === 'rispondi') { aperta = id; disegnaLista(); const t = $('risp-t'); if (t) t.focus(); }
-    else if (az === 'chiudi') { aperta = null; disegnaLista(); }
-    else if (az === 'invia-risp') invia($('risp-t'), id, $('risp-err'));
+    if (az === 'rispondi') { if (aperta && aperta !== id) delete allegati[aperta]; aperta = id; disegnaLista(); const t = $('risp-t'); if (t) t.focus(); }
+    else if (az === 'chiudi') { if (aperta) delete allegati[aperta]; aperta = null; disegnaLista(); }
+    else if (az === 'invia-risp') invia($('risp-t'), id, $('risp-err'), null, id);
     else if (az === 'cancella') cancella(id);
   });
 

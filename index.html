@@ -347,6 +347,9 @@
   .fm-nuovo{font-size:.66rem;font-weight:800;letter-spacing:.5px;text-transform:uppercase;background:#ff6b6b;color:#fff;padding:1px 7px;border-radius:99px;flex:none}
   .fm-staff{font-size:.66rem;font-weight:800;letter-spacing:.5px;text-transform:uppercase;background:var(--yellow);color:var(--bg);padding:1px 7px;border-radius:99px;flex:none}
   .fm-t{font-size:.93rem;line-height:1.4;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+  .fm-media{display:block}
+  .fm-media .stk{width:72px;height:72px;display:block}
+  .fm-media .gif{display:block;max-width:100%;max-height:96px;border-radius:10px}
   .fm-piede{display:flex;gap:8px;flex-wrap:wrap;color:var(--muted);font-size:.78rem;font-weight:800;margin-top:auto}
   .fm-piede .g{padding:1px 8px;border-radius:99px;background:rgba(255,255,255,.07)}
   .fm.vuoto{grid-column:1/-1;align-items:center;text-align:center;color:var(--muted);font-weight:700}
@@ -1229,13 +1232,18 @@ setInterval(disegnaFile, 60000);   // aggiorna "Giocato 5 min fa"
   let fatto = false;
   function visto(){ try { return +localStorage.getItem("tavolata-forum-visto") || 0; } catch (e) { return 0; } }
   function nomeGioco(id){ const T = window.Tavolata; const g = T && T.GIOCO(id); return g ? g.ico + " " + g.nome : id === "_sito" ? "🛠️ Il sito" : ""; }
+  /* testo + eventuale sticker o GIF piccoli (16/12/2026, vedi bacheca/media.js) */
+  function testoFm(m){
+    const TM = window.TavolataMedia, x = TM ? TM.leggi(m.testo) : { testo: m.testo, media: null };
+    return (x.testo ? `<span class="fm-t tv-notr">${escapeHtml(x.testo)}</span>` : "") + (x.media ? `<span class="fm-media">${TM.html(x.media, "./")}</span>` : "");
+  }
   function msgHTML(m, nr, v){
     const T = window.Tavolata, col = /^#[0-9a-f]{6}$/i.test(m.colore || "") ? m.colore : "#9e9cd9";
     const dentro = m.staff ? "🎲" : (m.emoji && m.emoji.length <= 8 ? escapeHtml(m.emoji) : escapeHtml((m.nome || "?").trim().charAt(0).toUpperCase() || "?"));
     const gn = nomeGioco(m.gioco);
     return `<a class="fm" href="./bacheca/${m.gioco && m.gioco !== "_sito" ? "?gioco=" + encodeURIComponent(m.gioco) : ""}">
       <span class="fm-testa"><span class="fm-av" style="background:${m.staff ? "#ffcf4a" : col}" aria-hidden="true">${dentro}</span><b class="tv-notr">${escapeHtml(m.nome)}</b>${m.staff ? '<span class="fm-staff">Tavolata</span>' : ""}${v && m.t > v ? '<span class="fm-nuovo">Nuovo</span>' : ""}<span class="fm-q">${escapeHtml(T.quando(m.t))}</span></span>
-      <span class="fm-t tv-notr">${escapeHtml(m.testo)}</span>
+      ${testoFm(m)}
       <span class="fm-piede">${gn ? `<span class="g">${escapeHtml(gn)}</span>` : ""}<span>💬 ${nr ? nr + " " + (nr === 1 ? "risposta" : "risposte") : "Rispondi"}</span></span></a>`;
   }
   function segnaNuovi(n){
@@ -1248,8 +1256,10 @@ setInterval(disegnaFile, 60000);   // aggiorna "Giocato 5 min fa"
     });
   }
   async function carica(){
-    if (fatto) return; fatto = true;
-    const T = window.Tavolata; if (!T || !T.google) return;
+    if (fatto) return;
+    /* il riquadro può comparire prima che tavolata.js sia caricato: riprovo poco dopo */
+    const T = window.Tavolata; if (!T || !T.google) { setTimeout(carica, 400); return; }
+    fatto = true;
     try {
       const F = await T.google.database(); if (!F) return;
       const snap = await F.fs.getDocs(F.fs.query(F.fs.collection(F.db, "bacheca"), F.fs.orderBy("t", "desc"), F.fs.limit(60)));
@@ -1339,6 +1349,7 @@ setInterval(disegnaFile, 60000);   // aggiorna "Giocato 5 min fa"
 </script>
 <script src="./comune/mqtt.min.js"></script>
 <script src="./comune/tavolata.js"></script>
+<script src="./bacheca/media.js"></script>
 <script>disegnaFile(); aggiornaSociale();</script>
 </body>
 </html>
