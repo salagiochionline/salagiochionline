@@ -288,6 +288,8 @@
   .tile-play{position:absolute;right:10px;bottom:10px;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:var(--accent);color:#1a1726;box-shadow:0 4px 12px rgba(0,0,0,.35);opacity:0;transform:translateY(6px);transition:.2s}
   .tile-play svg{width:18px;height:18px;margin-left:2px}
   .tile:hover .tile-play,.tile:focus-visible .tile-play{opacity:1;transform:none}
+  .tile{position:relative}
+  .tile-nuovo{position:absolute;top:10px;left:10px;z-index:2;padding:3px 9px;border-radius:99px;background:#ff6b6b;color:#fff;font-size:.68rem;font-weight:800;letter-spacing:.6px;text-transform:uppercase;box-shadow:0 3px 10px rgba(0,0,0,.35)}
   .tile-body{padding:11px 14px 13px;display:flex;flex-direction:column;gap:2px;min-width:0}
   .tile-body b{font-family:"Fredoka",sans-serif;font-weight:600;font-size:1.12rem;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .tile-body small{color:var(--muted);font-weight:700;font-size:.84rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -448,6 +450,15 @@
     </div>
   </section>
 
+  <section class="fila" id="fila-nuovi" hidden aria-labelledby="fila-nuovi-t">
+    <div class="fila-testa"><h2 id="fila-nuovi-t">🆕 Nuove uscite</h2><span class="sotto">Gli ultimi giochi arrivati su Tavolata</span></div>
+    <div class="fila-corpo">
+      <button type="button" class="freccia sx" aria-label="Indietro" disabled>‹</button>
+      <div class="fila-scorri" id="nuovi-l"></div>
+      <button type="button" class="freccia dx" aria-label="Avanti" disabled>›</button>
+    </div>
+  </section>
+
   <section class="fila classifica" id="fila-comunita" hidden aria-labelledby="fila-comunita-t">
     <div class="fila-testa"><h2 id="fila-comunita-t">🔥 I preferiti della community</h2><span class="sotto">I giochi più giocati su Tavolata</span></div>
     <div class="fila-corpo">
@@ -512,7 +523,8 @@ const GIOCHI = [
     durata: "45+ min",
     colore: "#ffcf4a",
     icona: "monopoly",
-    url: "./crazymonopolio/"
+    url: "./crazymonopolio/",
+    uscita: "2026-11-11"
   },
   {
     nome: "Ultima!",
@@ -522,7 +534,8 @@ const GIOCHI = [
     durata: "15 min",
     colore: "#ff6b6b",
     icona: "uno",
-    url: "./ultima/"
+    url: "./ultima/",
+    uscita: "2026-11-11"
   },
   {
     nome: "Machiavelli",
@@ -532,7 +545,8 @@ const GIOCHI = [
     durata: "30 min",
     colore: "#4dabf7",
     icona: "machiavelli",
-    url: "./machiavelli/"
+    url: "./machiavelli/",
+    uscita: "2026-11-11"
   },
   {
     nome: "Scala 40",
@@ -542,7 +556,8 @@ const GIOCHI = [
     durata: "30 min",
     colore: "#3ddc84",
     icona: "scala40",
-    url: "./scala40/"
+    url: "./scala40/",
+    uscita: "2026-11-11"
   },
   {
     nome: "Yatzy",
@@ -552,7 +567,8 @@ const GIOCHI = [
     durata: "20 min",
     colore: "#b197fc",
     icona: "yahtzee",
-    url: "./yatzy/"
+    url: "./yatzy/",
+    uscita: "2026-11-11"
   },
   {
     nome: "Hop Hop!",
@@ -572,7 +588,8 @@ const GIOCHI = [
     durata: "10 min",
     colore: "#ff922b",
     icona: "chi",
-    url: "./chiechi/"
+    url: "./chiechi/",
+    uscita: "2026-11-11"
   },
   {
     nome: "Impostore",
@@ -582,7 +599,8 @@ const GIOCHI = [
     durata: "15 min",
     colore: "#f06595",
     icona: "impostore",
-    url: "./impostore/"
+    url: "./impostore/",
+    uscita: "2026-11-11"
   },
   {
     nome: "Battaglia Navale",
@@ -592,7 +610,8 @@ const GIOCHI = [
     durata: "20 min",
     colore: "#22b8cf",
     icona: "navale",
-    url: "./battaglianavale/"
+    url: "./battaglianavale/",
+    uscita: "2026-11-11"
   },
   {
     nome: "Parole in Codice",
@@ -602,7 +621,8 @@ const GIOCHI = [
     durata: "20 min",
     colore: "#748ffc",
     icona: "codice",
-    url: "./paroleincodice/"
+    url: "./paroleincodice/",
+    uscita: "2026-11-11"
   },
   {
     nome: "Che Piccioni!",
@@ -612,7 +632,8 @@ const GIOCHI = [
     durata: "15 min",
     colore: "#a9e34b",
     icona: "piccioni",
-    url: "./chepiccioni/"
+    url: "./chepiccioni/",
+    uscita: "2026-11-12"
   },
   {
     nome: "Lettera Lesta",
@@ -622,7 +643,8 @@ const GIOCHI = [
     durata: "20 min",
     colore: "#ff8a65",
     icona: "lettere",
-    url: "./letteralesta/"
+    url: "./letteralesta/",
+    uscita: "2026-12-14"
   },
   {
     nome: "Doppione!",
@@ -632,7 +654,8 @@ const GIOCHI = [
     durata: "20 min",
     colore: "#7ad1ff",
     icona: "doppione",
-    url: "./doppione/"
+    url: "./doppione/",
+    uscita: "2026-12-16"
   },
   {
     nome: "Alto Basso",
@@ -642,7 +665,8 @@ const GIOCHI = [
     durata: "20 min",
     colore: "#38d9a9",
     icona: "altobasso",
-    url: "./altobasso/"
+    url: "./altobasso/",
+    uscita: "2026-11-11"
   },
   {
     nome: "La Mente",
@@ -652,7 +676,8 @@ const GIOCHI = [
     durata: "15 min",
     colore: "#da77f2",
     icona: "mente",
-    url: "./lamente/"
+    url: "./lamente/",
+    uscita: "2026-11-11"
   },
   {
     nome: "Nomi, Cose, Città",
@@ -662,7 +687,8 @@ const GIOCHI = [
     durata: "15 min",
     colore: "#ffe066",
     icona: "nomi",
-    url: "./nomicosecitta/"
+    url: "./nomicosecitta/",
+    uscita: "2026-11-11"
   },
   {
     nome: "Texas Hold'em",
@@ -672,7 +698,8 @@ const GIOCHI = [
     durata: "30+ min",
     colore: "#51cf66",
     icona: "texas",
-    url: "./texasholdem/"
+    url: "./texasholdem/",
+    uscita: "2026-11-12"
   },
   {
     nome: "Blackjack",
@@ -682,7 +709,8 @@ const GIOCHI = [
     durata: "15 min",
     colore: "#fab005",
     icona: "blackjack",
-    url: "./blackjack/"
+    url: "./blackjack/",
+    uscita: "2026-11-11"
   },
   {
     nome: "Solitario",
@@ -692,7 +720,8 @@ const GIOCHI = [
     durata: "5–10 min",
     colore: "#ff8c69",
     icona: "solitario",
-    url: "./solitario/"
+    url: "./solitario/",
+    uscita: "2026-11-29"
   },
   {
     nome: "Prato",
@@ -702,7 +731,8 @@ const GIOCHI = [
     durata: "Quanto vuoi",
     colore: "#7fdc5a",
     icona: "prato",
-    url: "./prato/"
+    url: "./prato/",
+    uscita: "2026-11-25"
   },
   {
     nome: "Rosicando",
@@ -712,7 +742,8 @@ const GIOCHI = [
     durata: "45–90 min",
     colore: "#d4a373",
     icona: "rosicando",
-    url: "./rosicando/"
+    url: "./rosicando/",
+    uscita: "2026-12-01"
   },
   {
     nome: "L'Oca Forviante",
@@ -722,7 +753,8 @@ const GIOCHI = [
     durata: "15–40 min",
     colore: "#f1e3c6",
     icona: "oca",
-    url: "./oca/"
+    url: "./oca/",
+    uscita: "2026-12-01"
   },
   {
     nome: "Lustro",
@@ -732,7 +764,8 @@ const GIOCHI = [
     durata: "Quanto vuoi",
     colore: "#ffb84d",
     icona: "lustro",
-    url: "./lustro/"
+    url: "./lustro/",
+    uscita: "2026-12-09"
   }
 ];
 
@@ -1206,6 +1239,15 @@ function tileUltimo(x){
     ${tileArt(g)}
     <div class="tile-body"><b translate="no">${escapeHtml(g.nome)}</b><small><span>Giocato</span> <span>${escapeHtml(T ? T.quando(x.t) : "")}</span></small></div></a>`;
 }
+/* Nuove uscite (16/12/2026): i giochi pubblicati più di recente, dal campo "uscita" (AAAA-MM-GG) di GIOCHI.
+   Gioco nuovo → mettere sempre "uscita" con la data di pubblicazione. Etichetta NUOVO per 14 giorni. */
+function tileNuovo(g){
+  const d = new Date(g.uscita + "T12:00:00"), giorni = Math.floor((Date.now() - d) / 864e5);
+  const quando = giorni <= 0 ? "Uscito oggi" : giorni === 1 ? "Uscito ieri" : "Uscito il " + d.toLocaleDateString(document.documentElement.lang || "it", { day: "numeric", month: "short" });
+  return `<a class="tile" href="${escapeHtml(g.url)}" style="--accent:${g.colore}" aria-label="Gioca a ${escapeHtml(g.nome)}">
+    ${tileArt(g)}${giorni <= 14 ? '<span class="tile-nuovo">Nuovo</span>' : ""}
+    <div class="tile-body"><b translate="no">${escapeHtml(g.nome)}</b><small>${escapeHtml(quando)}</small></div></a>`;
+}
 function tileComunita(x, i){
   const g = giocoDaId(x.id); if (!g) return "";
   return `<a class="tile" href="${escapeHtml(g.url)}" style="--accent:${g.colore}" aria-label="${i + 1}. ${escapeHtml(g.nome)}">
@@ -1224,6 +1266,8 @@ function disegnaFile(){
   const T = window.Tavolata; if (!T) return;
   let ul = []; try { ul = T.ultimi().filter(x => giocoDaId(x.id)).slice(0, 12); } catch (e) { }
   disegnaFila("fila-ultimi", "ultimi-l", ul.map(tileUltimo).join(""));
+  const nuovi = GIOCHI.filter(g => g.url && /^\d{4}-\d{2}-\d{2}$/.test(g.uscita || "")).sort((a, b) => b.uscita.localeCompare(a.uscita)).slice(0, 8);
+  disegnaFila("fila-nuovi", "nuovi-l", nuovi.map(tileNuovo).join(""));
   document.body.classList.toggle("con-ultimi", ul.length > 0);
   let co = null; try { co = T.comunita(); } catch (e) { }
   co = (co || []).filter(x => giocoDaId(x.id)).slice(0, 10);
