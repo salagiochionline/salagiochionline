@@ -376,6 +376,27 @@
     .art{height:150px}
     .toolbar h2 span{display:block;margin:2px 0 0}
   }
+  /* 📱 Telefono (18/12/2026): i giochi in una griglia a due colonne di schede compatte, come nelle app,
+     invece di una scheda per schermata (la home era lunga più di 12.000 pixel). Tutta la scheda si tocca. */
+  @media (max-width:560px){
+    .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+    .game{border-radius:16px}
+    .art{height:92px}
+    .art svg{width:96px;height:80px}
+    .badge{top:7px;right:7px;font-size:.6rem;padding:3px 8px;letter-spacing:.4px}
+    .badge.live{display:none}
+    .body{padding:9px 11px 11px;gap:3px}
+    .kind{font-size:.6rem;letter-spacing:.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .game h3{font-size:1.06rem}
+    .game h3 .plat{width:20px;height:20px;margin-left:5px}.game h3 .plat svg{width:14px;height:14px}
+    .game p{font-size:.76rem;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+    .meta{font-size:.72rem;gap:8px;padding-top:4px}
+    .meta span+span{display:none}
+    .meta svg{width:13px;height:13px}
+    .cta{display:none}
+    a.game:hover,a.game:focus-visible{transform:none}
+    a.game:active{transform:scale(.97)}
+  }
   @media (prefers-reduced-motion:reduce){
     *{animation:none!important;transition:none!important}
   }

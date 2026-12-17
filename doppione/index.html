@@ -361,6 +361,33 @@ textarea.custom{width:100%;min-height:90px;resize:vertical}
   .deckbox{gap:10px}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+/* 📱 TELEFONO (18/12/2026): interfaccia più pratica sugli schermi piccoli */
+@media (max-width:600px){
+  .others{flex-wrap:nowrap;overflow-x:auto;justify-content:safe center;gap:2px;padding:12px 6px 2px;scrollbar-width:none}
+  .others::-webkit-scrollbar{display:none}
+  .oseat{flex:none;padding:3px 2px 4px;min-width:72px}
+  .oseat .easel{--w:56px}
+  .oseat .pn{max-width:70px}
+  .center,.center:has(#cardbox:empty){align-content:safe center;padding:6px 8px}
+  .bar{padding:6px 8px 8px;gap:6px;min-height:52px}
+  .bar .clin{flex:1;min-width:0;width:auto;font-size:1.35rem}
+  .bar .ansin{flex:1;min-width:0}
+}
+@media (max-width:600px) and (max-height:760px){
+  .mcard{--w:min(290px,84vw);padding:6px 10px;gap:2px}
+  .mcard .row5{padding:2px 8px}
+  .mcard .nb{width:24px;height:24px;font-size:.85rem}
+  .mcard .wd{font-size:1.05rem}
+  .stagebox{gap:6px}
+  .bigword{font-size:1.7rem}
+  .board5 .easel{--w:clamp(70px,24vw,104px)}
+}
+@media (max-width:600px){
+  .oseat{max-width:88px}
+  .oseat .top{gap:3px}
+  .oseat .ps{max-width:84px;overflow:hidden;text-overflow:ellipsis}
+}
+/* 📱 fine */
 </style>
 <style id="chat-toggle-css">
 /* 💬 Chat: si apre e si chiude col pulsante anche sugli schermi grandi */

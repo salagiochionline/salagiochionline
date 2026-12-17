@@ -15,6 +15,62 @@
   'use strict';
   if (window.Tavolata) return;
 
+  /* 📱 TASTIERA DEL TELEFONO (18/12/2026)
+     Sul telefono, quando si tocca una casella di testo si apre la tastiera e la pagina
+     cambia altezza: il browser manda "resize". Molti giochi a ogni resize ridisegnano la
+     partita, compresa la casella in cui si sta scrivendo: la tastiera si chiudeva e si
+     riapriva, lo schermo "tremava" e non si riusciva a scrivere (Doppione!, forum 18/12).
+     Qui, finché si scrive e la larghezza non cambia, il resize non arriva ai giochi;
+     quando si esce dalla casella ne mandiamo uno solo, così il gioco si risistema.
+     (Gli ascoltatori "in cattura" sulla finestra partono prima di tutti gli altri.) */
+  (function () {
+    let largo = window.innerWidth, inSospeso = false, prova = 0;
+    const scrive = () => { const a = document.activeElement; if (!a || a === document.body) return false; if (a.isContentEditable) return true; const t = a.tagName; if (t === 'TEXTAREA') return true; if (t !== 'INPUT') return false; return !/^(button|submit|checkbox|radio|range|color|file|image|reset)$/i.test(a.type || ''); };
+    const tocco = () => { try { return matchMedia('(pointer:coarse)').matches || 'ontouchstart' in window; } catch (e) { return false; } };
+    window.addEventListener('resize', e => {
+      if (e.tvRifatto) return;
+      if (window.innerWidth === largo && tocco() && scrive()) { inSospeso = true; e.stopImmediatePropagation(); return; }
+      largo = window.innerWidth;
+    }, true);
+    document.addEventListener('focusout', () => {
+      if (!inSospeso) return;
+      clearTimeout(prova);
+      prova = setTimeout(() => { if (scrive() || !inSospeso) return; inSospeso = false; largo = window.innerWidth; const ev = new Event('resize'); ev.tvRifatto = true; window.dispatchEvent(ev); }, 450);
+    }, true);
+  })();
+
+  /* 📱 TELEFONO: stile comune (18/12/2026)
+     - iPhone/iPad: le caselle di testo sotto i 16 px fanno ingrandire la pagina quando le tocchi
+       (e la pagina "salta"): con maximum-scale=1 Safari non lo fa più (lo zoom con due dita resta);
+     - home e stanza d'attesa dei giochi più compatte sugli schermi stretti (meno spazi vuoti,
+       logo e titoli più piccoli), stesso stile;
+     - niente evidenziazione grigia al tocco e niente doppio tocco = zoom sui pulsanti. */
+  try {
+    const st = document.createElement('style'); st.id = 'tv-telefono';
+    st.textContent = `
+@media (pointer:coarse){
+  button,.btn,a,[role=button]{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+}
+` + (/\/(prato|lustro)\//.test(location.pathname) ? '' : `
+@media (max-width:600px){
+  .home{padding:12px 12px 36px!important;gap:12px!important}
+  .home .panel{padding:14px!important;border-radius:16px!important}
+  .home .panel h3{margin-bottom:8px!important;font-size:1.05rem!important}
+  .home .hero .logo:not(.xs):not(.sm){font-size:clamp(2rem,10.5vw,2.6rem)!important}
+  .home .hero .gamepill{margin-bottom:10px!important}
+  .home .tagline{font-size:.93rem!important;margin-top:10px!important;line-height:1.4}
+  .home .seat{padding:8px 10px!important}
+  .home .bigcode{font-size:2rem!important;letter-spacing:6px!important}
+  .home .tiles{grid-template-columns:repeat(auto-fill,minmax(92px,1fr))!important}
+  .home .tile{padding:8px!important}
+}
+`);
+    (document.head || document.documentElement).appendChild(st);
+    const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    const vp = document.querySelector('meta[name=viewport]');
+    if (ios && vp && !/maximum-scale/.test(vp.content)) vp.content += ',maximum-scale=1';
+  } catch (e) { }
+
   /* ---------------- impostazioni ---------------- */
   const SCRIPT = document.currentScript;
   const BASE = (() => { try { return new URL('..', SCRIPT.src).href; } catch (e) { return location.origin + '/'; } })();
@@ -2261,6 +2317,48 @@
     m.querySelector('[data-y]').onclick = () => { m.remove(); o.casa && o.casa(); };
   }
 
+  /* 🃏 MANO A VENTAGLIO (18/12/2026): sul telefono le carte della mano si sovrappongono quanto
+     basta per stare tutte in una fila (al massimo 2-3 file se sono tante), invece di andare a capo
+     e finire sotto il bordo dello schermo. Uso: Tavolata.ventaglio('.hand', { larghezza: 600 }).
+     Le carte restano grandi: si vede l'angolo con valore e seme, come tenendole in mano. */
+  const VENT = [];
+  function ventaglio(sel, o) {
+    o = Object.assign({ larghezza: 600, max: .74, min: 17, file: 3 }, o || {});
+    VENT.push({ sel, o });
+    if (!document.getElementById('tv-vent-css')) {
+      const st = document.createElement('style'); st.id = 'tv-vent-css';
+      st.textContent = '.tv-vent{flex-wrap:wrap!important;justify-content:center!important;overflow-x:hidden!important;padding-left:6px!important;padding-right:calc(6px + var(--tv-sov,0px))!important;max-height:none!important}.tv-vent>*{flex:none;margin-left:0!important;margin-right:calc(-1 * var(--tv-sov,0px))!important}';
+      document.head.appendChild(st);
+    }
+    ventaglioOra();
+    if (!ventaglio.oss) {
+      let raf = 0; const pianifica = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; ventaglioOra(); }); };
+      ventaglio.oss = new MutationObserver(pianifica);
+      ventaglio.oss.observe(document.body, { childList: true, subtree: true });
+      addEventListener('resize', pianifica);
+    }
+  }
+  function ventaglioOra() {
+    VENT.forEach(({ sel, o }) => document.querySelectorAll(sel).forEach(h => {
+      const via = () => { if (h.classList.contains('tv-vent')) { h.classList.remove('tv-vent'); h.style.removeProperty('--tv-sov'); } };
+      if (innerWidth > o.larghezza) return via();
+      const cs = [...h.children].filter(c => c.offsetWidth > 0 && getComputedStyle(c).position !== 'absolute');
+      const n = cs.length; if (n < 2) return via();
+      const w = Math.max(...cs.map(c => c.offsetWidth));
+      const av = h.clientWidth - 12; if (av < w) return via();
+      let file = 1, passo = w;
+      for (; file <= o.file; file++) {
+        const per = Math.ceil(n / file);
+        passo = per > 1 ? Math.min(w * o.max, (av - w) / (per - 1)) : w;
+        if (passo >= o.min) break;
+      }
+      passo = Math.max(4, Math.floor(passo));
+      const sov = (w - passo) + 'px';
+      if (!h.classList.contains('tv-vent')) h.classList.add('tv-vent');
+      if (h.style.getPropertyValue('--tv-sov') !== sov) h.style.setProperty('--tv-sov', sov);
+    }));
+  }
+
   window.Tavolata = {
     get id() { return C.id; },
     nome: () => C.nome,
@@ -2273,6 +2371,7 @@
     /* true se quel giocatore è stato tolto dalla partita di adesso (cacciato o per votazione):
        i giochi lo considerano subito assente e lo tolgono senza aspettare */
     fuori: id => { const st = statoGioco(); return !!(st && st.S && id && cacciatoDa(st.S, id)); },
+    ventaglio,
     collegaGioco, puoEntrare, posti, vai, apriPannello, chiudiPannello, avviso, conferma, copia,
     stanze: stanzeAttive, GIOCHI, GIOCO, partiteDi, riassunto, riepilogoLocale,
     ultimi: ultimiGiocati, comunita: giochiComunita,

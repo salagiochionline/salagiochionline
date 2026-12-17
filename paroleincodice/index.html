@@ -1803,7 +1803,7 @@ function fitGrid() {
   grid.style.width = w + 'px';
   grid.style.setProperty('--ar', ar.toFixed(3));
   const cw = (w - 4 * g) / 5;
-  grid.style.setProperty('--fs', Math.max(9, Math.min(21, Math.min(cw * .135, cw / ar * .24))) + 'px');
+  grid.style.setProperty('--fs', Math.max(9, Math.min(21, Math.min(cw * (W < 600 ? .152 : .135), cw / ar * .24))) + 'px'); // 📱 18/12: sul telefono le parole erano troppo piccole
 }
 let gridRO = null;
 function renderGame() {

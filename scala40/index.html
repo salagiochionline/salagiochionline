@@ -347,6 +347,27 @@ input:focus,select:focus{outline:2px solid var(--violet);outline-offset:1px}
   .awaybar{font-size:.82rem}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+/* 📱 TELEFONO (18/12/2026): interfaccia più pratica sugli schermi piccoli */
+@media (max-width:600px){
+  :root{--hw:54px}
+  .opponents{flex-wrap:nowrap;overflow-x:auto;justify-content:safe center;gap:6px;padding:6px 6px 2px;scrollbar-width:none}
+  .opponents::-webkit-scrollbar{display:none}
+  .opp{flex:none;gap:5px;padding:2px 8px 2px 2px;border-radius:12px}
+  .opp .av{width:26px;height:26px;font-size:.8rem}
+  .oname{max-width:64px;font-size:.78rem}
+  .ocount{font-size:.74rem;gap:4px}
+  .opp .tag{font-size:.62rem;padding:0 5px;margin-top:1px}
+  .board{min-height:96px}
+  .boardbar{padding:4px 8px;gap:8px;flex-wrap:nowrap}
+  .deckinfo{gap:8px}
+  .status{min-width:0;font-size:.86rem;line-height:1.2}
+  .me{padding:4px 6px 6px}
+  .mebar{gap:6px}
+  .hint{font-size:.76rem;text-align:center;margin-top:2px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .handzone{margin-top:2px}
+  .hand{padding-top:16px;min-height:calc(var(--hw)*1.42 + 20px)}
+}
+/* 📱 fine */
 </style>
 <style id="chat-toggle-css">
 /* 💬 Chat: si apre e si chiude col pulsante anche sugli schermi grandi */
@@ -2772,5 +2793,6 @@ document.addEventListener('click', e => {
 <!-- © copyright -->
 <style>.tv-copy{position:relative;z-index:1;max-width:900px;margin:28px auto 0;padding:14px 16px 24px;text-align:center;font:12px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--muted,var(--mut,#a9a3c9));opacity:.8}.tv-copy a{color:inherit}body.v-game .tv-copy,body:has(#board) .tv-copy{display:none}</style>
 <footer class="tv-copy">© 2026 Tavolata · Tutti i diritti riservati · <a href="../privacy/">Privacy</a><br>Progetto amatoriale: i nomi e i marchi dei giochi originali appartengono ai rispettivi proprietari.</footer>
+<script>/* 🃏 mano a ventaglio sul telefono (18/12/2026) */ window.Tavolata && Tavolata.ventaglio && Tavolata.ventaglio('#hand');</script>
 </body>
 </html>

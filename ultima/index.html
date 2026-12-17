@@ -341,6 +341,15 @@ body.v-game{overflow:hidden}
 .hubbtn{text-decoration:none;color:var(--text);display:inline-flex;align-items:center;gap:6px}
 @media (max-width:600px){.discard{--dw:64px}}
 
+/* 📱 TELEFONO (18/12/2026): interfaccia più pratica sugli schermi piccoli */
+@media (max-width:600px) and (min-height:700px){
+  :root{--cw:62px}
+}
+@media (max-width:600px){
+  .hand.tv-vent{row-gap:6px;overflow-y:visible!important}
+  .me{padding-bottom:max(6px,env(safe-area-inset-bottom))}
+}
+/* 📱 fine */
 </style>
 <style id="chat-toggle-css">
 /* 💬 Chat: si apre e si chiude col pulsante anche sugli schermi grandi */
@@ -2527,5 +2536,6 @@ document.addEventListener('click', e => {
 <!-- © copyright -->
 <style>.tv-copy{position:relative;z-index:1;max-width:900px;margin:28px auto 0;padding:14px 16px 24px;text-align:center;font:12px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--muted,var(--mut,#a9a3c9));opacity:.8}.tv-copy a{color:inherit}body.v-game .tv-copy,body:has(#board) .tv-copy{display:none}</style>
 <footer class="tv-copy">© 2026 Tavolata · Tutti i diritti riservati · <a href="../privacy/">Privacy</a><br>Progetto amatoriale: i nomi e i marchi dei giochi originali appartengono ai rispettivi proprietari.</footer>
+<script>/* 🃏 mano a ventaglio sul telefono (18/12/2026): se le carte sono tante vanno su due file invece di uscire dallo schermo */ window.Tavolata && Tavolata.ventaglio && Tavolata.ventaglio('#hand', { max: 1.1, min: 26, file: 2 });</script>
 </body>
 </html>
