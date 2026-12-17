@@ -1199,8 +1199,11 @@ if (typeof module !== "undefined") module.exports = W; else window.DP_PAROLE = W
   function afterClues(G) {
     if (G.phase !== 'indizi' || !G.r.num || !allClues(G)) return;
     log(G, `✍️ Tutti hanno scritto: ${G.options.manual === 'si' ? 'si confrontano gli indizi.' : 'si tolgono i doppioni.'}`, 'sys');
-    setPhase(G, G.options.manual === 'si' ? 'confronto' : 'svela');
+    setPhase(G, manualCheck(G) ? 'confronto' : 'svela');
   }
+  /* controllo a mano solo se c'è almeno una persona che dà gli indizi: con soli bot non c'è nessuno
+     che possa premere "Fatto" e chi indovina restava 30 s con gli occhi chiusi (forum 16/12, pidopuzzo) */
+  function manualCheck(G) { return G.options.manual === 'si' && humanGivers(G).some(id => G.r.clue[id]); }
   // si risponde scrivendo: per scelta, o quando gli indizi li danno solo bot (non possono sentire)
   function written(G) { return G.options.answer === 'scritta' || !humanGivers(G).length || (G.r && isBot(G, G.r.g)); }
   function allReady(G) { const r = G.r; return humanGivers(G).every(id => r.ready[id]); }
@@ -1469,7 +1472,7 @@ if (typeof module !== "undefined") module.exports = W; else window.DP_PAROLE = W
       const miss = givers(G).filter(id => !r.clue[id]);
       if (miss.length) log(G, `⏰ Tempo scaduto: ${miss.map(id => nm(G, id)).join(', ')} ${miss.length === 1 ? 'non ha' : 'non hanno'} scritto in tempo.`, 'warn');
       r.timedOut = miss;
-      setPhase(G, G.options.manual === 'si' && Object.keys(r.clue).length ? 'confronto' : 'svela');
+      setPhase(G, manualCheck(G) ? 'confronto' : 'svela');
       return { ok: true };
     }
     if (G.phase === 'confronto' && late) { setPhase(G, 'svela'); return { ok: true }; }

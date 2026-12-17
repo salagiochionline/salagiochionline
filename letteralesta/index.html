@@ -752,7 +752,7 @@ if (typeof module !== 'undefined') module.exports = L; else window.LL_LISTS = L;
   const cardOfId = c => (Number.isInteger(c) && c >= 0 && c < NCARDS) ? CARDS[c] : null;
   const MINP = 2, MAXP = 8;
 
-  const DEFAULT_OPTIONS = { mode: 'meglio3', points: 100, teams: 'no', answer: 'voce', contest: 4, turnTime: 20, lastTen: 'si', hand: 8, hard: 'si', pen: 'si', scambio: 'tutto', lists: 'tutte', custom: [], disconnectWait: 60 };
+  const DEFAULT_OPTIONS = { mode: 'meglio3', points: 100, teams: 'no', answer: 'voce', contest: 4, turnTime: 20, lastTen: 'si', hand: 8, hard: 'si', pen: 'si', scambio: 'tutto', lists: 'tutte', custom: [], disconnectWait: 60, listChange: 'giro', maxTime: 15 };
   function normOptions(o) {
     const d = Object.assign({}, DEFAULT_OPTIONS, o || {});
     if (!['meglio3', 'singola', 'punti'].includes(d.mode)) d.mode = 'meglio3';
@@ -766,8 +766,12 @@ if (typeof module !== 'undefined') module.exports = L; else window.LL_LISTS = L;
     if (!['si', 'no'].includes(d.hard)) d.hard = 'si';
     if (!['si', 'no'].includes(d.pen)) d.pen = 'si';
     if (!['tutto', 'mano', 'no'].includes(d.scambio)) d.scambio = 'tutto';
-    if (!['tutte', 'facili', 'nofinali'].includes(d.lists)) d.lists = 'tutte';
+    if (!['tutte', 'facili', 'nofinali', 'vostre'].includes(d.lists)) d.lists = 'tutte';
+    /* forum 16/12 (Pidocchio): la lista cambia a ogni giro e la manche ha una durata massima */
+    if (!['giro', 'carta'].includes(d.listChange)) d.listChange = 'giro';
+    d.maxTime = [0, 10, 15, 20].includes(+d.maxTime) ? +d.maxTime : 15;
     d.custom = (Array.isArray(d.custom) ? d.custom : []).map(x => String(x || '').replace(/\s+/g, ' ').trim().slice(0, 70)).filter(Boolean).slice(0, 40);
+    if (d.lists === 'vostre' && d.custom.length < 3) d.lists = 'tutte';   // solo le vostre: ne servono almeno 3
     d.disconnectWait = [30, 60, 300, 600].includes(+d.disconnectWait) ? +d.disconnectWait : 60;
     return d;
   }
@@ -788,7 +792,7 @@ if (typeof module !== 'undefined') module.exports = L; else window.LL_LISTS = L;
   const LISTS = (typeof window !== 'undefined' && window.LL_LISTS) || (typeof module !== 'undefined' ? require('./liste.js') : []);
   function listPool(G) {
     const o = G.options, ids = [];
-    LISTS.forEach((x, i) => { if (o.lists === 'facili' && x[1] !== 'f') return; if (o.lists === 'nofinali' && x[1] === 'p') return; ids.push(i); });
+    if (o.lists !== 'vostre') LISTS.forEach((x, i) => { if (o.lists === 'facili' && x[1] !== 'f') return; if (o.lists === 'nofinali' && x[1] === 'p') return; ids.push(i); });
     (G.custom || []).forEach((_, k) => ids.push(1000 + k));
     return ids;
   }
@@ -800,6 +804,17 @@ if (typeof module !== 'undefined') module.exports = L; else window.LL_LISTS = L;
     while (out.length < Math.min(3, pool.length)) { const i = rint(pool.length); out.push(pool.splice(i, 1)[0]); }
     out.forEach(id => G.usedLists.push(id));
     return out;
+  }
+
+  /* a ogni giro una lista nuova, pescata a caso (senza fermare il gioco per sceglierla) */
+  function autoList(G, nx) {
+    let pool = listPool(G).filter(id => !G.usedLists.includes(id) && (!G.list || id !== G.list.id));
+    if (!pool.length) { G.usedLists = []; pool = listPool(G).filter(id => !G.list || id !== G.list.id); }
+    if (!pool.length) return;
+    const id = pool[rint(pool.length)]; G.usedLists.push(id);
+    G.list = { id, by: null }; G.words = []; G.stuck = 0; G.giroT = 0;
+    log(G, `🔄 Giro finito, lista nuova: «${listText(G, id)}»`, 'list', { list: id });
+    emit(G, { k: 'list', id, by: null, auto: true });
   }
 
   /* ---------------- parole ---------------- */
@@ -870,7 +885,7 @@ if (typeof module !== 'undefined') module.exports = L; else window.LL_LISTS = L;
     G.hand = {}; G.owed = {}; ss.forEach(s => { G.hand[s] = []; G.owed[s] = 0; });
     G.opened = {}; G.discard = []; G.plays = []; G.words = []; G.priv = {};
     G.gens = []; G.turn = null; G.turnNo = 0; G.pend = null; G.res = null; G.hold = null; G.stuck = 0; G.dir = 1;
-    G.list = null; G.myTurns = {}; G.last = null;
+    G.list = null; G.myTurns = {}; G.last = null; G.giroT = 0; G.roundStart = null; G.warned = 0;
     G.hs = handSize(G);
     if (!chooser || !ss.includes(chooser)) { if (G.gameNo > 1) G.first = (G.first + 1) % G.order.length; while (!sideIn(G, G.order[G.first % G.order.length])) G.first = (G.first + 1) % G.order.length; chooser = G.order[G.first]; }
     G.first = G.order.indexOf(chooser);
@@ -936,6 +951,7 @@ if (typeof module !== 'undefined') module.exports = L; else window.LL_LISTS = L;
   function startTurn(G, sid) {
     if (!sideIn(G, sid)) sid = nextAfter(G, sid) || inSides(G)[0];
     G.phase = 'turn'; G.pend = null;
+    if (!G.roundStart) { G.roundStart = G.now; if (G.options.maxTime) log(G, `⏱️ La manche dura al massimo ${G.options.maxTime} minuti: poi vince chi ha meno carte.`, 'sys'); }
     G.turn = { side: sid, n: ++G.turnNo, until: deadline(G, sid), start: G.now };
     G.myTurns[sid] = (G.myTurns[sid] || 0) + 1;
     sd(G, sid).members.forEach(id => { const p = pl(G, id); if (p && p.status === 'in') p.st.turns++; });
@@ -952,6 +968,8 @@ if (typeof module !== 'undefined') module.exports = L; else window.LL_LISTS = L;
     let nx = nextAfter(G, sid);
     if (skip && nx) { const n2 = nextAfter(G, nx); if (n2) nx = n2; }
     if (!nx) return;
+    G.giroT = (G.giroT || 0) + 1;
+    if (G.options.listChange === 'giro' && G.list && G.giroT >= inSides(G).length) { autoList(G, nx); startTurn(G, nx); return; }
     // tutti hanno pescato uno dopo l'altro: la lista si cambia
     if (G.stuck >= inSides(G).length) {
       G.stuck = 0;
@@ -970,7 +988,7 @@ if (typeof module !== 'undefined') module.exports = L; else window.LL_LISTS = L;
   function pickList(G, pid, i, auto) {
     const lp = G.listPick; if (!lp) return err('Non c\'è una lista da scegliere');
     i = +i; if (!(i >= 0 && i < lp.opts.length)) return err('Scegli una lista');
-    G.list = { id: lp.opts[i], by: lp.by }; G.words = [];
+    G.list = { id: lp.opts[i], by: lp.by }; G.words = []; G.giroT = 0;
     const p = pl(G, pid); if (p && !auto) p.st.lists++;
     log(G, `📝 ${auto ? 'Tempo scaduto: lista a caso' : nm(G, lp.by) + ' sceglie la lista'}: «${listText(G, G.list.id)}»`, 'list', { list: G.list.id });
     emit(G, { k: 'list', id: G.list.id, by: lp.by });
@@ -995,7 +1013,8 @@ if (typeof module !== 'undefined') module.exports = L; else window.LL_LISTS = L;
     }
     const r = { gameNo: G.gameNo, winner, how, left: Object.fromEntries(G.order.map(s => [s, (G.hand[s] || []).length])), sides: ss, turns: G.turnNo, pts, list: G.list ? G.list.id : null, turnsOf: Object.assign({}, G.myTurns) };
     G.results.push(r); G.res = r;
-    if (winner) log(G, how === 'alone' ? `🏆 ${nm(G, winner)} resta da solo al tavolo e vince la manche!` : `🏆 ${nm(G, winner)} ha finito le carte: manche vinta${G.options.mode === 'punti' ? ` (+${pts} punti)` : ''}!`, 'win');
+    if (how === 'time') log(G, winner ? `🏆 ${nm(G, winner)} ha meno carte di tutti (${(G.hand[winner] || []).length}): manche vinta${G.options.mode === 'punti' ? ` (+${pts} punti)` : ''}!` : '🤝 Pareggio: più giocatori hanno lo stesso numero di carte, la manche non va a nessuno.', winner ? 'win' : 'sys');
+    else if (winner) log(G, how === 'alone' ? `🏆 ${nm(G, winner)} resta da solo al tavolo e vince la manche!` : `🏆 ${nm(G, winner)} ha finito le carte: manche vinta${G.options.mode === 'punti' ? ` (+${pts} punti)` : ''}!`, 'win');
     emit(G, { k: 'win', side: winner, how });
     const best = Math.max(...G.order.map(s => G.score[s] || 0));
     const over = best >= G.target || ss.length < 2;
@@ -1052,8 +1071,8 @@ if (typeof module !== 'undefined') module.exports = L; else window.LL_LISTS = L;
       if (!mine || mine !== got) return { ok: true };
       G.opened[pid] = true; dealDone(G); return { ok: true };
     }
-    if (t === 'hold') { if (!G.hold && ['turn', 'list'].includes(G.phase)) { const u = G.phase === 'turn' ? G.turn.until : G.listPick && G.listPick.until; G.hold = { who: a.who, left: u ? Math.max(8000, u - G.now) : null }; } return { ok: true }; }
-    if (t === 'resume') { if (G.hold) { const left = G.hold.left; G.hold = null; if (left) { if (G.phase === 'turn') G.turn.until = G.now + left; if (G.phase === 'list' && G.listPick) G.listPick.until = G.now + left; } } return { ok: true }; }
+    if (t === 'hold') { if (!G.hold && ['turn', 'list'].includes(G.phase)) { G.holdAt = G.now; const u = G.phase === 'turn' ? G.turn.until : G.listPick && G.listPick.until; G.hold = { who: a.who, left: u ? Math.max(8000, u - G.now) : null }; } return { ok: true }; }
+    if (t === 'resume') { if (G.hold) { if (G.holdAt && G.roundStart) G.roundStart += Math.max(0, G.now - G.holdAt); G.holdAt = 0;   /* la pausa non conta nel tempo della manche */ const left = G.hold.left; G.hold = null; if (left) { if (G.phase === 'turn') G.turn.until = G.now + left; if (G.phase === 'list' && G.listPick) G.listPick.until = G.now + left; } } return { ok: true }; }
     if (t === 'checked') { G.checks.push({ gameNo: a.gameNo, ok: a.ok, why: a.why || [], complete: a.complete }); return { ok: true }; }
     if (t === 'next') { if (G.phase !== 'over') return err('Non ora'); const w = G.res && G.res.winner; newRound(G, w); return { ok: true }; }
     if (t === 'lost') {
@@ -1235,6 +1254,16 @@ if (typeof module !== 'undefined') module.exports = L; else window.LL_LISTS = L;
   }
   function tick(G) {
     if (G.hold) return { ok: true };
+    const mt = G.options.maxTime * 60000;
+    if (mt && G.roundStart && (G.phase === 'turn' || G.phase === 'list')) {
+      const left = G.roundStart + mt - G.now;
+      if (left <= 0) {
+        const ss = inSides(G), min = Math.min(...ss.map(s => (G.hand[s] || []).length)), w = ss.filter(s => (G.hand[s] || []).length === min);
+        log(G, `⏱️ Tempo della manche finito!`, 'warn');
+        endRound(G, w.length === 1 ? w[0] : null, 'time'); return { ok: true };
+      }
+      if (left <= 120000 && !G.warned) { G.warned = 1; log(G, '⏱️ Mancano 2 minuti alla fine della manche: poi vince chi ha meno carte!', 'warn'); emit(G, { k: 'tempo' }); return { ok: true }; }
+    }
     if ((G.phase === 'check' || G.phase === 'vote') && G.pend && G.now >= G.pend.until) { resolve(G); return { ok: true }; }
     if (G.phase === 'turn' && G.turn && G.turn.until && G.now >= G.turn.until) {
       const sid = G.turn.side;
@@ -1523,12 +1552,16 @@ const GROUPS = [
       help: 'Con lo <b>Scambio</b> dai la tua mano a un avversario e prendi la sua. Con "una carta" puoi anche scegliere una sola tua carta da dargli: in cambio ne prendi una a caso delle sue.' }
   ] },
   { title: 'Liste', items: [
-    { key: 'lists', label: 'Che liste usare', type: 'select', choices: [['tutte', 'Tutte'], ['facili', 'Solo le più facili'], ['nofinali', 'Senza quelle sulle parole']],
-      help: 'Ci sono più di 260 liste. <b>Solo le più facili</b>: animali, cibi, città, cose di casa… <b>Senza quelle sulle parole</b>: niente rime, finali ("parole che finiscono in -one") e giochi di lettere. Qui sotto puoi aggiungere le vostre liste.' }
+    { key: 'lists', label: 'Che liste usare', type: 'select', choices: [['tutte', 'Tutte'], ['facili', 'Solo le più facili'], ['nofinali', 'Senza quelle sulle parole'], ['vostre', 'Solo le vostre']],
+      help: 'Ci sono più di 260 liste. <b>Solo le più facili</b>: animali, cibi, città, cose di casa… <b>Senza quelle sulle parole</b>: niente rime, finali ("parole che finiscono in -one") e giochi di lettere. Qui sotto puoi scrivere le vostre liste (fino a 40): con <b>Solo le vostre</b> si gioca solo con quelle (ne servono almeno 3).' },
+    { key: 'listChange', label: 'Quando cambia la lista', type: 'select', choices: [['giro', 'A ogni giro'], ['carta', 'Solo con la carta Nuova lista (regolamento)']],
+      help: '<b>A ogni giro</b>: quando tutti hanno giocato una volta, arriva da sola una lista nuova pescata a caso, così le parole non finiscono mai. Con il regolamento la lista cambia solo con la carta 📝 Nuova lista (o se tutti pescano uno dopo l\'altro).' }
   ] },
   { title: 'Tempo e connessione', items: [
     { key: 'turnTime', label: 'Tempo per turno', type: 'select', choices: [['20', '20 secondi (regolamento)'], ['10', '10 secondi'], ['30', '30 secondi'], ['45', '45 secondi'], ['0', 'Nessun limite']],
       help: 'Il tempo per giocare una carta. Se scade, peschi una carta e il turno passa. Senza limite potete contare voi a voce "5, 4, 3, 2, 1… pesca!".' },
+    { key: 'maxTime', label: 'Durata massima della manche', type: 'select', choices: [['15', '15 minuti'], ['10', '10 minuti'], ['20', '20 minuti'], ['0', 'Nessun limite (regolamento)']],
+      help: 'Se nessuno finisce le carte in tempo, la manche si chiude e vince chi ne ha meno (a pari carte nessuno prende la manche). 2 minuti prima arriva un avviso. Così la partita non dura all\'infinito.' },
     { key: 'lastTen', label: 'Ultima carta: 10 secondi', type: 'select', choices: [['si', 'Sì (regolamento)'], ['no', 'No']],
       help: 'Quando hai in mano una carta sola, hai solo 10 secondi per chiudere.' },
     { key: 'disconnectWait', label: 'Attesa se qualcuno si disconnette', type: 'select', choices: [['30', '30 secondi'], ['60', '1 minuto'], ['300', '5 minuti'], ['600', '10 minuti']],
@@ -2336,7 +2369,17 @@ function renderTop(G) {
   const mode = G.options.mode === 'punti' ? `A punti (fino a ${G.target})` : G.options.mode === 'singola' ? 'Manche singola' : 'Meglio di 3';
   const parts = [mode, `manche ${G.gameNo}`];
   if (G.target > 1) parts.push(G.order.filter(s => G.score[s] != null).map(s => `${sname(G, s)} ${G.score[s] || 0}`).join(' · '));
-  const t = parts.join(' · '); const el = $('#rinfo'); if (el.textContent !== t) el.textContent = t;
+  const t = parts.join(' · '); const el = $('#rinfo'); if (el.dataset.t !== t) { el.dataset.t = t; el.innerHTML = esc(t) + '<span class="mt"></span>'; }
+  tempoManche(G);
+}
+/* tempo che resta alla manche (opzione "Durata massima") */
+function tempoManche(G) {
+  const el = $('#rinfo .mt'); if (!el) return;
+  const mt = G.options.maxTime * 60000, ok = mt && G.roundStart && ['turn', 'list', 'check', 'vote'].includes(G.phase);
+  const left = ok ? Math.max(0, G.roundStart + mt - T()) : 0;
+  const tx = ok ? ' · ⏱ ' + fmtTime(left) : '';
+  if (el.textContent !== tx) el.textContent = tx;
+  el.style.color = ok && left <= 120000 ? '#ff8a65' : '';
 }
 /* ---------- gli altri ---------- */
 function seatStatus(G, id) {
@@ -2395,7 +2438,7 @@ function renderOthers(G) {
 /* ---------- centro: lista, mazzo, scarti ---------- */
 function renderCenter(G) {
   const lb = $('#listbox');
-  const lh = G.list ? `<div class="listcard ${lastListShown !== G.gameNo + ':' + G.list.id ? 'fresh' : ''}"><div class="lt2">LA LISTA</div><div class="lx">${esc(E.listText(G, G.list.id))}</div><div class="lb">scelta da ${esc(sname(G, G.list.by))}</div></div>`
+  const lh = G.list ? `<div class="listcard ${lastListShown !== G.gameNo + ':' + G.list.id ? 'fresh' : ''}"><div class="lt2">LA LISTA</div><div class="lx">${esc(E.listText(G, G.list.id))}</div><div class="lb">${G.list.by ? 'scelta da ' + esc(sname(G, G.list.by)) : '🔄 nuovo giro, lista a caso'}</div></div>`
     : `<div class="listcard empty"><div class="lt2">LA LISTA</div><div class="lx" style="font-size:1rem">${G.listPick ? esc(sname(G, G.listPick.by)) + ' la sta scegliendo…' : '…'}</div></div>`;
   if (lb._h !== lh) { lb._h = lh; lb.innerHTML = lh; }
   if (G.list) lastListShown = G.gameNo + ':' + G.list.id;
@@ -2674,7 +2717,7 @@ function resultsHTML(G) {
   const wn = r.winner ? `<span style="color:${scol(G, r.winner)}">${esc(sname(G, r.winner))}</span>` : '';
   let h = `<h2 data-res>${end && G.target > 1 ? 'Fine della partita' : `Fine della manche ${r.gameNo}`}</h2>`;
   h += `<div class="winner">${r.winner ? `🏆 ${team(G) ? 'Vince la' : 'Vince'} ${wn}!` : 'Nessun vincitore'}</div>`;
-  h += `<p>${r.how === 'empty' ? `Ha finito le carte al ${(r.turnsOf || {})[r.winner] || r.turns}° turno${r.list != null ? `, con la lista «${esc(E.listText(G, r.list))}»` : ''}.` : 'Gli altri sono usciti dalla partita.'}${G.options.mode === 'punti' && r.pts ? ` +${r.pts} punti.` : ''}</p>`;
+  h += `<p>${r.how === 'time' ? (r.winner ? 'Tempo della manche finito: ha meno carte di tutti.' : 'Tempo della manche finito: pareggio, la manche non va a nessuno.') : r.how === 'empty' ? `Ha finito le carte al ${(r.turnsOf || {})[r.winner] || r.turns}° turno${r.list != null ? `, con la lista «${esc(E.listText(G, r.list))}»` : ''}.` : 'Gli altri sono usciti dalla partita.'}${G.options.mode === 'punti' && r.pts ? ` +${r.pts} punti.` : ''}</p>`;
   const ids = (r.sides || G.order).slice().sort((a, b) => (r.left[a] || 0) - (r.left[b] || 0));
   const maxL = Math.max(1, ...ids.map(s => r.left[s] || 0));
   h += `<div class="rank">${ids.map(s => `<div class="rr ${r.winner === s ? 'w' : ''}"><span style="color:${scol(G, s)};font-weight:700">${ssym(G, s)}</span><b style="min-width:90px">${esc(sname(G, s))}</b><div class="bar2"><i style="width:${Math.min(100, 100 * (r.left[s] || 0) / maxL)}%"></i></div><b>${r.left[s] || 0} ${(r.left[s] || 0) === 1 ? 'carta' : 'carte'}</b></div>`).join('')}</div>`;
@@ -2721,7 +2764,8 @@ function rulesHTML() {
     <li><b>Non vale:</b> ${o.contest} secondi per premere 👎, poi si vota per 15 secondi (a pari voti vale). Se non vale, la carta torna in mano e si pesca.</li>
     <li><b>Lettere difficili:</b> ${o.hard === 'si' ? 'nel mazzo' : 'tolte (niente H, J, K, Q, W, X, Y)'} · <b>Carte da regalare:</b> ${o.pen === 'si' ? '+1 L O U W · +2 J K N V · +3 Q X Y Z' : 'spente'}.</li>
     <li><b>Carte azione:</b> 📝 Nuova lista · ⛔ Stop · 🔄 Cambia giro${o.scambio !== 'no' ? ` · 🔀 Scambio (${o.scambio === 'mano' ? 'solo la mano intera' : 'la mano o una carta'})` : ''}. Non si chiude con una carta azione.</li>
-    <li><b>Tutti bloccati:</b> se tutti pescano di fila, chi aveva scelto la lista ne sceglie una nuova.</li>
+    <li><b>La lista:</b> ${o.listChange === 'giro' ? 'cambia da sola a ogni giro (quando tutti hanno giocato una volta), e anche con la carta 📝 Nuova lista' : 'cambia solo con la carta 📝 Nuova lista'}. Se tutti pescano di fila, chi aveva scelto la lista ne sceglie una nuova.</li>
+    <li><b>Durata:</b> ${o.maxTime ? `al massimo ${o.maxTime} minuti per manche, poi vince chi ha meno carte` : 'finché qualcuno non finisce le carte'}.</li>
     <li><b>Attesa per chi si disconnette:</b> ${fmtTime(o.disconnectWait * 1000)}.</li>
     <li><b>Comandi:</b> tocca una carta per giocarla. Al computer: il tasto della lettera gioca quella carta, spazio = pesco; quando rispondono gli altri, 1 = 👍 e 2 = 👎.</li>
   </ul><h3>Le carte</h3>${deckHTML(o)}<div class="mbtns"><button class="btn primary" data-close-info>Chiudi</button></div>`;
@@ -2779,6 +2823,7 @@ function tickUI() {
   if (!S || view !== 'game' || !S.game || S.status === 'lobby') return;
   $$('#awaybar .cd').forEach(el => el.textContent = fmtTime(+el.dataset.until - Date.now()));
   $$('#status .tm, #modalBox .tm').forEach(el => el.textContent = '⏱ ' + fmtTime(+el.dataset.until - T()));
+  if (S && S.game && view === 'game') tempoManche(S.game);
   $$('.netst').forEach(el => el.textContent = netText());
   $$('[data-next]').forEach(el => el.textContent = '(' + Math.max(0, Math.ceil((+el.dataset.next - Date.now()) / 1000)) + ')');
   const G = S.game;

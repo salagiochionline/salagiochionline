@@ -131,6 +131,7 @@ input:focus,select:focus{outline:2px solid var(--teal);outline-offset:1px}
 .ab .cv.neg{font-size:calc(var(--w,var(--cw))*.44)}
 .ab .cs{position:absolute;font-size:calc(var(--w,var(--cw))*.2);line-height:1;font-weight:700}
 .ab .cs.tl{top:5%;left:9%}.ab .cs.br{bottom:5%;right:9%;transform:rotate(180deg)}
+.ab .cs svg.nota{width:1.05em;height:1.05em;display:block;fill:currentColor}
 .ab.down .f{background:repeating-linear-gradient(45deg,rgba(255,255,255,.07) 0 4px,transparent 4px 9px),linear-gradient(150deg,#20c997,#0f766e 55%,#134e4a);border:calc(var(--w,var(--cw))*.045) solid #e6fcf5}
 .ab.down .bk{position:absolute;inset:0;display:grid;place-items:center;color:rgba(255,255,255,.85);font-weight:700;font-size:calc(var(--w,var(--cw))*.34);line-height:.8;text-align:center}
 .ab.down .bk i{display:block;font-style:normal}
@@ -373,7 +374,7 @@ function chatAperta() { if (innerWidth <= CHAT_BP) return false; try { return lo
     { name: 'azzurro', sym: '★', bg: '#3bc9db', ink: '#022f36' },
     { name: 'blu', sym: '♥', bg: '#5c7cfa', ink: '#ffffff' },
     { name: 'viola', sym: '✚', bg: '#b197fc', ink: '#24104f' },
-    { name: 'rosa', sym: '⬢', bg: '#f783ac', ink: '#3d0a1f' }
+    { name: 'rosa', sym: '♪', bg: '#f783ac', ink: '#3d0a1f' }   // nota musicale (prima ⬢, si confondeva con ● del rosso: forum 16/12, V1V14N)
   ];
   const MINV = -1, MAXV = 11;
 
@@ -1141,8 +1142,11 @@ function cardHTML(c, opts) {
   if (!show) return `<div class="${cls.concat('down').join(' ')}" ${cid} ${opts.attrs || ''}><div class="f"><span class="bk"><i>▲</i><i>▼</i></span></div></div>`;
   const col = E.COLORS[c.c] || { bg: '#ccc', ink: '#222', sym: '?', name: '' };
   const v = E.vstr(c.v);
-  return `<div class="${cls.concat('up').join(' ')}" ${cid} ${opts.attrs || ''} style="--cb:${col.bg};--ci:${col.ink}" title="${esc(E.cardName(c))}"><div class="f"><span class="cs tl">${col.sym}</span><span class="cv ${c.v < 0 ? 'neg' : ''}">${v}</span><span class="cs br">${col.sym}</span></div></div>`;
+  return `<div class="${cls.concat('up').join(' ')}" ${cid} ${opts.attrs || ''} style="--cb:${col.bg};--ci:${col.ink}" title="${esc(E.cardName(c))}"><div class="f"><span class="cs tl">${symHTML(col.sym)}</span><span class="cv ${c.v < 0 ? 'neg' : ''}">${v}</span><span class="cs br">${symHTML(col.sym)}</span></div></div>`;
 }
+/* la nota musicale delle carte rosa è disegnata (17/12/2026): come carattere su alcuni telefoni e PC viene minuscola */
+const NOTA_SVG = '<svg class="nota" viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="8.3" cy="17.6" rx="4.6" ry="3.6" transform="rotate(-22 8.3 17.6)"/><rect x="10.6" y="2.6" width="2.6" height="15.4" rx=".6"/><path d="M13 2.6c.4 3.3 5.6 4.4 5.6 9.3 0 1.6-.5 3-1.5 4.1.4-.9.6-1.8.6-2.6 0-3.4-3.6-4.3-4.7-5.6z"/></svg>';
+const symHTML = s => s === '♪' ? NOTA_SVG : s;
 /* griglia: cellFn(i, card) può aggiungere classi/attributi alle caselle */
 function gridHTML(g, opts) {
   opts = opts || {};

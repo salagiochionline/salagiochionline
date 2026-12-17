@@ -2,6 +2,24 @@
 (window.TV_LINGUA = window.TV_LINGUA || []).push({
   lingua: 'en',
   testi: {
+    /* 17/12/2026: lista a ogni giro, durata massima, solo le vostre liste */
+    'Quando cambia la lista': 'When the list changes', 'A ogni giro': 'Every round', 'Solo con la carta Nuova lista (regolamento)': 'Only with the New list card (official rules)',
+    ': quando tutti hanno giocato una volta, arriva da sola una lista nuova pescata a caso, così le parole non finiscono mai. Con il regolamento la lista cambia solo con la carta 📝 Nuova lista (o se tutti pescano uno dopo l\'altro).': ': when everyone has played once, a new random list arrives by itself, so you never run out of words. With the official rules the list only changes with the 📝 New list card (or if everyone draws one after the other).',
+    'Solo le vostre': 'Only yours',
+    ': niente rime, finali ("parole che finiscono in -one") e giochi di lettere. Qui sotto puoi scrivere le vostre liste (fino a 40): con': ': no rhymes, endings ("words ending in -ing") or letter games. Below you can write your own lists (up to 40): with',
+    'si gioca solo con quelle (ne servono almeno 3).': 'you play only with those (you need at least 3).',
+    'Durata massima della manche': 'Maximum round length', '15 minuti': '15 minutes', '10 minuti': '10 minutes', '20 minuti': '20 minutes', 'Nessun limite (regolamento)': 'No limit (official rules)',
+    "Se nessuno finisce le carte in tempo, la manche si chiude e vince chi ne ha meno (a pari carte nessuno prende la manche). 2 minuti prima arriva un avviso. Così la partita non dura all'infinito.": 'If nobody runs out of cards in time, the round ends and whoever has the fewest wins (on a tie nobody takes the round). You get a warning 2 minutes before. This way the game never goes on forever.',
+    'La lista:': 'The list:', 'Durata:': 'Length:',
+    'cambia da sola a ogni giro (quando tutti hanno giocato una volta), e anche con la carta 📝 Nuova lista. Se tutti pescano di fila, chi aveva scelto la lista ne sceglie una nuova.': 'changes by itself every round (when everyone has played once), and also with the 📝 New list card. If everyone draws in a row, whoever chose the list picks a new one.',
+    'cambia solo con la carta 📝 Nuova lista. Se tutti pescano di fila, chi aveva scelto la lista ne sceglie una nuova.': 'only changes with the 📝 New list card. If everyone draws in a row, whoever chose the list picks a new one.',
+    "finché qualcuno non finisce le carte.": 'until someone runs out of cards.',
+    '🔄 nuovo giro, lista a caso': '🔄 new round, random list', 'nuovo giro, lista a caso': 'new round, random list',
+    '⏱️ Tempo della manche finito!': '⏱️ Time is up for this round!', 'Tempo della manche finito!': 'Time is up for this round!',
+    'Mancano 2 minuti alla fine della manche: poi vince chi ha meno carte!': '2 minutes left in the round: then whoever has the fewest cards wins!',
+    'Pareggio: più giocatori hanno lo stesso numero di carte, la manche non va a nessuno.': 'Tie: several players have the same number of cards, nobody takes the round.',
+    'Tempo della manche finito: ha meno carte di tutti.': 'Time is up: they have the fewest cards.',
+    'Tempo della manche finito: pareggio, la manche non va a nessuno.': 'Time is up: a tie, nobody takes the round.',
     'Lettera Lesta · gioco di parole e carte online con gli amici': 'Lettera Lesta · online word and card game with friends',
     'numero non valido': 'invalid number', 'la chiave di': 'the key of', 'non corrisponde': "doesn't match", 'le carte sono state cambiate durante la mescolata di': 'the cards were changed during the shuffle by', 'una quota di': 'a share from', 'era sbagliata': 'was wrong',
     'ha giocato una carta che non aveva pescato': "played a card they hadn't drawn", 'ha giocato una carta diversa da quella che aveva in mano': 'played a different card from the one in their hand', 'mescolata incompleta': 'incomplete shuffle',
@@ -127,6 +145,10 @@
     'Squadra': 'Team', '🤔 Tocca a': '🤔 Now playing:'
   },
   schemi: [
+    [/^Giro finito, lista nuova: «(.+)»$/, (m, l, tr) => `Round over, new list: «${tr(l) || l}»`],
+    [/^La manche dura al massimo (\d+) minuti: poi vince chi ha meno carte\.$/, 'The round lasts at most $1 minutes: then whoever has the fewest cards wins.'],
+    [/^(.+) ha meno carte di tutti \((\d+)\): manche vinta(.*)!$/, (m, n, c, p) => `${n} has the fewest cards (${c}): round won${p.replace('punti', 'points')}!`],
+    [/^al massimo (\d+) minuti per manche, poi vince chi ha meno carte\.$/, 'at most $1 minutes per round, then whoever has the fewest cards wins.'],
     [/^Lettera (\S)( \(\+(\d)\))?$/, (m, l, x, n) => 'Letter ' + l + (n ? ' (+' + n + ')' : '')],
     [/^(.+): (\d+) carte$/, '$1: $2 cards'], [/^(\d+) carte in mano$/, '$1 cards in hand'],
     [/^×(\d+)$/, '×$1'], [/^In tutto (\d+) carte \(la composizione è nostra\)\.$/, 'In total $1 cards (our own composition).'],
