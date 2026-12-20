@@ -98,6 +98,7 @@
   #joy { position: fixed; z-index: 3; left: max(18px, env(safe-area-inset-left)); bottom: max(18px, env(safe-area-inset-bottom)); width: 132px; height: 132px; border-radius: 50%; background: rgba(28,18,51,.35); box-shadow: inset 0 0 0 3px rgba(255,255,255,.22); display: none; touch-action: none; }
   #joyk { position: absolute; left: 41px; top: 41px; width: 50px; height: 50px; border-radius: 50%; background: rgba(255,255,255,.35); box-shadow: inset 0 0 0 3px rgba(28,18,51,.5); pointer-events: none; }
   body.touch.v-game.joy-on #joy { display: block; }
+  body.joy-r #joy { left: auto; right: max(18px, env(safe-area-inset-right)); }   /* comandi invertiti: joystick a destra */
   /* --- richieste di entrare durante il gioco (per chi ha creato la stanza) --- */
   #knock { position: fixed; z-index: 8; left: 50%; top: 8px; transform: translateX(-50%); display: none; background: #3a2470; box-shadow: 0 0 0 2px #1c1233, 0 0 0 4px #ffd23f; padding: 8px 10px; font: 14px/1.4 system-ui, -apple-system, sans-serif; max-width: 92vw; }
   #knock .k { display: flex; align-items: center; gap: 8px; margin: 3px 0; }
@@ -1200,7 +1201,7 @@ function newGame() {
   // partita nuova anche sugli altri dispositivi: nuova "epoca" e via i salvataggi vecchi dall'elenco sincronizzato
   closeSession();
   resetting = true;   // da qui niente più salvataggi della partita vecchia
-  const keep = { vol: state.vol, help: state.help, shakeOn: state.shakeOn, ep: Date.now(), ts: Date.now(), ach: state.ach, achInit: true };
+  const keep = { vol: state.vol, help: state.help, shakeOn: state.shakeOn, joyRight: state.joyRight, ep: Date.now(), ts: Date.now(), ach: state.ach, achInit: true };
   try { localStorage.setItem(SAVE_KEY, JSON.stringify(keep)); } catch (e) { /* niente */ }
   writeRecs(readRecs().filter((r) => !r.sv));
   try { localStorage.removeItem(LAWN_KEY); } catch (e) { /* niente */ }
@@ -1308,7 +1309,7 @@ const state = {
   screen: 'home', screenT: 0, travelTo: -1, travelDone: false, confirmNew: 0,
   playTime: 0, earned: 0, ended: false,
   vol: { master: 0.7, music: 0.5, amb: 0.5, tools: 0.5, fx: 0.5, ui: 0.5 },
-  pause: false, settings: false, shakeOn: true, dragVol: null,
+  pause: false, settings: false, shakeOn: true, joyRight: false, dragVol: null,
   seeds: 0, seedUpg: {}, rebirths: 0, runEarned: 0, confirmRebirth: -9,
   event: null, eventTimer: 40, drops: [], uiT: -9, coinBump: 0,
   swingT: 0, swing: 0, spin: 0,
@@ -1563,7 +1564,7 @@ const SAVE_KEY = 'prato-salvataggio-v3';   // v3 (25/11/2026): prati da finire, 
 function saveData() {
   const solo = !state.coop;
   return {
-    coins: state.coins, earned: state.earned, runEarned: state.runEarned, seeds: state.seeds, seedUpg: state.seedUpg, rebirths: state.rebirths, playTime: state.playTime, ended: state.ended, vol: state.vol, help: state.help, shakeOn: state.shakeOn, upg: state.upg, skills: state.skills, tools: state.tools, tool: state.tool, map: state.map, maps: state.maps, level: state.level, xp: state.xp, points: state.points,
+    coins: state.coins, earned: state.earned, runEarned: state.runEarned, seeds: state.seeds, seedUpg: state.seedUpg, rebirths: state.rebirths, playTime: state.playTime, ended: state.ended, vol: state.vol, help: state.help, shakeOn: state.shakeOn, joyRight: state.joyRight, upg: state.upg, skills: state.skills, tools: state.tools, tool: state.tool, map: state.map, maps: state.maps, level: state.level, xp: state.xp, points: state.points,
     day: solo ? state.day : state.coop.myDay, t: solo ? state.t : state.coop.myT, ep: state.ep || 0, ver: 3, done: state.done, cnt: state.cnt, best: state.best, ts: Date.now(), ach: state.ach, achInit: state.achInit, plat: state.plat || 0,
   };
 }
@@ -1604,6 +1605,7 @@ function applySave(d) {
     for (const k of Object.keys(state.vol)) if (typeof d.vol?.[k] === 'number') state.vol[k] = clamp(d.vol[k], 0, 1);
     if (typeof d.help === 'boolean') state.help = d.help;
     if (typeof d.shakeOn === 'boolean') state.shakeOn = d.shakeOn;
+    if (typeof d.joyRight === 'boolean') state.joyRight = d.joyRight;
     for (const t of TOOLS) if (d.tools?.[t.id]) state.tools[t.id] = 1;
     for (const m of MAPS) if (d.maps?.[m.id]) state.maps[m.id] = 1;
     const mi = d.map | 0;
@@ -2541,12 +2543,13 @@ function drawHUD() {
     if (state.rain) edgeArrow(state.rain.x, state.rain.y, '#7fc8ff', 'cloud');
   }
   drawMinimap();
-  // --- pulsante del negozio (in basso a destra)
+  // --- pulsante del negozio (in basso a destra; a sinistra sul telefono con il joystick a destra)
+  const hudX = (w) => IS_TOUCH && state.joyRight ? 4 : VW - w - 4;
   {
     const label = IS_TOUCH ? 'NEGOZIO' : 'NEGOZIO [E]';
     const canBuy = UPG.some((u) => state.upg[u.id] < upgMax(u) && state.coins >= upgCost(u));
     const w = PAD + 10 + 4 + textW(label) + PAD, h = 17;
-    const x0 = VW - w - 4, y0 = VH - h - 4;
+    const x0 = hudX(w), y0 = VH - h - 4;
     const hov = inside(x0, y0, w, h);
     const bounce = canBuy && !state.shop && Math.sin(state.time * 6) > 0.6 ? 1 : 0;
     panel(x0, y0 - bounce, w, h, canBuy ? 'green' : 'purple');
@@ -2560,7 +2563,7 @@ function drawHUD() {
     const label = IS_TOUCH ? 'ABILITA' : 'ABILITA [K]';
     const can = SKILLS.some(canLearn);
     const w = PAD + 10 + 4 + textW(label) + PAD, h = 17;
-    const x0 = VW - w - 4, y0 = VH - h - 4 - 21;
+    const x0 = hudX(w), y0 = VH - h - 4 - 21;
     const hov = inside(x0, y0, w, h);
     const bounce = can && !state.tree && Math.sin(state.time * 6 + 1) > 0.6 ? 1 : 0;
     panel(x0, y0 - bounce, w, h, can ? 'gold' : 'purple');
@@ -2573,7 +2576,7 @@ function drawHUD() {
   {
     const label = IS_TOUCH ? 'MENU' : 'MENU [TAB]';
     const w = PAD + textW(label) + PAD, h = 17;
-    const x0 = VW - w - 4, y0 = VH - h - 4 - 42;
+    const x0 = hudX(w), y0 = VH - h - 4 - 42;
     const hov = inside(x0, y0, w, h);
     panel(x0, y0, w, h, 'dark');
     if (hov) { vg.fillStyle = 'rgba(255,255,255,0.15)'; vg.fillRect(x0 + 1, y0 + 1, w - 2, h - 3); }
@@ -3594,7 +3597,8 @@ function drawPause() {
 }
 function drawSettings() {
   const cx = Math.round(VW / 2), w = 300, rowH = 20;
-  const h = 30 + VOL_ROWS.length * (rowH + 3) + 2 * (rowH + 3) + 36;
+  const nT = IS_TOUCH ? 3 : 2;   // interruttori (sul telefono anche il joystick)
+  const h = 30 + VOL_ROWS.length * (rowH + 3) + nT * (rowH + 3) + 36;
   const x0 = Math.round(cx - w / 2), y0 = Math.max(2, Math.round(VH / 2 - h / 2));
   popTransform(state.uiT, cx, y0 + h / 2);
   panel(x0, y0, w, h);
@@ -3634,6 +3638,7 @@ function drawSettings() {
   };
   toggle('MOSTRA I COMANDI IN BASSO', state.help, () => { state.help = !state.help; });
   toggle('SCHERMO CHE TREMA', state.shakeOn, () => { state.shakeOn = !state.shakeOn; });
+  if (IS_TOUCH) toggle('JOYSTICK A DESTRA', state.joyRight, () => { state.joyRight = !state.joyRight; syncBody(); });
   if (bigButton('FATTO', cx, y + 6, 100, 'green')) { state.settings = false; state.uiT = state.time; save(); }
   if (!mouse.down && state.dragVol) { state.dragVol = null; save(); }
 }
@@ -3779,7 +3784,7 @@ function renderHome() {
     <div class="panel dark" id="ptrofei"><h3>🏆 TROFEI <span class="mut" translate="no">${trophyCount()}/${TROFEI.length}</span></h3>${trofeiHTML()}</div>
     <div class="panel dark"><h3>⚙️ ALTRO</h3>
       <div class="row"><button class="pbtn" id="bimpo">IMPOSTAZIONI</button></div>
-      <p class="note mut">Comandi: WASD o frecce per muoverti, E negozio, K abilità, da 1 a 4 gli attrezzi, Tab menu, T fa passare il tempo più in fretta, M toglie il suono. Sul telefono c'è il joystick in basso a sinistra.</p>
+      <p class="note mut">Comandi: WASD o frecce per muoverti, E negozio, K abilità, da 1 a 4 gli attrezzi, Tab menu, T fa passare il tempo più in fretta, M toglie il suono. Sul telefono c'è il joystick in basso a sinistra (nelle impostazioni puoi spostarlo a destra).</p>
       <p class="note mut">I progressi si salvano da soli su questo dispositivo e, con l'accesso Google di Tavolata, li ritrovi anche sugli altri.</p>
     </div>
   </div>`;
@@ -3810,13 +3815,13 @@ function syncBody() {
   const v = state.screen === 'home' ? 'v-home' : state.screen === 'lobby' ? 'v-lobby' : 'v-game';
   const joyOn = state.screen === 'game' && !state.shop && !state.tree && !state.pause;
   const coop = !!room;
-  const k = [v, state.screen === 'home' && state.settings, coop, chat.open, joyOn].join('|');
+  const k = [v, state.screen === 'home' && state.settings, coop, chat.open, joyOn, state.joyRight].join('|');
   if (k !== bodyKey) {
     bodyKey = k;
     const b = document.body.classList;
     b.remove('v-home', 'v-lobby', 'v-game'); b.add(v);
     b.toggle('v-set', state.screen === 'home' && !!state.settings);
-    b.toggle('coop', coop); b.toggle('chat-on', coop && chat.open); b.toggle('joy-on', joyOn);
+    b.toggle('coop', coop); b.toggle('chat-on', coop && chat.open); b.toggle('joy-on', joyOn); b.toggle('joy-r', !!state.joyRight);
   }
   const want = coop && chat.open && innerWidth > 760 && v === 'v-game' ? 300 : 0;
   if (want !== chatSpace) { chatSpace = want; resize(); }

@@ -26,7 +26,7 @@
     'ALTRO': 'MORE',
     'IMPOSTAZIONI': 'SETTINGS',
     'NUOVA PARTITA': 'NEW GAME',
-    "Comandi: WASD o frecce per muoverti, E negozio, K abilità, da 1 a 4 gli attrezzi, Tab menu, T fa passare il tempo più in fretta, M toglie il suono. Sul telefono c'è il joystick in basso a sinistra.": 'Controls: WASD or arrow keys to move, E shop, K skills, 1 to 4 tools, Tab menu, T makes time pass faster, M mutes the sound. On your phone there is a joystick at the bottom left.',
+    "Comandi: WASD o frecce per muoverti, E negozio, K abilità, da 1 a 4 gli attrezzi, Tab menu, T fa passare il tempo più in fretta, M toglie il suono. Sul telefono c'è il joystick in basso a sinistra (nelle impostazioni puoi spostarlo a destra).": 'Controls: WASD or arrow keys to move, E shop, K skills, 1 to 4 tools, Tab menu, T makes time pass faster, M mutes the sound. On your phone there is a joystick at the bottom left (you can move it to the right in the settings).',
     "I progressi si salvano da soli su questo dispositivo e, con l'accesso Google di Tavolata, li ritrovi anche sugli altri.": 'Your progress saves automatically on this device and, with your Tavolata Google sign-in, you find it on your other devices too.',
     'Scrivi prima il tuo nome': 'Write your name first',
     'Il codice ha 5 caratteri': 'The code has 5 characters',
@@ -164,7 +164,7 @@
     'UN PUNTO ABILITA A OGNI NUOVO LIVELLO': 'ONE SKILL POINT FOR EACH NEW LEVEL',
     /* impostazioni */
     'VOLUMI': 'VOLUME', 'GENERALE': 'MASTER', 'MUSICA': 'MUSIC', 'AMBIENTE': 'AMBIENCE', 'MONETE E PREMI': 'COINS & PRIZES', 'MENU E CLIC': 'MENUS & CLICKS',
-    'MOSTRA I COMANDI IN BASSO': 'SHOW CONTROLS AT THE BOTTOM', 'SCHERMO CHE TREMA': 'SCREEN SHAKE', 'SI': 'YES', 'NO': 'NO', 'FATTO': 'DONE',
+    'MOSTRA I COMANDI IN BASSO': 'SHOW CONTROLS AT THE BOTTOM', 'SCHERMO CHE TREMA': 'SCREEN SHAKE', 'JOYSTICK A DESTRA': 'JOYSTICK ON THE RIGHT', 'SI': 'YES', 'NO': 'NO', 'FATTO': 'DONE',
     /* fine gioco */
     'HAI FINITO!': 'YOU DID IT!', 'LA FATTORIA E TUTTA TAGLIATA': 'THE WHOLE FARM IS MOWED',
     'TEMPO DI GIOCO': 'PLAY TIME', 'MONETE GUADAGNATE': 'COINS EARNED', 'GIORNI': 'DAYS', 'RINASCITE': 'REBIRTHS', 'CONTINUA A TAGLIARE': 'KEEP MOWING',
