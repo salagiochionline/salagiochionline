@@ -1700,7 +1700,7 @@ function start(){gs=RAC.gs;refreshST();TIME=0;
  // guadagno mentre eri via: metà di quello che facevano i robot, al massimo 8 ore
  const away=(Date.now()-(gs.ts||Date.now()))/1000;if(away>60&&gs.rrate>0){const v=Math.min(away,8*3600)*gs.rrate*.5;gs.r+=v;gs.earned+=v;setTimeout(()=>big('BENTORNATO!','Mentre eri via i robot hanno strappato '+RAC.fmt(v)+' rape'),900)}
  checkTrophies(true);RUN=true;document.body.classList.add('v-game');
- if(!gs.cnt.pulled)setTimeout(()=>toast(TOUCH?'Muoviti con la levetta, guarda trascinando a destra. Tieni premuto ✊ guardando una rapa per strapparla.':'Clicca per giocare. WASD per muoverti, mouse per guardare. Tieni premuto il tasto sinistro guardando una rapa per strapparla.','info'),600);
+ if(!gs.cnt.pulled)setTimeout(()=>toast(TOUCH?'Muoviti con la levetta, guarda trascinando a destra. Tieni premuto ✊ guardando una rapa per strapparla.':'Clicca per giocare. WASD per muoverti, mouse per guardare. Tieni premuto il tasto sinistro (o E) guardando una rapa per strapparla.','info'),600);
  if(TOUCH)setPaused(false);else{const h=document.querySelector('#pause h2');if(h)h.textContent='RAPILIARDI';const b=$('pResume');if(b)b.textContent='▶ Clicca per giocare';FIRSTP=true;setPaused(true)}
  lastTs=performance.now();requestAnimationFrame(loop)}
 function stopGame(){if(!RUN)return;RUN=false;gs.pos={x:PL.x,z:PL.z,yaw:PL.yaw};gs.harv=harvPack();RAC.closeSession();RAC.save();RAC.syncSave(true);stopMusic();sfx.vacuum(false);if(document.pointerLockElement)document.exitPointerLock();document.body.classList.remove('v-game')}
@@ -1744,7 +1744,7 @@ function renderSet(){const s=gs.set;$('setBody').innerHTML=`
  <p class="small">Se il gioco va a scatti, la risoluzione si abbassa da sola finché non torna fluido.</p>
  <p class="small">La grafica cambia quando riapri il gioco.</p>
  <p class="small">♪ Musica: canzoni lo-fi di HoliznaCC0 (pubblico dominio, CC0). Tasto N: canzone dopo.</p>
- <div class="keys"><b>Comandi al computer</b><br>WASD / frecce: cammina · Shift: corri · Spazio: salta · mouse: guarda<br>Tasto sinistro (tieni premuto): usa l'attrezzo · 1–6 o rotellina: cambia attrezzo<br>E o tasto destro: apri, bevi, ripara · Q: biplano · F: richiamo dei robot · B: potenziamenti · M: mappa · Esc: pausa</div>`;
+ <div class="keys"><b>Comandi al computer</b><br>WASD / frecce: cammina · Shift: corri · Spazio: salta · mouse: guarda<br>Tasto sinistro o E (tieni premuto): strappa e usa l'attrezzo · 1–6 o rotellina: cambia attrezzo<br>E o tasto destro: apri, bevi, ripara · Q: biplano · F: richiamo dei robot · B: potenziamenti · M: mappa · Esc: pausa</div>`;
  $('sMus').oninput=e=>{s.mus=+e.target.value;applyVol();RAC.save()};$('sSfx').oninput=e=>{s.sfx=+e.target.value;applyVol();RAC.save()};$('sSens').oninput=e=>{s.sens=+e.target.value;RAC.save()};
  $('sInv').onchange=e=>{s.inv=e.target.checked;RAC.save()};$('sQual').onchange=e=>{s.qual=+e.target.value;s.qset=true;RAC.save()}}
 bindPanels();

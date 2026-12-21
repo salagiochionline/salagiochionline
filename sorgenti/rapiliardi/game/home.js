@@ -33,7 +33,7 @@ function renderHome(){if(screen!=='home')return;const app=$('app');const a=docum
  <div class="pnl" id="pstats"><h3>LE TUE STATISTICHE</h3>${statsHTML()}${!g.plat&&has?`<p class="note mut">Per il platino ti manca: ${RAC.platMissing(g).map(esc).join(' · ')}</p>`:''}</div>
  <div class="pnl"><h3>TROFEI <span class="mut" translate="no">${RAC.trophyCount(g)}/${RAC.TROFEI.length}</span></h3><div class="trofs">${trofeiHTML()}</div></div>
  <div class="pnl"><h3>COME SI GIOCA</h3><ul class="how">
-  <li><b>Computer:</b> clicca nel gioco, WASD per camminare, mouse per guardare, tieni premuto il tasto sinistro per usare l'attrezzo. 1–6 cambia attrezzo, E apre e ripara, B il negozio, M la mappa, Q il biplano, F il richiamo dei robot.</li>
+  <li><b>Computer:</b> clicca nel gioco, WASD per camminare, mouse per guardare, tieni premuto il tasto sinistro (o E) per strappare e usare l'attrezzo. 1–6 cambia attrezzo, E apre e ripara, B il negozio, M la mappa, Q il biplano, F il richiamo dei robot.</li>
   <li><b>Telefono:</b> levetta a sinistra per camminare, trascina a destra per guardare, tieni premuto ✊ per strappare. Meglio in orizzontale.</li>
   <li>Ogni zona ha dei <b>campi</b>: ripulisci ogni zolla almeno una volta e ricevi un premio, anche la chiave per il cancello dopo.</li>
   <li>Ogni tanto spunta una <b>mandragola</b> che urla: strappala e portala su una pietra. Con quindici pietre accese si apre il Grande Cancello.</li>

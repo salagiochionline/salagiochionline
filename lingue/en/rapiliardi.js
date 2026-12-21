@@ -34,8 +34,8 @@
         'You are in a vegetable garden, in first person. Look at a turnip and hold to pull it out: every turnip is worth turnips to spend. Buy a pitchfork, a rake, a vacuum, a clod launcher and a boomerang, robots that harvest on their own, and open the seven zones up to the Great Gate.',
       'LE TUE STATISTICHE': 'YOUR STATS', 'TROFEI': 'TROPHIES', 'COME SI GIOCA': 'HOW TO PLAY', 'MUSICA': 'MUSIC',
       'Computer:': 'Computer:', 'Telefono:': 'Phone:',
-      "clicca nel gioco, WASD per camminare, mouse per guardare, tieni premuto il tasto sinistro per usare l'attrezzo. 1–6 cambia attrezzo, E apre e ripara, B il negozio, M la mappa, Q il biplano, F il richiamo dei robot.":
-        'click in the game, WASD to walk, mouse to look around, hold the left button to use your tool. 1–6 switches tool, E opens and repairs, B the shop, M the map, Q the biplane, F calls the robots.',
+      "clicca nel gioco, WASD per camminare, mouse per guardare, tieni premuto il tasto sinistro (o E) per strappare e usare l'attrezzo. 1–6 cambia attrezzo, E apre e ripara, B il negozio, M la mappa, Q il biplano, F il richiamo dei robot.":
+        'click in the game, WASD to walk, mouse to look around, hold the left button (or E) to pull and use your tool. 1–6 switches tool, E opens and repairs, B the shop, M the map, Q the biplane, F calls the robots.',
       'levetta a sinistra per camminare, trascina a destra per guardare, tieni premuto ✊ per strappare. Meglio in orizzontale.': 'stick on the left to walk, drag on the right to look around, hold ✊ to pull. Better in landscape.',
       'Ogni zona ha dei': 'Every zone has some', 'campi': 'fields', ': ripulisci ogni zolla almeno una volta e ricevi un premio, anche la chiave per il cancello dopo.': ': clear every plot at least once and get a reward, including the key to the next gate.',
       'Ogni tanto spunta una': 'Every now and then a', 'mandragola': 'mandrake', 'che urla: strappala e portala su una pietra. Con quindici pietre accese si apre il Grande Cancello.': 'pops up, screaming: pull it out and carry it to a stone. With fifteen stones lit, the Great Gate opens.',
@@ -71,7 +71,7 @@
       '♪ Musica: canzoni lo-fi di HoliznaCC0 (pubblico dominio, CC0). Tasto N: canzone dopo.': '♪ Music: lo-fi songs by HoliznaCC0 (public domain, CC0). N key: next song.',
       'Comandi al computer': 'Computer controls',
       "WASD / frecce: cammina · Shift: corri · Spazio: salta · mouse: guarda": 'WASD / arrows: walk · Shift: run · Space: jump · mouse: look',
-      "Tasto sinistro (tieni premuto): usa l'attrezzo · 1–6 o rotellina: cambia attrezzo": 'Left button (hold): use your tool · 1–6 or mouse wheel: switch tool',
+      "Tasto sinistro o E (tieni premuto): strappa e usa l'attrezzo · 1–6 o rotellina: cambia attrezzo": 'Left button or E (hold): pull and use your tool · 1–6 or mouse wheel: switch tool',
       'E o tasto destro: apri, bevi, ripara · Q: biplano · F: richiamo dei robot · B: potenziamenti · M: mappa · Esc: pausa': 'E or right button: open, drink, repair · Q: biplane · F: recall the robots · B: upgrades · M: map · Esc: pause',
       '📱 Gira il telefono in orizzontale per giocare meglio': '📱 Turn your phone sideways to play better', 'SALTA': 'JUMP', 'USA': 'USE', 'NEGOZIO': 'SHOP',
       /* attrezzi e potenziamenti */
@@ -105,7 +105,7 @@
       "Per accendere la pietra serve una mandragola: spuntano ogni tanto nei campi dalla Radura all'Altopiano.": 'To light a stone you need a mandrake: they pop up now and then in the fields from the Clearing to the Plateau.',
       'Tutte le pietre sono accese: il Grande Cancello sente le quindici anime.': 'All the stones are lit: the Great Gate feels the fifteen souls.',
       'Il biplano si compra nei Potenziamenti (B).': 'You can buy the biplane in the Upgrades (B).', 'Il Richiamo si compra nei Potenziamenti (B).': 'You can buy the Recall in the Upgrades (B).',
-      'Clicca per giocare. WASD per muoverti, mouse per guardare. Tieni premuto il tasto sinistro guardando una rapa per strapparla.': 'Click to play. WASD to move, mouse to look around. Hold the left button while looking at a turnip to pull it out.',
+      'Clicca per giocare. WASD per muoverti, mouse per guardare. Tieni premuto il tasto sinistro (o E) guardando una rapa per strapparla.': 'Click to play. WASD to move, mouse to look around. Hold the left button (or E) while looking at a turnip to pull it out.',
       'Muoviti con la levetta, guarda trascinando a destra. Tieni premuto ✊ guardando una rapa per strapparla.': 'Move with the stick, look around by dragging on the right. Hold ✊ while looking at a turnip to pull it out.',
       /* trofei */
       'La prima rapa': 'The first turnip', 'Strappa la tua prima rapa.': 'Pull out your first turnip.', 'Cento rape': 'A hundred turnips', 'Strappa 100 rape con le tue mani (e i tuoi attrezzi).': 'Pull 100 turnips with your hands (and your tools).',
