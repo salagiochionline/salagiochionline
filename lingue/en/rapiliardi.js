@@ -109,7 +109,7 @@
       'Hai strappato la mandragola! Tienila nel sacco: le prossime pietre sono in una zona che devi ancora aprire.': 'You pulled the mandrake! Keep it in your bag: the next stones are in a zone you still have to open.',
       'Una mandragola è spuntata nel campo! Segui il lamento (e la luce viola).': 'A mandrake has popped up in the field! Follow the wailing (and the purple light).',
       "Il torchio del succo nel Grande Cancello è pronto. Vai a berlo!": 'The juice press in the Great Gate is ready. Go and drink it!',
-      "Per accendere la pietra serve una mandragola: spuntano ogni tanto nei campi dalla Radura all'Altopiano.": 'To light a stone you need a mandrake: they pop up now and then in the fields from the Clearing to the Plateau.',
+      "Per accendere la pietra serve una mandragola: ce ne sono 3 nei campi di ogni zona dalla Radura all'Altopiano (puntini viola sulla mappa).": 'To light a stone you need a mandrake: there are 3 in the fields of every zone from the Clearing to the Plateau (purple dots on the map).',
       'Tutte le pietre sono accese: il Grande Cancello sente le quindici anime.': 'All the stones are lit: the Great Gate feels the fifteen souls.',
       'Il biplano si compra nei Potenziamenti (B).': 'You can buy the biplane in the Upgrades (B).', 'Il Richiamo si compra nei Potenziamenti (B).': 'You can buy the Recall in the Upgrades (B).',
       'Clicca per giocare. WASD per muoverti, mouse per guardare. Tieni premuto il tasto sinistro (o E) guardando una rapa per strapparla.': 'Click to play. WASD to move, mouse to look around. Hold the left button (or E) while looking at a turnip to pull it out.',
