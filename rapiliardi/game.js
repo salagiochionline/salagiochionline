@@ -110,7 +110,7 @@ function buildWorld(){
   rect(52,103,54,105,TT.PATH);W.gates.push({x:52,y:106,w:3,h:1,key:'radura',z:2});
   W.carts.push({x:56,y:108,z:2,own:1},{x:24,y:128,z:2,own:0,price:2500});
   // alberelli dentro la radura
-  for(let k=0;k<14;k++){const x=12+Math.floor(r()*84),y=113+Math.floor(r()*36);if(Math.abs(x-53)<4||Math.abs(y-129.5)<4)continue;set(x,y,TT.TREE);W.trees.push({x,y,k:'frutto'})}
+  for(let k=0;k<14;k++){const x=12+Math.floor(r()*84),y=113+Math.floor(r()*36);if(Math.abs(x-53)<4||Math.abs(y-129.5)<4)continue;/* tolti (Moira 21/12: cespugli in mezzo al campo che si attraversano); i numeri casuali si consumano lo stesso per non spostare il resto della mappa */}
   const secs=[['Il prato a nord-ovest',0,0],['Il prato a nord-est',1,0],['Il prato a sud-ovest',0,1],['Il prato a sud-est',1,1]];
   const rws=['spd','inc','mag','key'];
   secs.forEach(([n,a,b],k)=>{const si=W.secs.length;W.secs.push({z:2,n,rw:rws[k]});for(let y=110;y<=151;y++)for(let x=9;x<=97;x++)if((x>53)===!!a&&(y>129)===!!b)S[id(x,y)]=si});
