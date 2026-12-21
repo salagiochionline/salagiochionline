@@ -13,7 +13,7 @@ function startFinale(){if(FIN.on)return;FIN.on=true;FIN.kind='fine';FIN.t=0;FIN.
  gs.fin.fine=(gs.fin.fine||0)+1;gs.juice=true;award('fine');RAC.save();RAC.syncSave(true)}
 function startSecret(){FIN.back=null;FIN.on=true;FIN.kind='roccia';FIN.t=0;FIN.skip=0;INP.fire=false;if(document.pointerLockElement)document.exitPointerLock();
  FIN.cam0={x:PL.x,z:PL.z,y:PL.cy,yaw:PL.yaw,pitch:PL.pitch};const g=itemMesh(1);g.traverse(o=>{if(o.isMesh)o.material=goldMat()});g.scale.setScalar(4);g.position.set((W.rock.x+1)*U,.9,(W.rock.y+.5)*U);scene.add(g);FIN.me=g;
- const l=new THREE.PointLight('#ffd060',30,14,1.4);l.position.copy(g.position);l.position.y+=1;scene.add(l);FIN.light=l;boomFX(g.position,2);sfx.fanfare();
+ const l=poolLight('#ffd060',14);l.intensity=30;l.position.copy(g.position);l.position.y+=1;FIN.light=l;boomFX(g.position,2);sfx.fanfare();
  if(VM)VM.visible=false;$('hud').classList.add('hide');finOverlay(`<div class="finTxt" id="finTxt"></div><div class="finSkip">Tocca due volte (o premi Spazio) per saltare</div>`);
  FIN.lines=[[.3,'LA RAPA NELLA ROCCIA','big'],[3.5,'Nessuno ci era mai riuscito. Tu sì.'],[7,'Premio: i GUANTI D\'ORO','big'],[10,'Da adesso strappi 5 volte più forte.']];FIN.li=0;
  gs.oro=true;refreshST();award('roccia');RAC.save();RAC.syncSave(true)}
@@ -35,7 +35,7 @@ function finEnd(){const g=gs;const stats=[['Rape guadagnate',RAC.fmt(g.earned)],
   <div class="finBtns"><button class="b3" id="fCont">▶ Continua a giocare</button>${isFine?`<button class="b3 alt" id="fSeason">🌱 Nuova stagione</button>`:''}<button class="b3 alt" id="fHome">🏠 Home del gioco</button></div></div>`;
  $('fCont').onclick=()=>endFinale();const s=$('fSeason');if(s)s.onclick=()=>{const fai=()=>{endFinale(true);RAC.newSeason();location.href=location.pathname+'?gioca=1'};if(window.Tavolata&&Tavolata.conferma)Tavolata.conferma('Iniziare la nuova stagione?','Si riparte dal Cortile con le mani: potenziamenti, attrezzi e zone si azzerano, ma ogni rapa vale il triplo e strappi il triplo più forte. Trofei e statistiche restano.','Nuova stagione',fai);else if(confirm('Iniziare la nuova stagione?'))fai()};
  $('fHome').onclick=()=>{endFinale(true);if(window.RAPI_HOME)window.RAPI_HOME()}}
-function endFinale(noResume){FIN.on=false;FIN.end=false;if(FIN.me)scene.remove(FIN.me);if(FIN.light){scene.remove(FIN.light);FIN.light=null}FIN.me=null;$('fin').classList.remove('on');$('fin').innerHTML='';$('hud').classList.remove('hide');if(VM)VM.visible=true;
+function endFinale(noResume){FIN.on=false;FIN.end=false;if(FIN.me)scene.remove(FIN.me);if(FIN.light){FIN.light.intensity=0;FIN.light=null}FIN.me=null;$('fin').classList.remove('on');$('fin').innerHTML='';$('hud').classList.remove('hide');if(VM)VM.visible=true;
  camera.fov=72;camera.updateProjectionMatrix();SC.grade.uniforms.warm.value=LIGHT==='cave'?.25:1;const bk=FIN.back||FIN.cam0;placePlayer(bk.x,bk.z,bk.yaw);PL.pitch=bk.pitch;PL.cy=null;startMusic();setTimeout(checkPlat,800);if(!noResume){if(TOUCH)setPaused(false);else{setPaused(true)}}}
 function skipFinale(){if(!FIN.on||FIN.end)return;FIN.t=FIN.kind==='fine'?20.9:12.9;FIN.li=FIN.lines.length;if(FIN.kind==='fine'){FIN.me.scale.setScalar(6.5)}}
 addEventListener('keydown',e=>{if(FIN.on&&(e.code==='Space'||e.code==='Enter'||e.code==='Escape')){skipFinale()}});

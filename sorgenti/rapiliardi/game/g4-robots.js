@@ -5,7 +5,7 @@ const robEarn=[];
 function walkableR(k){if(k<0)return false;const t=W.T[k];return !BLOCK[t]&&t!==TT.WATER}
 function zoneHome(z){const c=W.carts.find(c=>c.z===z&&c.own)||W.carts.find(c=>c.z===z);if(c)return[(c.x+1.5)*U,(c.y+2.6)*U];const zz=ZONES[z];return[((zz.x0+zz.x1)/2)*U,((zz.y0+zz.y1)/2)*U]}
 function syncRobots(){const want=Math.min(40,ST.robots);
- while(ROB.length<want){const m=robotModel(0);m.scale.setScalar(1.15);scene.add(m);const[hx,hz]=zoneHome(robZone);const a=Math.random()*6.28;
+ while(ROB.length<want){const m=bakeGroup(robotModel(0));m.scale.setScalar(1.15);scene.add(m);const[hx,hz]=zoneHome(robZone);const a=Math.random()*6.28;
   const r={m,x:hx+Math.cos(a)*.8,z:hz+Math.sin(a)*.8,path:null,pi:0,k:-1,st:'idle',t:0,yaw:0,wait:Math.random()};ROB.push(r);puffFX(r.x,r.z)}
  while(ROB.length>want){const r=ROB.pop();if(r.k>=0)RES[r.k]=0;scene.remove(r.m)}}
 function setRobZone(z){if(z===robZone)return;robZone=z;const[hx,hz]=zoneHome(z);ROB.forEach((r,i)=>{if(r.k>=0)RES[r.k]=0;r.k=-1;r.path=null;r.st='idle';const a=i*2.4;r.x=hx+Math.cos(a)*(.6+i*.08);r.z=hz+Math.sin(a)*(.6+i*.08);puffFX(r.x,r.z)})}
@@ -39,6 +39,6 @@ function callRobots(){if(!ST.call){toast('Il Richiamo si compra nei Potenziament
  CALL.on=TIME+30+10*ST.call;CALL.cd=TIME+ST.callCd;CALL.x=PL.x;CALL.z=PL.z;gs.cnt.call++;
  if(!CALL.mesh){const g=new THREE.Group();const p=new THREE.Mesh(new THREE.CylinderGeometry(.04,.04,1.6,8),new THREE.MeshStandardMaterial({color:'#ddd',metalness:.6,roughness:.3}));p.position.y=.8;g.add(p);
   const b=new THREE.Mesh(new THREE.CylinderGeometry(.25,.25,40,16,1,true),new THREE.MeshBasicMaterial({color:'#5fd0ff',transparent:true,opacity:.4,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending}));b.position.y=20;g.add(b);
-  const l=new THREE.PointLight('#5fd0ff',4,8,1.5);l.position.y=1.7;g.add(l);CALL.mesh=g;scene.add(g)}
+  CALL.mesh=g;scene.add(g)}
  CALL.mesh.position.set(PL.x,groundAt(PL.x,PL.z),PL.z);ROB.forEach(r=>{if(r.k>=0)RES[r.k]=0;r.k=-1;r.st='idle';r.wait=Math.random()*.3});
  sfx.beacon();toast('Richiamo! I robot corrono da te e lavorano al doppio per '+Math.round(CALL.on-TIME)+' s.','robot')}

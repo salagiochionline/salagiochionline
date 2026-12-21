@@ -1,6 +1,6 @@
 /* ===================== GIOCATORE: comandi, movimento, telecamera ===================== */
 const PL={x:0,z:0,y:0,vy:0,yaw:0,pitch:-.25,onGround:true,bob:0,moving:false};
-const KEY={};const INP={fire:false,fireT:0,look:{dx:0,dy:0},move:{x:0,y:0}};
+const KEY={};const FIRE=()=>INP.fire||INP.efire;const INP={efire:false,fire:false,fireT:0,look:{dx:0,dy:0},move:{x:0,y:0}};
 const TOUCH=matchMedia('(pointer:coarse)').matches||('ontouchstart' in window&&navigator.maxTouchPoints>0);
 let PAUSED=true,LOCKED=false;
 const EYE=1.6,RAD=.22;
@@ -43,15 +43,15 @@ addEventListener('keydown',e=>{if(!RUN)return;if(e.target&&(e.target.tagName==='
  if(e.code==='Escape'){if(UI.open){closePanels();e.preventDefault();return}}
  if(PAUSED&&e.code!=='KeyB'&&e.code!=='KeyM')return;
  if(e.code in TOOLKEYS){selectTool(TOOLKEYS[e.code]);e.preventDefault()}
- if(e.code==='KeyE')interact();
+ if(e.code==='KeyE'&&!e.repeat){if(nearInter())interact();else INP.efire=true}
  if(e.code==='KeyQ')callPlane();
  if(e.code==='KeyF')callRobots();
  if(e.code==='KeyB'||e.code==='Tab'){e.preventDefault();toggleShop()}
  if(e.code==='KeyM'){toggleMap()}
  if(e.code==='KeyN'){nextSong()}
  if(e.code==='Space')e.preventDefault()});
-addEventListener('keyup',e=>{KEY[e.code]=false});
-addEventListener('blur',()=>{for(const k in KEY)KEY[k]=false;INP.fire=false});
+addEventListener('keyup',e=>{KEY[e.code]=false;if(e.code==='KeyE')INP.efire=false});
+addEventListener('blur',()=>{for(const k in KEY)KEY[k]=false;INP.fire=false;INP.efire=false});
 function lockMouse(){if(TOUCH)return;const c=renderer.domElement;if(document.pointerLockElement!==c){try{const p=c.requestPointerLock({unadjustedMovement:true});if(p&&p.catch)p.catch(()=>{try{c.requestPointerLock()}catch(e){}})}catch(e){try{c.requestPointerLock()}catch(e2){}}}}
 document.addEventListener('pointerlockchange',()=>{LOCKED=document.pointerLockElement===renderer.domElement;
  if(!RUN)return;if(LOCKED){setPaused(false);if(FIRSTP){FIRSTP=false;const h=document.querySelector('#pause h2');if(h)h.textContent='PAUSA';const b=$('pResume');if(b)b.textContent='▶ Riprendi'}}else if(!UI.open&&!FIN.on&&!TOUCH){setPaused(true)}});

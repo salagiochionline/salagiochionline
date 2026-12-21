@@ -67,7 +67,7 @@
       'Negozio': 'Shop', 'Attrezzi': 'Tools', '✕ Chiudi': '✕ Close', 'Mappa': 'Map', 'Impostazioni': 'Settings', 'AL MASSIMO': 'MAXED',
       'tu': 'you', 'forzieri': 'chests', 'fontane': 'fountains', 'pietre spente': 'unlit stones', 'pietre accese': 'lit stones', 'cancelli chiusi': 'closed gates',
       'Volume della musica': 'Music volume', 'Volume degli effetti': 'Sound effects volume', 'Sensibilità del mouse / del dito': 'Mouse / finger sensitivity', 'Inverti su e giù': 'Invert up and down',
-      'Grafica': 'Graphics', 'Alta (computer potente)': 'High (powerful computer)', 'Media': 'Medium', 'Leggera (telefono)': 'Light (phone)', 'La grafica cambia quando riapri il gioco.': 'Graphics change when you reopen the game.',
+      'Grafica': 'Graphics', 'Alta (computer potente)': 'High (powerful computer)', 'Media': 'Medium', 'Leggera (telefono)': 'Light (phone)', 'Ultra (ombre morbide e occlusione)': 'Ultra (soft shadows and occlusion)', 'Se il gioco va a scatti, la risoluzione si abbassa da sola finché non torna fluido.': 'If the game stutters, the resolution lowers itself until it runs smoothly again.', 'La grafica cambia quando riapri il gioco.': 'Graphics change when you reopen the game.',
       '♪ Musica: canzoni lo-fi di HoliznaCC0 (pubblico dominio, CC0). Tasto N: canzone dopo.': '♪ Music: lo-fi songs by HoliznaCC0 (public domain, CC0). N key: next song.',
       'Comandi al computer': 'Computer controls',
       "WASD / frecce: cammina · Shift: corri · Spazio: salta · mouse: guarda": 'WASD / arrows: walk · Shift: run · Space: jump · mouse: look',

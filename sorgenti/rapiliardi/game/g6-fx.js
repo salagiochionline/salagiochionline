@@ -14,7 +14,7 @@ function updateFX(dt){for(let i=FLY.length-1;i>=0;i--){const f=FLY[i];f.t+=dt;co
   if(f.t>=f.life){scene.remove(m);FLYPOOL.push(m);FLY.splice(i,1)}}
  floatAccT+=dt;if(floatAccT>.18){floatAccT=0;if(floatAcc>0){floatText('+'+RAC.fmt(floatAcc)+' rape',floatCrit?'gold':'');floatAcc=0;floatCrit=false}}
  updateDirt(dt);
- for(let i=FLASH.length-1;i>=0;i--){const f=FLASH[i];f.t+=dt;const u=f.t/f.life;f.m.scale.setScalar(f.r*(.5+u*1.3));f.m.material.opacity=.7*(1-u);f.l.intensity=f.i*(1-u);if(u>=1){scene.remove(f.m,f.l);FLASH.splice(i,1)}}}
+ for(let i=FLASH.length-1;i>=0;i--){const f=FLASH[i];f.t+=dt;const u=f.t/f.life;f.m.scale.setScalar(f.r*(.5+u*1.3));f.m.material.opacity=.7*(1-u);if(f.l)f.l.intensity=f.i*(1-u);if(u>=1){scene.remove(f.m);if(f.l)f.l.intensity=0;FLASH.splice(i,1)}}}
 /* terra che schizza: una sola InstancedMesh con 500 sassolini */
 const DIRT={n:500,p:[],im:null,i:0};
 function initDirt(){const g=new THREE.IcosahedronGeometry(.03,0),m=new THREE.MeshStandardMaterial({map:PT.farm_soil.diff,color:'#8a6a4a',roughness:1,flatShading:true});
@@ -26,13 +26,16 @@ function updateDirt(dt){let any=false;for(let i=0;i<DIRT.n;i++){const d=DIRT.p[i
   if(d.life<=0)DIRT.im.setMatrixAt(i,ZERO);else{_s.setScalar(d.s*Math.min(1,d.life*3));_v.set(d.x,d.y,d.z);_m4.compose(_v,_q,_s);DIRT.im.setMatrixAt(i,_m4)}}
  if(any||DIRT.was)DIRT.im.instanceMatrix.needsUpdate=true;DIRT.was=any}
 const FLASH=[];
+/* luci fisse create all'inizio: aggiungere o togliere luci fa ricompilare tutti i materiali (scatti) */
+const LPOOL=[];let lpi=0;function initLights(){for(let i=0;i<3;i++){const l=new THREE.PointLight('#ffb050',0,8,1.6);scene.add(l);LPOOL.push(l)}}
+function poolLight(col,dist){const l=LPOOL[lpi++%LPOOL.length];l.color.set(col);l.distance=dist;return l}
 function boomFX(p,r){const m=new THREE.Mesh(new THREE.SphereGeometry(1,16,12),new THREE.MeshBasicMaterial({color:'#ffd890',transparent:true,opacity:.7,depthWrite:false}));m.position.copy(p);m.position.y+=.3;
- const l=new THREE.PointLight('#ffb050',18,r*4,1.6);l.position.copy(p);l.position.y+=1;scene.add(m,l);FLASH.push({m,l,t:0,life:.45,r,i:18});dirtFX(p,r,Math.min(60,20+r*12),1.6);
+ const l=poolLight('#ffb050',r*4);l.position.copy(p);l.position.y+=1;scene.add(m);FLASH.push({m,l,t:0,life:.45,r,i:18});dirtFX(p,r,Math.min(60,20+r*12),1.6);
  const d=Math.hypot(p.x-PL.x,p.z-PL.z);if(d<12)shake=Math.max(shake,(1-d/12)*.25)}
 function sparkFX(p,col){const m=new THREE.Mesh(new THREE.SphereGeometry(1,12,8),new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:.6,depthWrite:false,blending:THREE.AdditiveBlending}));m.position.copy(p);m.position.y+=.5;
- const l=new THREE.PointLight(col,6,5,1.5);l.position.copy(m.position);scene.add(m,l);FLASH.push({m,l,t:0,life:.6,r:.6,i:6})}
+ const l=poolLight(col,5);l.position.copy(m.position);scene.add(m);FLASH.push({m,l,t:0,life:.6,r:.6,i:6})}
 function coinsFX(p,n){const q=p.clone();q.y+=.4;dirtFX(q,.3,n,1.2);sparkFX(p,'#ffd23f')}
-function puffFX(x,z){const p=new THREE.Vector3(x,groundAt(x,z),z);const m=new THREE.Mesh(new THREE.SphereGeometry(1,10,8),new THREE.MeshBasicMaterial({color:'#ffffff',transparent:true,opacity:.6,depthWrite:false}));m.position.copy(p);m.position.y+=.3;const l=new THREE.PointLight('#fff',0,1);scene.add(m,l);FLASH.push({m,l,t:0,life:.5,r:.5,i:0})}
+function puffFX(x,z){const p=new THREE.Vector3(x,groundAt(x,z),z);const m=new THREE.Mesh(new THREE.SphereGeometry(1,10,8),new THREE.MeshBasicMaterial({color:'#ffffff',transparent:true,opacity:.6,depthWrite:false}));m.position.copy(p);m.position.y+=.3;scene.add(m);FLASH.push({m,l:null,t:0,life:.5,r:.5,i:0})}
 let shake=0;
 
 /* ===== SUONI (generati dal codice) ===== */

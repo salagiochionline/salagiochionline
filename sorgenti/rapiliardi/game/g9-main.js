@@ -8,17 +8,30 @@ RAC.load();gs=RAC.gs;
 const QUAL_DEF=TOUCH?2:0;if(gs.set.qual==null||gs.set.qual===0&&!gs.set.qset)gs.set.qual=QUAL_DEF;
 const QP=new URLSearchParams(location.search).get('q');buildScene(document.getElementById('stage'),QP!=null?+QP:gs.set.qual);
 if(window.RAPI_PROG)window.RAPI_PROG(.92);
-initDirt();buildIcons();buildHUD();buildTouch();
+chunkInstances();bakeScene();initDirt();initLights();torchesOn(false);buildIcons();buildHUD();buildTouch();
 function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h);if(SC.composer)SC.composer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix()}
 addEventListener('resize',resize);resize();
 if(window.RAPI_PROG)window.RAPI_PROG(1);
 
-let saveT=0,syncT=0,lodT=0,trT=0,frameN=0,lastTs=0;
+let saveT=0,syncT=0,lodT=0,trT=0,frameN=0,lastTs=0,WARM=false;
+/* prepara subito tutti i materiali: senza, la prima volta che un oggetto entra in vista il gioco si blocca un attimo */
+function warmUp(){if(WARM)return;WARM=true;const hidden=[];scene.traverse(o=>{if(!o.visible&&o!==scene){hidden.push(o);o.visible=true}});
+ const extra=new THREE.Group();['forcone','rastrello','aspira','zolle','boomerang'].forEach((id,i)=>{let t=VMCACHE[id];if(!t){t=id==='forcone'?pitchforkR():id==='rastrello'?rakeR():id==='aspira'?vacuumR():id==='zolle'?launcherR():boomerangR();if(id==='boomerang')t.rotation.set(-1.2,0,.5);t.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=false;o.renderOrder=10}});VMCACHE[id]=t}const g=t.clone();g.position.set(PL.x+i,PL.y+1,PL.z-2);extra.add(g)});
+ [itemMesh(1),mandrakeModel(),bombModel(),robotModel(0),planeModel(),chestModel()].forEach((m,i)=>{m.position.set(PL.x-i,PL.y+1,PL.z-3);extra.add(m)});scene.add(extra);
+ try{const seen=new Set();scene.traverse(o=>{if(!o.isMesh)return;(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>{if(!m)return;for(const k of['map','normalMap','roughnessMap','metalnessMap','aoMap','alphaMap','emissiveMap']){const t=m[k];if(t&&t.isTexture&&!seen.has(t)){seen.add(t);renderer.initTexture(t)}}})});
+  renderer.compile(scene,camera);const sc=sun.shadow.camera,old=[sc.left,sc.right,sc.top,sc.bottom,sc.far];const cx=WW*U/2,cz=WH*U/2;
+  sun.target.position.set(cx,0,cz);sun.position.set(cx,0,cz).add(SC.sunDir.clone().multiplyScalar(80));sc.left=sc.bottom=-90;sc.right=sc.top=90;sc.far=200;sc.updateProjectionMatrix();sun.shadow.needsUpdate=true;
+  // anche le ombre: ogni pianta e ogni roccia fa ombra almeno una volta, così i loro materiali d'ombra sono pronti
+  scene.traverse(o=>{if(o.isMesh&&o.userData.cs0==null){o.userData.cs0=o.castShadow;o.castShadow=true}});
+  SC.composer.render();
+  scene.traverse(o=>{if(o.isMesh&&o.userData.cs0!=null){o.castShadow=o.userData.cs0;delete o.userData.cs0}});
+  [sc.left,sc.right,sc.top,sc.bottom,sc.far]=old;sc.updateProjectionMatrix()}catch(e){console.warn('warmUp',e)}
+ scene.remove(extra);hidden.forEach(o=>o.visible=false)}
 function start(){gs=RAC.gs;refreshST();TIME=0;
  initPlants();initWorldState();
  const p=gs.pos;if(p&&isFinite(p.x)&&canStand(p.x,p.z,groundAt(p.x,p.z))){placePlayer(p.x,p.z,p.yaw)}else placePlayer(W.start.x*U,W.start.y*U,-Math.PI/2);PL.cy=null;
  ZONE=-1;updatePlayer(0);robZone=-1;setRobZone(ZONE>0&&RAC.zoneOpen(gs,ZONE)?ZONE:1);syncRobots();
- buildVM();hudTools();hudUps();RAC.startSession();initAudio();startMusic();
+ warmUp();plantLOD(PL.x,PL.z);buildVM();hudTools();hudUps();RAC.startSession();initAudio();startMusic();
  // guadagno mentre eri via: metà di quello che facevano i robot, al massimo 8 ore
  const away=(Date.now()-(gs.ts||Date.now()))/1000;if(away>60&&gs.rrate>0){const v=Math.min(away,8*3600)*gs.rrate*.5;gs.r+=v;gs.earned+=v;setTimeout(()=>big('BENTORNATO!','Mentre eri via i robot hanno strappato '+RAC.fmt(v)+' rape'),900)}
  checkTrophies(true);RUN=true;document.body.classList.add('v-game');
@@ -26,7 +39,11 @@ function start(){gs=RAC.gs;refreshST();TIME=0;
  if(TOUCH)setPaused(false);else{const h=document.querySelector('#pause h2');if(h)h.textContent='RAPILIARDI';const b=$('pResume');if(b)b.textContent='▶ Clicca per giocare';FIRSTP=true;setPaused(true)}
  lastTs=performance.now();requestAnimationFrame(loop)}
 function stopGame(){if(!RUN)return;RUN=false;gs.pos={x:PL.x,z:PL.z,yaw:PL.yaw};gs.harv=harvPack();RAC.closeSession();RAC.save();RAC.syncSave(true);stopMusic();sfx.vacuum(false);if(document.pointerLockElement)document.exitPointerLock();document.body.classList.remove('v-game')}
-function loop(ts){if(!RUN||window.__noloop)return;requestAnimationFrame(loop);let dt=Math.min(.05,(ts-lastTs)/1000||0);lastTs=ts;frameN++;
+/* risoluzione che si adatta: se il computer fa fatica si scende, se va veloce si risale */
+const DYN={acc:0,n:0,t:0,pr:null};
+function dynRes(ms){if(document.hidden||PAUSED)return;if(DYN.pr==null)DYN.pr=renderer.getPixelRatio();DYN.acc+=ms;DYN.n++;DYN.t+=ms;if(DYN.t<1500)return;const avg=DYN.acc/DYN.n;DYN.acc=DYN.n=DYN.t=0;
+ let p=DYN.pr;const max=Math.min(devicePixelRatio,SC.Q.pr);if(avg>22&&p>.5)p=Math.max(.5,p-(avg>40?.25:.12));else if(avg<13&&p<max)p=Math.min(max,p+.08);if(Math.abs(p-DYN.pr)>.01){DYN.pr=p;renderer.setPixelRatio(p);SC.composer.setPixelRatio(p);resize()}}
+function loop(ts){if(!RUN||window.__noloop)return;requestAnimationFrame(loop);const rawMs=ts-lastTs;let dt=Math.min(.05,rawMs/1000||0);lastTs=ts;frameN++;if(rawMs>0&&rawMs<500)dynRes(rawMs);
  const live=!PAUSED&&!UI.open&&!FIN.on;
  if(live){TIME+=dt;gs.play+=dt;updatePlayer(dt);updateAim();updateTools(dt);updateProjectiles(dt);updateRobots(dt,TIME);updateWorld(dt,TIME);updatePlane(dt);updateTgt(dt);animMandVM(TIME);
   if(shake>0){camera.position.x+=(Math.random()-.5)*shake;camera.position.y+=(Math.random()-.5)*shake;shake=Math.max(0,shake-dt*.8)}}
@@ -58,7 +75,8 @@ function renderSet(){const s=gs.set;$('setBody').innerHTML=`
  <label>Volume degli effetti<input type="range" id="sSfx" min="0" max="100" value="${s.sfx}"></label>
  <label>Sensibilità del mouse / del dito<input type="range" id="sSens" min="5" max="100" value="${s.sens}"></label>
  <label class="chk"><input type="checkbox" id="sInv" ${s.inv?'checked':''}> Inverti su e giù</label>
- <label>Grafica <select id="sQual"><option value="0" ${s.qual==0?'selected':''}>Alta (computer potente)</option><option value="1" ${s.qual==1?'selected':''}>Media</option><option value="2" ${s.qual==2?'selected':''}>Leggera (telefono)</option></select></label>
+ <label>Grafica <select id="sQual"><option value="0" ${s.qual==0?'selected':''}>Alta (computer potente)</option><option value="1" ${s.qual==1?'selected':''}>Media</option><option value="2" ${s.qual==2?'selected':''}>Leggera (telefono)</option><option value="3" ${s.qual==3?'selected':''}>Ultra (ombre morbide e occlusione)</option></select></label>
+ <p class="small">Se il gioco va a scatti, la risoluzione si abbassa da sola finché non torna fluido.</p>
  <p class="small">La grafica cambia quando riapri il gioco.</p>
  <p class="small">♪ Musica: canzoni lo-fi di HoliznaCC0 (pubblico dominio, CC0). Tasto N: canzone dopo.</p>
  <div class="keys"><b>Comandi al computer</b><br>WASD / frecce: cammina · Shift: corri · Spazio: salta · mouse: guarda<br>Tasto sinistro (tieni premuto): usa l'attrezzo · 1–6 o rotellina: cambia attrezzo<br>E o tasto destro: apri, bevi, ripara · Q: biplano · F: richiamo dei robot · B: potenziamenti · M: mappa · Esc: pausa</div>`;

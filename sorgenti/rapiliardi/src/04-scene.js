@@ -15,7 +15,7 @@ function boxM(w,h,d,sx,sy,sz){const g=new THREE.BoxGeometry(w,h,d,sx||1,sy||1,sz
  for(let i=0;i<uv.count;i++){const nx=Math.abs(n.getX(i)),ny=Math.abs(n.getY(i));let a,b;if(nx>.5){a=d;b=h}else if(ny>.5){a=w;b=d}else{a=w;b=h}uv.setXY(i,uv.getX(i)*a,uv.getY(i)*b)}return g}
 function jitter(g,amt,seed,keepBottom){const p=g.attributes.position,v=new THREE.Vector3();for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i);if(keepBottom&&v.y<.01)continue;const kx=Math.round(v.x*20),ky=Math.round(v.y*20),kz=Math.round(v.z*20);
   p.setXYZ(i,v.x+(hash2(kx*3+ky,kz+seed)-.5)*amt,v.y+(hash2(kz+ky*5,kx+seed*3)-.5)*amt*.5,v.z+(hash2(kx+seed,kz*7+ky)-.5)*amt)}g.computeVertexNormals();return g}
-const QUAL=[{pr:1.5,sh:2048,soft:true,ao:true,bloom:true},{pr:1,sh:1024,soft:false,ao:false,bloom:true},{pr:.7,sh:0,soft:false,ao:false,bloom:false}];
+const QUAL=[{pr:1.25,sh:2048,soft:true,ao:false,bloom:true},{pr:1,sh:1024,soft:false,ao:false,bloom:true},{pr:.75,sh:0,soft:false,ao:false,bloom:false},{pr:1.5,sh:2048,soft:true,ao:true,bloom:true}];
 function buildScene(container,q){const Q=QUAL[q||0];SC.Q=Q;
  renderer=new THREE.WebGLRenderer({antialias:q!==2,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,Q.pr));
  renderer.shadowMap.enabled=!!Q.sh;renderer.shadowMap.type=Q.soft?THREE.PCFSoftShadowMap:THREE.PCFShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.0;renderer.outputColorSpace=THREE.SRGBColorSpace;
@@ -126,7 +126,7 @@ function buildPlantsInst(){const P_=PLANT[1];const cw=Math.ceil(WW/PCH),chs=new 
  for(const k of W.PL){const x=k%WW,y=(k-x)/WW,c=Math.floor(y/PCH)*cw+Math.floor(x/PCH);if(!chs.has(c))chs.set(c,[]);chs.get(c).push(k)}
  const lo=P_.bulbLo||P_.bulb,m4=new THREE.Matrix4();
  for(const[c,list]of chs){const lm=new THREE.InstancedMesh(P_.leaves,P_.lmat,list.length),bm=new THREE.InstancedMesh(lo,P_.bmat,list.length);
-  lm.castShadow=bm.castShadow=true;lm.receiveShadow=bm.receiveShadow=true;
+  lm.castShadow=bm.castShadow=true;lm.receiveShadow=bm.receiveShadow=true;lm.userData.plant=bm.userData.plant=true;
   list.forEach((k,i)=>{SC.pidx[k]=i;SC.pch[k]=SC.chunks.length;plantMatrix(k,m4);lm.setMatrixAt(i,m4);bm.setMatrixAt(i,m4)});
   lm.computeBoundingSphere();bm.computeBoundingSphere();lm.boundingSphere.radius+=.6;bm.boundingSphere.radius+=.6;
   scene.add(lm,bm);const cx=(c%cw+.5)*PCH*U,cz=(Math.floor(c/cw)+.5)*PCH*U;SC.chunks.push({lm,bm,cx,cz,dirty:false,list})}}
@@ -136,7 +136,30 @@ function hidePlant(k){setPlantMatrix(k,ZERO)}
 function showPlant(k,sc){const m4=new THREE.Matrix4();setPlantMatrix(k,plantMatrix(k,m4,sc))}
 function flushPlants(){for(const ch of SC.chunks)if(ch.dirty){ch.dirty=false;ch.lm.instanceMatrix.needsUpdate=true;ch.bm.instanceMatrix.needsUpdate=true}}
 /* lontano: niente rape (si vedono solo le foglie), ancora più lontano niente piante; ombre solo vicino */
-function plantLOD(px,pz){const sh=!!SC.Q.sh;for(const ch of SC.chunks){const d=Math.hypot(ch.cx-px,ch.cz-pz);ch.lm.visible=d<95;ch.bm.visible=d<34;ch.lm.castShadow=sh&&d<24;ch.bm.castShadow=sh&&d<14}}
+function plantLOD(px,pz){const sh=!!SC.Q.sh;for(const ch of SC.chunks){const d=Math.hypot(ch.cx-px,ch.cz-pz);ch.lm.visible=d<52;ch.bm.visible=d<22;ch.lm.castShadow=sh&&d<12;ch.bm.castShadow=sh&&d<8}decoLOD(px,pz)}
+/* le copie di modelli sparse per tutta la mappa (rocce, erbe, alberi) divise a blocchi di 20 m:
+   così si disegnano solo quelle vicine e inquadrate, e fanno ombra solo quelle vicine */
+const DECO=[];
+/* unisce i pezzi fermi di un gruppo che hanno lo stesso materiale: meno oggetti da disegnare.
+   I pezzi che si muovono (quelli citati in userData: coperchi, ruote, occhi…) restano separati. */
+function bakeGroup(root){const keep=new Set();const mark=o=>{if(!o||!o.isObject3D)return;o.traverse(c=>keep.add(c))};
+ for(const k in root.userData){const v=root.userData[k];if(Array.isArray(v))v.forEach(mark);else mark(v)}
+ root.updateMatrixWorld(true);const inv=new THREE.Matrix4().copy(root.matrixWorld).invert();const groups=new Map(),done=[];
+ root.traverse(o=>{if(!o.isMesh||o.isInstancedMesh||keep.has(o)||o===root)return;if(Array.isArray(o.material))return;let p=o.parent,ok=true;while(p&&p!==root){if(keep.has(p)){ok=false;break}p=p.parent}if(!ok)return;
+  const g=o.geometry;const sig=o.material.uuid+'|'+Object.keys(g.attributes).sort().join(',')+'|'+(o.castShadow?1:0);if(!groups.has(sig))groups.set(sig,[]);groups.get(sig).push(o)});
+ for(const[sig,list]of groups){if(list.length<2)continue;const geos=[];for(const o of list){let g=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone();for(const k of Object.keys(g.morphAttributes||{}))delete g.morphAttributes[k];g.applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv,o.matrixWorld));geos.push(g)}
+  let mg=null;try{mg=mergeGeometries(geos,false)}catch(e){mg=null}if(!mg)continue;const m=new THREE.Mesh(mg,list[0].material);m.castShadow=list[0].castShadow;m.receiveShadow=list[0].receiveShadow;m.renderOrder=list[0].renderOrder;
+  root.add(m);list.forEach(o=>{o.parent.remove(o);done.push(o)})}
+ return root}
+function bakeScene(){for(const c of scene.children.slice()){if(c.isGroup&&!c.userData.noBake)bakeGroup(c)}(SC.gates||[]).forEach(g=>{if(g.userData.planks)bakeGroup(g.userData.planks)})}
+function chunkInstances(){const C=20,list=[];scene.traverse(o=>{if(o.isInstancedMesh&&o.count>12&&!o.userData.plant)list.push(o)});
+ for(const im of list){if(!im.geometry.boundingSphere)im.geometry.computeBoundingSphere();const gr=im.geometry.boundingSphere.radius;const cells=new Map(),m4=new THREE.Matrix4(),v=new THREE.Vector3();
+  for(let i=0;i<im.count;i++){im.getMatrixAt(i,m4);v.setFromMatrixPosition(m4);const key=Math.floor(v.x/C)+','+Math.floor(v.z/C);if(!cells.has(key))cells.set(key,[]);cells.get(key).push(m4.clone())}
+  if(cells.size<2){DECO.push({m:im,cx:null,r:gr,cast:im.castShadow});continue}
+  for(const[key,ms]of cells){const n=new THREE.InstancedMesh(im.geometry,im.material,ms.length);ms.forEach((m,i)=>n.setMatrixAt(i,m));n.castShadow=im.castShadow;n.receiveShadow=im.receiveShadow;n.computeBoundingSphere();
+   const[a,b]=key.split(',').map(Number);scene.add(n);DECO.push({m:n,cx:(a+.5)*C,cz:(b+.5)*C,r:gr,cast:im.castShadow})}
+  scene.remove(im)}}
+function decoLOD(px,pz){const sh=!!SC.Q.sh;for(const d of DECO){if(d.cx==null)continue;const dist=Math.hypot(d.cx-px,d.cz-pz);const big=d.r>1.2;d.m.visible=dist<(big?110:45);d.m.castShadow=sh&&d.cast&&dist<(big?30:16)}}
 function moundGeo(){const g=new THREE.SphereGeometry(.24,16,7,0,Math.PI*2,0,Math.PI/2);g.scale(1,.2,1);const p=g.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i),y=p.getY(i);const n=(hash2(Math.round(x*40),Math.round(z*40))-.5)*.06;p.setXYZ(i,x+n,y+(y>.001?n*.6:0)-.012,z+n)}g.computeVertexNormals();return g}
 function buildObjects(){SC.carts=[];SC.chests=[];SC.stones=[];SC.fount=[];SC.targets=[];SC.statues=[];SC.gates=[];
  const at=(o,x,y,ry)=>{o.position.set(x*U,W.H[Math.floor(y)*WW+Math.floor(x)]||0,y*U);if(ry)o.rotation.y=ry;scene.add(o);return o};

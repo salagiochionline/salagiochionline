@@ -22,7 +22,7 @@ let GOLDM=null;const goldMat=()=>GOLDM||(GOLDM=new THREE.MeshStandardMaterial({c
 const brokenIdx=i=>W.carts.slice(0,i).filter(c=>!c.own).length;
 function cartLook(m,ok){m.rotation.z=ok?0:.12;m.traverse(o=>{if(o.isMesh&&o.material&&o.material.color){if(!o.userData.c0)o.userData.c0=o.material;o.material=ok?o.userData.c0:(o.userData.dm||(o.userData.dm=(()=>{const x=o.userData.c0.clone();x.color=x.color.clone().multiplyScalar(.45);return x})()))}})}
 function stoneLit(i,on,quiet){const m=SC.stones[i];const r=m.userData.rune;r.material=on?(GLOWM||(GLOWM=new THREE.MeshStandardMaterial({color:'#e0a0ff',emissive:C3('#b060ff'),emissiveIntensity:3}))):M.runeOff;
- if(on&&!m.userData.light){const l=new THREE.PointLight('#b070ff',3,6,1.6);l.position.set(0,1.1,.3);m.add(l);m.userData.light=l}
+ if(on&&!m.userData.light){const l=new THREE.Mesh(new THREE.SphereGeometry(.28,12,8),new THREE.MeshBasicMaterial({color:'#b070ff',transparent:true,opacity:.3,depthWrite:false,blending:THREE.AdditiveBlending}));l.position.set(0,.85,.16);m.add(l);m.userData.light=l}
  if(!quiet&&on){sfx.soul();big('UN\'ANIMA IN PIÙ!',RAC.cnt(gs.stones)+' pietre accese su '+W.stones.length)}}
 let GLOWM=null;
 function onZone(z){const zz=z&&ZONES[z];if(zz){if(RAC.zoneOpen(gs,z)){lastPlantZone=z;setRobZone(z)}zoneBanner(zz.n)}
@@ -34,10 +34,10 @@ const TORCH=[];let TORCHM=null;
 function torchesOn(on){if(!TORCHM){TORCHM=[];const z=ZONES[5],r=rng(77);for(let i=0;i<46;i++){const x=z.x0+2+Math.floor(r()*(z.x1-z.x0-4)),y=z.y0+2+Math.floor(r()*(z.y1-z.y0-4)),k=y*WW+x;if(W.T[k]!==TT.CAVE)continue;
    const g=new THREE.Group();const p=new THREE.Mesh(new THREE.CylinderGeometry(.03,.03,1.2,6),M.woodDark);p.position.y=.6;g.add(p);const f=new THREE.Mesh(new THREE.SphereGeometry(.07,8,6),new THREE.MeshBasicMaterial({color:'#ffc060'}));f.position.y=1.25;g.add(f);
    g.position.set((x+.5)*U,W.H[k],(y+.5)*U);scene.add(g);TORCHM.push(g)}}
- for(const l of TORCH)scene.remove(l);TORCH.length=0;if(LANT){camera.remove(LANT);LANT=null}if(!on)return;for(let i=0;i<6;i++){const l=new THREE.PointLight('#ffb060',9,13,1.4);scene.add(l);TORCH.push(l)}
- LANT=new THREE.PointLight('#ffd8a0',3.5,12,1.2);LANT.position.set(.3,.2,-.4);camera.add(LANT)}
+ if(!TORCH.length){for(let i=0;i<6;i++){const l=new THREE.PointLight('#ffb060',0,13,1.4);scene.add(l);TORCH.push(l)}LANT=new THREE.PointLight('#ffd8a0',0,12,1.2);LANT.position.set(.3,.2,-.4);camera.add(LANT)}
+ TORCH.on=on;LANT.intensity=on?3.5:0;if(!on)TORCH.forEach(l=>l.intensity=0)}
 let LANT=null;
-function updateTorches(t){if(!TORCH.length)return;const s=TORCHM.map(g=>[g,(g.position.x-PL.x)**2+(g.position.z-PL.z)**2]).sort((a,b)=>a[1]-b[1]);TORCH.forEach((l,i)=>{const g=s[i]&&s[i][0];if(!g)return;l.position.set(g.position.x,g.position.y+1.3,g.position.z);l.intensity=8+Math.sin(t*13+i*2)*1.2+Math.random()*.6})}
+function updateTorches(t){if(!TORCH.on)return;const s=TORCHM.map(g=>[g,(g.position.x-PL.x)**2+(g.position.z-PL.z)**2]).sort((a,b)=>a[1]-b[1]);TORCH.forEach((l,i)=>{const g=s[i]&&s[i][0];if(!g)return;l.position.set(g.position.x,g.position.y+1.3,g.position.z);l.intensity=8+Math.sin(t*13+i*2)*1.2+Math.random()*.6})}
 
 /* --- cosa hai davanti (per il tasto E) --- */
 function nearInter(){const fx=-Math.sin(PL.yaw),fz=-Math.cos(PL.yaw);let best=null,bs=1e9;const tst=(x,z,r,o)=>{const dx=x-PL.x,dz=z-PL.z,d=Math.hypot(dx,dz);if(d>r)return;const s=d-(dx*fx+dz*fz)/(d||1)*.6;if(s<bs){bs=s;best=o}};
@@ -78,7 +78,7 @@ function updateWorld(dt,t){
  if(SC.juice&&gs.secRw.fin){SC.juice.userData.jet.scale.set(1.6+Math.sin(t*4)*.2,.6+Math.sin(t*6)*.2,1.6)}
  // la rapa nella roccia
  if(W.rock&&!gs.rock){const x=(W.rock.x+1)*U,z=(W.rock.y+.5)*U,d=Math.hypot(x-PL.x,z-PL.z);
-  if(d<2.6&&INP.fire){const lv=toolLv(gs.tool),tp=toolDef(gs.tool).p*RAC.toolLvMul(lv);ROCK.dmg+=powNow()*tp*2.6*dt;sfx.tug(ROCK.dmg/ROCK.HP);SC.rock.children[1].position.y=SC.rock.children[2].position.y=.95+ROCK.dmg/ROCK.HP*.3+(Math.random()-.5)*.02}
+  if(d<2.6&&FIRE()){const lv=toolLv(gs.tool),tp=toolDef(gs.tool).p*RAC.toolLvMul(lv);ROCK.dmg+=powNow()*tp*2.6*dt;sfx.tug(ROCK.dmg/ROCK.HP);SC.rock.children[1].position.y=SC.rock.children[2].position.y=.95+ROCK.dmg/ROCK.HP*.3+(Math.random()-.5)*.02}
   ROCK.dmg=Math.max(0,ROCK.dmg-ROCK.HP*.08*dt);if(d<2.6)AIM.rock=ROCK.dmg/ROCK.HP;else AIM.rock=-1;if(ROCK.dmg>=ROCK.HP){gs.rock=true;SC.rock.visible=false;startSecret()}}
  // mandragola che urla
  if(MAND.active>=0&&Math.random()<dt*.35){const v=plantPos(MAND.active,_pp);const d=Math.hypot(v.x-PL.x,v.z-PL.z);sfx.scream(Math.max(.05,1-d/40))}

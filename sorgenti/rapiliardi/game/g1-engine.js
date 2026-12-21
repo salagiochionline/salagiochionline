@@ -33,7 +33,7 @@ function updateRegrow(){const q=PS.q;
 /* --- rape speciali: 1 = rapa-bomba, 2 = mandragola --- */
 const SPECM=new Map();
 function setSpecial(k,t){PS.spec[k]=t;const v=plantPos(k,new THREE.Vector3());let m;
- if(t===1){m=bombModel()}else{m=mandrakeModel();m.scale.setScalar(1.25);const l=new THREE.PointLight('#c06bff',2.5,5,1.6);l.position.y=.8;m.add(l);m.userData.light=l}
+ if(t===1){m=bombModel()}else{m=mandrakeModel();m.scale.setScalar(1.25);const gl=new THREE.Mesh(new THREE.SphereGeometry(.45,14,10),new THREE.MeshBasicMaterial({color:'#b050ff',transparent:true,opacity:.22,depthWrite:false,blending:THREE.AdditiveBlending}));gl.position.y=.35;m.add(gl);const bm=new THREE.Mesh(new THREE.CylinderGeometry(.06,.06,14,8,1,true),new THREE.MeshBasicMaterial({color:'#c070ff',transparent:true,opacity:.28,depthWrite:false,blending:THREE.AdditiveBlending}));bm.position.y=7;m.add(bm)}
  m.position.copy(v);m.position.y-=.12;scene.add(m);SPECM.set(k,m);
  if(t===1)showPlant(k);else hidePlant(k)}
 function clearSpecial(k){const m=SPECM.get(k);if(m){scene.remove(m);SPECM.delete(k)}PS.spec[k]=0}

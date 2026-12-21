@@ -40,23 +40,23 @@ function updateTools(dt){toolCd-=dt;const id=gs.tool,t=toolDef(id),lv=toolLv(id)
  AIM.tension=0;
  // strappo a mano (anche la mandragola e la rapa nella roccia)
  if(id==='mani'||((AIM.k>=0&&PS.spec[AIM.k]===2))){const k=AIM.k;
-  if(INP.fire&&k>=0){if(pullK!==k){pullK=k}const rate=powNow()*2.6*(id==='mani'?1:Math.max(1,t.p*RAC.toolLvMul(lv)*.6));
+  if(FIRE()&&k>=0){if(pullK!==k){pullK=k}const rate=powNow()*2.6*(id==='mani'?1:Math.max(1,t.p*RAC.toolLvMul(lv)*.6));
    const done=hit(k,rate*dt,'p');if(!done){AIM.tension=PS.dmg[k]/hpOf(k);pullAnim(k,AIM.tension);sfx.tug(AIM.tension)}else{pullK=-1;vmKick=1}}
   else{if(pullK>=0&&PS.ripe[pullK]){showPlant(pullK)}pullK=-1;if(k>=0)AIM.tension=PS.dmg[k]/hpOf(k)}
   if(id==='mani')return}
- if(id==='forcone'||id==='rastrello'){if(INP.fire&&toolCd<=0){toolCd=t.cd;vmSwing=1;sfx.whoosh();
+ if(id==='forcone'||id==='rastrello'){if(FIRE()&&toolCd<=0){toolCd=t.cd;vmSwing=1;sfx.whoosh();
    let n=0;if(id==='forcone'){const c=AIM.ok?AIM.p:AIM.p;n=plantsInCircle(c.x,c.z,area,k=>{hit(k,pw,'p')});dirtFX(c,.35,10);hitTargets(c,area+.2)}
    else{camera.getWorldDirection(_d);_d.y=0;_d.normalize();const a=new THREE.Vector3(PL.x,0,PL.z).addScaledVector(_d,.5),L=1.6+1.4*area,b=a.clone().addScaledVector(_d,L);
     const mid=a.clone().lerp(b,.5);plantsInCircle(mid.x,mid.z,L/2+.6,k=>{plantPos(k,_pp);const t_=clamp((( _pp.x-a.x)*_d.x+(_pp.z-a.z)*_d.z)/L,0,1);const qx=a.x+_d.x*L*t_,qz=a.z+_d.z*L*t_;if(Math.hypot(_pp.x-qx,_pp.z-qz)<=.45*area){hit(k,pw,'p');n++}});
     for(let i=0;i<4;i++){const c=a.clone().lerp(b,i/3);c.y=groundAt(c.x,c.z);dirtFX(c,.25,4)}hitTargets(mid,L/2)}
    if(AIM.k>=0)AIM.tension=PS.ripe[AIM.k]?PS.dmg[AIM.k]/hpOf(AIM.k):1}
   else if(AIM.k>=0)AIM.tension=PS.dmg[AIM.k]/hpOf(AIM.k);return}
- if(id==='aspira'){const on=INP.fire;if(VMG&&VMG.userData.suck)VMG.userData.suck.visible=on;sfx.vacuum(on);
+ if(id==='aspira'){const on=FIRE();if(VMG&&VMG.userData.suck)VMG.userData.suck.visible=on;sfx.vacuum(on);
   if(on){camera.getWorldDirection(_d);_d.y=0;_d.normalize();const L=area,cosA=Math.cos(.42);let n=0;
    plantsInCircle(PL.x,PL.z,L,k=>{plantPos(k,_pp);const dx=_pp.x-PL.x,dz=_pp.z-PL.z,dl=Math.hypot(dx,dz)||1;if((dx*_d.x+dz*_d.z)/dl<cosA||n>40)return;n++;hit(k,pw*dt*1.8,'p',Math.random()<.5);if(PS.ripe[k])pullAnim(k,PS.dmg[k]/hpOf(k))});
    vmKick=Math.max(vmKick,.15);if(AIM.k>=0)AIM.tension=PS.ripe[AIM.k]?PS.dmg[AIM.k]/hpOf(AIM.k):1}return}
- if(id==='zolle'){if(INP.fire&&toolCd<=0){toolCd=t.cd;vmKick=1;sfx.launch();fireClod(pw,area)}return}
- if(id==='boomerang'){if(INP.fire&&!BOOM.on){throwBoomerang(pw,area)}}}
+ if(id==='zolle'){if(FIRE()&&toolCd<=0){toolCd=t.cd;vmKick=1;sfx.launch();fireClod(pw,area)}return}
+ if(id==='boomerang'){if(FIRE()&&!BOOM.on){throwBoomerang(pw,area)}}}
 function updateProjectiles(dt){
  for(let i=CLODS.length-1;i>=0;i--){const c=CLODS[i];c.v.y-=12*dt;c.m.position.addScaledVector(c.v,dt);c.m.rotation.x+=dt*8;c.life-=dt;const p=c.m.position;
   let boom_=c.life<=0||p.y<=groundAt(p.x,p.z)+.05;const k=tileOf(p.x,p.z);if(k>=0&&BLOCK[W.T[k]]&&p.y<floorH(k)+1.5)boom_=true;
