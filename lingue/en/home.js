@@ -62,6 +62,7 @@
     'Avanti': 'Next', 'Indietro': 'Back',
     'Giocato': 'Played',
     'Nuove uscite': 'New releases', 'Gli ultimi giochi arrivati su Tavolata': 'The latest games on Tavolata',
+    'Corse in pixel art: sgomma per il boost, lancia razzi e gomme agli avversari, disegna sulla tua macchina. Carriera, tornei, giro libero nel traffico, online con gli amici o in quattro sullo stesso schermo.': 'Pixel art racing: drift for a boost, throw rockets and tyres at your rivals, draw on your car. Career, tournaments, free ride in traffic, online with friends or four on the same screen.',
     'Uscito oggi': 'Out today', 'Uscito ieri': 'Out yesterday',
     'Il forum di Tavolata': 'The Tavolata forum',
     "Fai una domanda, proponi un gioco nuovo, segnala un problema o racconta com'è andata la tua ultima partita. Leggere è libero, per scrivere basta l'accesso con Google.": "Ask a question, suggest a new game, report a problem or tell everyone how your last game went. Reading is open to all; to write, just sign in with Google.",

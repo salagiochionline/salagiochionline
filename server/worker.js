@@ -26,7 +26,7 @@ const LEGA_PRE = 'tavolata/v1/lega/';
 const LEGA_TOPIC = LEGA_PRE + 'classifica';
 const LEGA_OGNI_MS = 20000;                // ricalcolo al massimo ogni 20 s, solo se qualcosa è cambiato
 // punti in più nella Lega per chi platina un gioco incrementale (tutti i potenziamenti e tutti i trofei)
-const PLAT_PUNTI = { lustro: 100, prato: 200 };
+const PLAT_PUNTI = { lustro: 100, prato: 200, sgasata: 200 };
 const LEGA_MAX = 500;                      // giocatori nell'elenco pubblicato
 const UTENTE_RE = /^tavolata\/v1\/utenti\/(u-[A-Z0-9]{8})\/(profilo|riepilogo)$/;
 /* Segnalazioni (10/12/2026): i giocatori mandano tavolata/v1/segnala/<chi segnala> = { chi, motivo, nota, … }.

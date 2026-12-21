@@ -787,6 +787,17 @@ const GIOCHI = [
     icona: "lustro",
     url: "./lustro/",
     uscita: "2026-12-09"
+  },
+  {
+    nome: "Sgasata",
+    tipo: "videogiochi",
+    descrizione: "Corse in pixel art: sgomma per il boost, lancia razzi e gomme agli avversari, disegna sulla tua macchina. Carriera, tornei, giro libero nel traffico, online con gli amici o in quattro sullo stesso schermo.",
+    giocatori: "1–8",
+    durata: "3–30 min",
+    colore: "#ff4d3d",
+    icona: "sgasata",
+    url: "./sgasata/",
+    uscita: "2026-12-21"
   }
 ];
 
@@ -802,6 +813,19 @@ const FILTRI = [
 
 /* ---------- illustrazioni (SVG originali) ---------- */
 const ICONE = {
+  sgasata: `
+    <svg viewBox="0 0 150 130" aria-hidden="true" shape-rendering="crispEdges">
+      <rect x="14" y="20" width="122" height="46" fill="#ffb860"/><rect x="14" y="20" width="122" height="14" fill="#5ab0a0"/><rect x="14" y="34" width="122" height="8" fill="#f0cf7a"/>
+      <rect x="96" y="32" width="20" height="4" fill="#fff2b8"/><rect x="92" y="36" width="28" height="20" fill="#fff2b8"/><rect x="92" y="50" width="28" height="3" fill="#ffd06a"/>
+      <path fill="#b54b36" d="M14 46h18v4h8v6h10v10H14z"/><path fill="#8a3335" d="M14 54h12v12H14z"/>
+      <rect x="14" y="64" width="122" height="48" fill="#dc7a42"/><path fill="#5a526e" d="M66 64h18v4h6v6h6v6h6v6h6v6h6v6h6v6h6v8H24v-8h6v-6h6v-6h6v-6h6v-6h6v-6h6v-6h6z"/>
+      <rect x="73" y="66" width="4" height="6" fill="#f6eee0"/>
+      <g fill="#1a1024"><rect x="42" y="72" width="66" height="36"/><rect x="50" y="62" width="50" height="12"/><rect x="36" y="70" width="78" height="8"/><rect x="42" y="104" width="16" height="10"/><rect x="92" y="104" width="16" height="10"/></g>
+      <rect x="54" y="66" width="42" height="8" fill="#28274c"/><rect x="62" y="66" width="10" height="8" fill="#6f86b8"/><rect x="39" y="73" width="72" height="4" fill="#ff7a5a"/>
+      <rect x="45" y="78" width="60" height="26" fill="#e0352b"/><rect x="45" y="78" width="60" height="5" fill="#ff5a46"/><rect x="45" y="98" width="60" height="6" fill="#211a2c"/>
+      <rect x="48" y="86" width="54" height="9" fill="#211a2c"/><rect x="49" y="87" width="13" height="7" fill="#ff3a2a"/><rect x="88" y="87" width="13" height="7" fill="#ff3a2a"/><rect x="62" y="87" width="4" height="7" fill="#ffb02f"/><rect x="84" y="87" width="4" height="7" fill="#ffb02f"/>
+      <g fill="#ffe14a"><rect x="52" y="106" width="6" height="8"/><rect x="92" y="106" width="6" height="8"/></g><g fill="#ff8a2f"><rect x="52" y="112" width="6" height="6"/><rect x="92" y="112" width="6" height="6"/></g>
+    </svg>`,
   lustro: `
     <svg viewBox="0 0 150 130" aria-hidden="true" shape-rendering="crispEdges">
       <rect x="14" y="98" width="122" height="14" fill="#1d1a2f" opacity=".35"/>
@@ -1135,6 +1159,7 @@ const SINONIMI = {
   prato: "erba tosaerba taglia tagliare giardino incrementale idle clicker pixel videogioco mow lawn mower grass",
   lettere: "crack list cracklist liste categorie parole lettere scarabeo petit bac uno parole veloce",
   doppione: "just one justone indizio indizi una parola parola segreta parola misteriosa cooperativo collaborativo lavagnetta cavalletto doppioni so clover",
+  sgasata: "corse corsa macchine macchina auto kart mario kart gara gare pista sgommata derapata turbo motori formula racing race car drift outrun split screen schermo diviso locale pixel videogioco",
   lustro: "pulire pulizia sporco spazzola restauro restaurare lucidare incrementale idle clicker pixel videogioco lofi lo-fi clean cleaning wash power wash salvage 8bit"
 };
 /* parole in più per la ricerca in inglese */
@@ -1152,7 +1177,7 @@ function corrisponde(g){
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 
 /* coppa grigia per chi ha platinato un gioco incrementale (record plat:true nelle sue statistiche) */
-const PLAT_KEY = { prato: "pr-stats", lustro: "lu-stats" };
+const PLAT_KEY = { prato: "pr-stats", lustro: "lu-stats", sgasata: "sg-stats" };
 const PLAT_SVG = '<svg viewBox="0 0 16 16" width="16" height="16" shape-rendering="crispEdges" aria-hidden="true"><path fill="#2a2633" d="M3 1h10v1h2v4h-1v1h-1v1h-1v1h-1v2h1v1h1v3H3v-3h1v-1h1V9H4V8H3V7H2V6H1V2h2z"/><path fill="#c9ced6" d="M4 2h8v5h-1v1h-1v1H6V8H5V7H4zM2 3h1v2H2zM13 3h1v2h-1zM7 10h2v1H7zM5 12h6v2H5z"/><path fill="#eef1f5" d="M5 3h2v3H6V4H5z"/><path fill="#8e96a3" d="M10 3h1v4h-1v1H9V7h1zM5 13h6v1H5z"/></svg>';
 function platinato(g){
   const k = PLAT_KEY[g.icona]; if (!k) return 0;
