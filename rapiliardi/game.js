@@ -250,7 +250,7 @@ function buildWorld(){
   W.rock={x:cx,y:cy-1};set(cx,cy-1,TT.DECO);set(cx+1,cy-1,TT.DECO)}
  // alberi sparsi fuori dalle zone
  const nearRoad=(x,y)=>{for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){const t=T[id(x+dx,y+dy)];if(t===TT.PATH||t===TT.GATE||t===TT.BRIDGE||t===TT.WATER)return true}return false};
- for(let y=4;y<WH-4;y++)for(let x=4;x<WW-4;x++){const k=id(x,y);if(Z[k]||T[k]!==TT.GRASS||nearRoad(x,y))continue;const ok=r()<.045;if(ok){T[k]=TT.TREE;W.trees.push({x,y,k:r()<.3?'pino':'tondo'})}}
+ for(let y=4;y<WH-4;y++)for(let x=4;x<WW-4;x++){const k=id(x,y);if(Z[k]||T[k]!==TT.GRASS||nearRoad(x,y))continue;const ok=r()<(y>300?.022:.032);if(ok){T[k]=TT.TREE;W.trees.push({x,y,k:r()<.3?'pino':'tondo'})}}
  for(let y=0;y<WH;y+=2)for(let x=0;x<WW;x+=2)if(T[id(x,y)]===TT.DECO&&(x<3||y<3||x>=WW-3||y>=WH-3))W.trees.push({x:x+(hash2(x,y)<.5?0:1),y,k:hash2(y,x)<.35?'pino':'tondo'});
  W.gates.forEach(g=>{for(let y=g.y;y<g.y+g.h;y++)for(let x=g.x;x<g.x+g.w;x++)T[id(x,y)]=TT.GATE});
  W.carts.forEach(c=>{for(let y=c.y;y<c.y+2;y++)for(let x=c.x;x<c.x+3;x++)T[id(x,y)]=TT.DECO});
@@ -914,7 +914,7 @@ function chunkInstances(){const list=[];scene.traverse(o=>{if(o.isInstancedMesh&
   for(const[key,ms]of cells){const n=new THREE.InstancedMesh(im.geometry,im.material,ms.length);ms.forEach((m,i)=>n.setMatrixAt(i,m));n.castShadow=im.castShadow;n.receiveShadow=im.receiveShadow;n.computeBoundingSphere();
    const[a,b]=key.split(',').map(Number);scene.add(n);DECO.push({m:n,cx:(a+.5)*C,cz:(b+.5)*C,r:gr,cast:im.castShadow,tree:im.userData.tree})}
   scene.remove(im)}}
-function decoLOD(px,pz){const sh=!!SC.Q.sh;for(const d of DECO){if(d.cx==null)continue;const dist=Math.hypot(d.cx-px,d.cz-pz);const big=d.r>1.2;d.m.visible=dist<(d.tree==='cards'?85:d.tree?140:big?100:32);d.m.castShadow=sh&&d.cast&&dist<(big?30:16)}}
+function decoLOD(px,pz){const sh=!!SC.Q.sh;for(const d of DECO){if(d.cx==null)continue;const dist=Math.hypot(d.cx-px,d.cz-pz);const big=d.r>1.2;d.m.visible=dist<(d.tree==='cards'?72:d.tree?130:big?100:32);d.m.castShadow=sh&&d.cast&&dist<(big?30:16)}}
 function moundGeo(){const g=new THREE.SphereGeometry(.24,16,7,0,Math.PI*2,0,Math.PI/2);g.scale(1,.2,1);const p=g.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i),y=p.getY(i);const n=(hash2(Math.round(x*40),Math.round(z*40))-.5)*.06;p.setXYZ(i,x+n,y+(y>.001?n*.6:0)-.012,z+n)}g.computeVertexNormals();return g}
 function buildObjects(){SC.carts=[];SC.chests=[];SC.stones=[];SC.fount=[];SC.targets=[];SC.statues=[];SC.gates=[];
  const at=(o,x,y,ry)=>{o.position.set(x*U,W.H[Math.floor(y)*WW+Math.floor(x)]||0,y*U);if(ry)o.rotation.y=ry;scene.add(o);return o};

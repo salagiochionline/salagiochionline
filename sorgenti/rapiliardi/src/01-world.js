@@ -184,7 +184,7 @@ function buildWorld(){
   W.rock={x:cx,y:cy-1};set(cx,cy-1,TT.DECO);set(cx+1,cy-1,TT.DECO)}
  // alberi sparsi fuori dalle zone
  const nearRoad=(x,y)=>{for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){const t=T[id(x+dx,y+dy)];if(t===TT.PATH||t===TT.GATE||t===TT.BRIDGE||t===TT.WATER)return true}return false};
- for(let y=4;y<WH-4;y++)for(let x=4;x<WW-4;x++){const k=id(x,y);if(Z[k]||T[k]!==TT.GRASS||nearRoad(x,y))continue;const ok=r()<.045;if(ok){T[k]=TT.TREE;W.trees.push({x,y,k:r()<.3?'pino':'tondo'})}}
+ for(let y=4;y<WH-4;y++)for(let x=4;x<WW-4;x++){const k=id(x,y);if(Z[k]||T[k]!==TT.GRASS||nearRoad(x,y))continue;const ok=r()<(y>300?.022:.032);if(ok){T[k]=TT.TREE;W.trees.push({x,y,k:r()<.3?'pino':'tondo'})}}
  for(let y=0;y<WH;y+=2)for(let x=0;x<WW;x+=2)if(T[id(x,y)]===TT.DECO&&(x<3||y<3||x>=WW-3||y>=WH-3))W.trees.push({x:x+(hash2(x,y)<.5?0:1),y,k:hash2(y,x)<.35?'pino':'tondo'});
  W.gates.forEach(g=>{for(let y=g.y;y<g.y+g.h;y++)for(let x=g.x;x<g.x+g.w;x++)T[id(x,y)]=TT.GATE});
  W.carts.forEach(c=>{for(let y=c.y;y<c.y+2;y++)for(let x=c.x;x<c.x+3;x++)T[id(x,y)]=TT.DECO});
