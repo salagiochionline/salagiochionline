@@ -36,7 +36,7 @@ function buildHUD(){const h=$('hud');h.innerHTML=`
 function hudTools(){const h=$('hTools');if(!h)return;const own=ownedTools();
  h.innerHTML=RAC.TOOLS.map((t,i)=>{const o=own.includes(t.id),lv=toolLv(t.id);return `<div class="slot ${gs.tool===t.id?'on':''} ${o?'':'lock'}" data-i="${i}"><span class="k">${i+1}</span>${icHTML(t.id)}<span class="ol">${t.n}</span>${o&&t.id!=='mani'?`<i class="lvp">${'●'.repeat(lv)}${'○'.repeat(RAC.TOOL_MAX-lv)}</i>`:''}</div>`}).join('')+
  `<div class="sep"></div><div class="slot ab ${ST.plane?'':'lock'}" id="hPlane"><span class="k">Q</span>${icHTML('biplano')}<span class="ol">Biplano</span><i class="cd"></i></div><div class="slot ab ${ST.call?'':'lock'}" id="hCall"><span class="k">F</span>${icHTML('📡')}<span class="ol">Richiamo</span><i class="cd"></i></div>`;
- h.querySelectorAll('.slot[data-i]').forEach(s=>s.onclick=()=>selectTool(+s.dataset.i));const p=$('hPlane'),c=$('hCall');if(p)p.onclick=()=>callPlane();if(c)c.onclick=()=>callRobots()}
+ h.querySelectorAll('.slot[data-i]').forEach(s=>{s.onclick=()=>selectTool(+s.dataset.i);s.addEventListener('touchstart',e=>{e.preventDefault();e.stopPropagation();selectTool(+s.dataset.i)},{passive:false})});const p=$('hPlane'),c=$('hCall');if(p)p.onclick=()=>callPlane();if(c)c.onclick=()=>callRobots()}
 function cheapest(){const l=[];for(const u of RAC.UPG){const lv=gs.up[u.id]||0;if(lv>=u.max)continue;l.push({u,lv,c:RAC.upCost(u,lv)})}l.sort((a,b)=>a.c-b.c);return l}
 let hudUpsT=0;
 function hudUps(){const el=$('hUps');if(!el)return;const l=cheapest().slice(0,3);

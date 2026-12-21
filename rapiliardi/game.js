@@ -1519,7 +1519,7 @@ function buildHUD(){const h=$('hud');h.innerHTML=`
 function hudTools(){const h=$('hTools');if(!h)return;const own=ownedTools();
  h.innerHTML=RAC.TOOLS.map((t,i)=>{const o=own.includes(t.id),lv=toolLv(t.id);return `<div class="slot ${gs.tool===t.id?'on':''} ${o?'':'lock'}" data-i="${i}"><span class="k">${i+1}</span>${icHTML(t.id)}<span class="ol">${t.n}</span>${o&&t.id!=='mani'?`<i class="lvp">${'●'.repeat(lv)}${'○'.repeat(RAC.TOOL_MAX-lv)}</i>`:''}</div>`}).join('')+
  `<div class="sep"></div><div class="slot ab ${ST.plane?'':'lock'}" id="hPlane"><span class="k">Q</span>${icHTML('biplano')}<span class="ol">Biplano</span><i class="cd"></i></div><div class="slot ab ${ST.call?'':'lock'}" id="hCall"><span class="k">F</span>${icHTML('📡')}<span class="ol">Richiamo</span><i class="cd"></i></div>`;
- h.querySelectorAll('.slot[data-i]').forEach(s=>s.onclick=()=>selectTool(+s.dataset.i));const p=$('hPlane'),c=$('hCall');if(p)p.onclick=()=>callPlane();if(c)c.onclick=()=>callRobots()}
+ h.querySelectorAll('.slot[data-i]').forEach(s=>{s.onclick=()=>selectTool(+s.dataset.i);s.addEventListener('touchstart',e=>{e.preventDefault();e.stopPropagation();selectTool(+s.dataset.i)},{passive:false})});const p=$('hPlane'),c=$('hCall');if(p)p.onclick=()=>callPlane();if(c)c.onclick=()=>callRobots()}
 function cheapest(){const l=[];for(const u of RAC.UPG){const lv=gs.up[u.id]||0;if(lv>=u.max)continue;l.push({u,lv,c:RAC.upCost(u,lv)})}l.sort((a,b)=>a.c-b.c);return l}
 let hudUpsT=0;
 function hudUps(){const el=$('hUps');if(!el)return;const l=cheapest().slice(0,3);
@@ -1710,7 +1710,7 @@ function stopGame(){if(!RUN)return;RUN=false;gs.pos={x:PL.x,z:PL.z,yaw:PL.yaw};g
 const DYN={acc:0,n:0,t:0,pr:null};
 function dynRes(ms){if(document.hidden||PAUSED)return;if(DYN.pr==null)DYN.pr=renderer.getPixelRatio();DYN.acc+=ms;DYN.n++;DYN.t+=ms;if(DYN.t<1500)return;const avg=DYN.acc/DYN.n;DYN.acc=DYN.n=DYN.t=0;
  let p=DYN.pr;const max=Math.min(devicePixelRatio,SC.Q.pr);if(avg>22&&p>.5)p=Math.max(.5,p-(avg>40?.25:.12));else if(avg<13&&p<max)p=Math.min(max,p+.08);if(Math.abs(p-DYN.pr)>.01){DYN.pr=p;renderer.setPixelRatio(p);SC.composer.setPixelRatio(p);resize()}}
-function loop(ts){if(!RUN||window.__noloop)return;requestAnimationFrame(loop);const rawMs=ts-lastTs;let dt=Math.min(.05,rawMs/1000||0);lastTs=ts;frameN++;if(rawMs>0&&rawMs<500)dynRes(rawMs);
+function loop(ts){if(!RUN||window.__noloop)return;requestAnimationFrame(loop);const rawMs=ts-lastTs;let dt=Math.max(0,Math.min(.05,rawMs/1000||0));lastTs=ts;frameN++;if(rawMs>0&&rawMs<500)dynRes(rawMs);
  const live=!PAUSED&&!UI.open&&!FIN.on;
  if(live){TIME+=dt;gs.play+=dt;updatePlayer(dt);updateAim();updateTools(dt);updateProjectiles(dt);updateRobots(dt,TIME);updateWorld(dt,TIME);updatePlane(dt);updateTgt(dt);animMandVM(TIME);
   if(shake>0){camera.position.x+=(Math.random()-.5)*shake;camera.position.y+=(Math.random()-.5)*shake;shake=Math.max(0,shake-dt*.8)}}
