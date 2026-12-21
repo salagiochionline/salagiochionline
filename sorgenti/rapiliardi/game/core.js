@@ -87,7 +87,7 @@ RAC.toolPow=(gs,id)=>{const t=RAC.TOOLS.find(x=>x.id===id),l=id==='mani'?1:(gs.t
 const SAVE_KEY='rapiliardi-salvataggio-v1',STATS_KEY='ra-stats';
 RAC.SAVE_KEY=SAVE_KEY;RAC.STATS_KEY=STATS_KEY;
 function fresh(){return {ver:1,ep:0,season:1,r:0,earned:0,up:{},tools:{mani:1},tool:'mani',keys:[],gates:{},secDone:{},secRw:{},harv:'',
- stones:[],chests:[],statues:[],targets:[],founts:[],carts:[],rock:false,oro:false,juice:false,fin:{},
+ stones:[],chests:[],statues:[],targets:[],founts:[],carts:[],rock:false,oro:false,juice:false,fin:{},mandBag:0,
  cnt:{pulled:0,robo:0,crit:0,combo:0,bombs:0,mand:0,plane:0,call:0,walk:0,chests:0,best:0},ach:{},pos:null,play:0,rrate:0,
  set:{mus:60,sfx:80,qual:0,sens:50,inv:false},ts:0}}
 RAC.fresh=fresh;

@@ -31,7 +31,7 @@ function buildHUD(){const h=$('hud');h.innerHTML=`
  <div class="zban gold" id="hZban"></div>
  <div class="floats" id="hFloats"></div>
  <div class="trophy wood" id="hTrophy"></div>
- <div class="carry wood" id="hCarry"><img src="${ICONS.mand}" alt=""><span class="ol">Mandragola in mano: portala su una pietra spenta</span></div>`;
+ <div class="carry wood" id="hCarry"><img src="${ICONS.mand}" alt=""><span class="ol" id="hCarryT"></span></div>`;
  hudTools();hudUps();$('hSide').onclick=()=>openShop()}
 function hudTools(){const h=$('hTools');if(!h)return;const own=ownedTools();
  h.innerHTML=RAC.TOOLS.map((t,i)=>{const o=own.includes(t.id),lv=toolLv(t.id);return `<div class="slot ${gs.tool===t.id?'on':''} ${o?'':'lock'}" data-i="${i}"><span class="k">${i+1}</span>${icHTML(t.id)}<span class="ol">${t.n}</span>${o&&t.id!=='mani'?`<i class="lvp">${'●'.repeat(lv)}${'○'.repeat(RAC.TOOL_MAX-lv)}</i>`:''}</div>`}).join('')+
@@ -68,7 +68,7 @@ function updateHUD(dt){if(!$('hMoney'))return;
  // buff
  const bl=[];if(BUFF.spd>TIME)bl.push('💨 Corsa '+Math.ceil(BUFF.spd-TIME)+'s');if(BUFF.pull>TIME)bl.push('💪 Forza x2 '+Math.ceil(BUFF.pull-TIME)+'s');if(BUFF.oro>TIME)bl.push('✨ Rape x3 '+Math.ceil(BUFF.oro-TIME)+'s');if(BUFF.mag>TIME)bl.push('🖐️ Braccia lunghe '+Math.ceil(BUFF.mag-TIME)+'s');
  if(CALL.on>TIME)bl.push('📡 Richiamo '+Math.ceil(CALL.on-TIME)+'s');bl.push('🤖 '+ROB.length+' robot');sH('hBuffs',bl.map(b=>`<div class="ol">${b}</div>`).join(''));
- $('hCarry').classList.toggle('on',MAND.carry);
+ $('hCarry').classList.toggle('on',gs.mandBag>0);if(gs.mandBag>0){const nz=nextStoneZone();sT('hCarryT',(gs.mandBag>1?gs.mandBag+' mandragole nel sacco':'1 mandragola nel sacco')+(nz?' · pietre spente in '+RAC.ZN[nz]:' · le prossime pietre sono in una zona ancora chiusa'))}
  hudUpsT+=dt;if(hudUpsT>.5){hudUpsT=0;hudUps()}
  drawMini()}
 

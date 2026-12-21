@@ -8,7 +8,7 @@ const SEC={cnt:[],tot:[],first:[]};
 let ZONE=1,lastPlantZone=1;                   // zona dove sei / ultima zona con piante
 function refreshST(){ST=RAC.derive(gs)}
 const zoneAt=k=>k<0?0:W.Z[k];
-const hpOf=k=>RAC.ZH[W.Z[k]]*(PS.spec[k]===2?4:1);
+const hpOf=k=>RAC.ZH[W.Z[k]]*(PS.spec[k]===2?2.5:1);
 const valOf=k=>RAC.ZV[W.Z[k]]*ST.V;
 
 /* --- bitset dei campi già raccolti almeno una volta (si salva come testo base64) --- */
@@ -62,8 +62,8 @@ function harvest(k,src,fx){if(!PS.ripe[k])return 0;PS.ripe[k]=0;PS.dmg[k]=0;cons
  if(!PS.harv[k]){PS.harv[k]=1;const s=W.S[k];SEC.cnt[s]++;if(SEC.cnt[s]>=SEC.tot[s])sectionDone(s)}
  if(fx!==false)harvestFX(k,src,v,crit);
  if(sp===1){gs.cnt.bombs++;explode(plantPos(k,new THREE.Vector3()),2.6,ST.P*25,'b')}
- if(sp===2){MAND.carry=true;MAND.active=-1;MAND.zone=z;carryMandrake(true);toast('Hai strappato la mandragola! Portala su una pietra spenta e premi E.','mand')}
- if(src!=='r'&&z>=2&&z<=6&&MAND.active<0&&!MAND.carry){MAND.since++;if(MAND.since>=Math.round(140/(1+.3*ST.luck)))trySpawnMandrake(z)}
+ if(sp===2){gs.mandBag=(gs.mandBag||0)+1;MAND.active=-1;MAND.zone=z;carryMandrake(true);const nz=nextStoneZone();toast(nz?(nz===ZONE?'Hai strappato la mandragola! Portala su una pietra spenta qui vicino e premi E.':'Hai strappato la mandragola! Le pietre spente più vicine sono in '+RAC.ZN[nz]+': la tieni nel sacco finché non ci arrivi.'):'Hai strappato la mandragola! Tienila nel sacco: le prossime pietre sono in una zona che devi ancora aprire.','mand');RAC.save()}
+ if(src!=='r'&&z>=2&&z<=6&&MAND.active<0&&RAC.cnt(gs.stones)+(gs.mandBag||0)<W.stones.length){MAND.since++;if(MAND.since>=Math.round(140/(1+.3*ST.luck)))trySpawnMandrake(z)}
  return v}
 // danno a una pianta: se supera la durezza, si strappa
 function hit(k,amount,src,fx){if(k<0||!PS.ripe[k])return false;if(PS.spec[k]===2&&src==='r')return false;PS.dmg[k]+=amount;if(PS.dmg[k]>=hpOf(k)){harvest(k,src,fx);return true}return false}
@@ -81,6 +81,8 @@ function sectionDone(s){if(gs.secDone[s])return;gs.secDone[s]=1;const sc=W.secs[
  if(Object.keys(gs.secDone).length>=W.secs.length)award('campi');RAC.save()}
 
 /* --- mandragola --- */
+// zona aperta con pietre spente: prima quella dove sei, poi la più bassa
+function nextStoneZone(){const zs=[];W.stones.forEach((s,i)=>{if(!gs.stones[i]&&RAC.zoneOpen(gs,s.z))zs.push(s.z)});if(!zs.length)return 0;return zs.includes(ZONE)?ZONE:Math.min(...zs)}
 function trySpawnMandrake(z){if(!W.stones.some((s,i)=>!gs.stones[i]))return;const c=[];const px=camera.position.x,pz=camera.position.z;
  for(let i=0;i<300&&c.length<1;i++){const k=W.PL[Math.floor(Math.random()*W.PL.length)];if(W.Z[k]!==z||!PS.ripe[k]||PS.spec[k])continue;const v=plantPos(k,new THREE.Vector3());if(Math.hypot(v.x-px,v.z-pz)<7)continue;c.push(k)}
  if(!c.length)return;MAND.since=0;MAND.active=c[0];setSpecial(c[0],2);sfx.scream(.5);toast('Una mandragola è spuntata nel campo! Segui il lamento (e la luce viola).','mand')}
