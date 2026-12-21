@@ -179,7 +179,7 @@ function buildWorld(){
  {const z=ZONES[7];zrect(z.x0,z.y0,z.x1,z.y1,7);frame(z.x0,z.y0,z.x1,z.y1,TT.WALL);frame(z.x0+1,z.y0+1,z.x1-1,z.y1-1,TT.WALL);
   for(let y=8;y<=42;y++)for(let x=80;x<=144;x++){const bx=(x-81)%8,by=(y-9)%7;set(x,y,(bx<6&&by<5&&x>=81&&x<=143&&y>=9&&y<=41)?TT.SOIL:TT.PATH)}
   rect(106,18,118,30,TT.PATH);W.juice={x:110,y:22};rect(110,22,114,25,TT.DECO);
-  rect(110,45,114,46,TT.PATH);W.gates.push({x:110,y:44,w:5,h:1,key:'pietre',z:7,grande:true});
+  rect(110,43,114,43,TT.PATH);rect(110,45,114,46,TT.PATH);W.gates.push({x:110,y:44,w:5,h:1,key:'pietre',z:7,grande:true});
   W.carts.push({x:100,y:42,z:7,own:1});rect(100,42,102,43,TT.PATH);
   const sx=[[80,112,'Il giardino d\'oro a ovest','inc'],[113,144,'Il giardino d\'oro a est','fin']];
   sx.forEach(([a,b,n,rw])=>{const si=W.secs.length;W.secs.push({z:7,n,rw});for(let y=8;y<=42;y++)for(let x=a;x<=b;x++)S[id(x,y)]=si})}
@@ -718,7 +718,7 @@ function buildScene(container,q){const Q=QUAL[q||0];SC.Q=Q;
  }
  {const[a,b]=splatCanvases();TEX.splatA=canvasTex(a);TEX.splatA.colorSpace=THREE.NoColorSpace;TEX.splatB=canvasTex(b);TEX.splatB.colorSpace=THREE.NoColorSpace}
  TEX.leaf=texRep(leafCanvas('#3f9a48','#6cc868','#256b2f',4),2.5);TEX.rock=texRep(rockCanvas('#8f857c',31,true));TEX.crock=texRep(rockCanvas('#4a3c38',33,true));TEX.brick=texRep(brickCanvas());
- buildSky();SC.sky.visible=false;buildSkyHDR();buildTerrain();buildBlocks();buildTreesAsset();buildRocksAsset();buildPlantsInst();buildObjects();buildWater();buildDecoAsset();buildHedgeCards();
+ buildSky();SC.sky.visible=false;buildSkyHDR();buildTerrain();buildBlocks();buildRockWalls();fitTrees();buildTreesAsset();buildRocksAsset();buildPlantsInst();buildObjects();buildWater();buildDecoAsset();buildHedgeCards();
  SC.grass=new Map();SC.grassMat=grassMaterial();
 }
 function buildSkyHDR(){const pm=new THREE.PMREMGenerator(renderer);scene.environment=pm.fromEquirectangular(ENVTEX).texture;scene.environmentIntensity=.75;scene.background=SKYTEX;scene.backgroundIntensity=1;
@@ -743,10 +743,14 @@ function groundMat(force){const m=new THREE.MeshStandardMaterial({roughness:.96}
 function buildTerrain(){const P=[],N=[],UV=[],I=[],CP=[],CN=[],CU=[],CI=[];
  const quad=(arr,nar,uvr,ia,a,b,c,d,n,uvs)=>{const o=arr.length/3;arr.push(...a,...b,...c,...d);for(let i=0;i<4;i++)nar.push(...n);uvr.push(...uvs);ia.push(o,o+2,o+1,o+1,o+2,o+3)};
  for(let y=0;y<WH;y++)for(let x=0;x<WW;x++){const k=y*WW+x,h=W.H[k],x0=x*U,x1=(x+1)*U,z0=y*U,z1=(y+1)*U;
-  const t=W.T[k];if((t===TT.SOIL||t===TT.SAND||t===TT.CAVE)&&W.Z[k]){const prof=[[0,-.035],[.18,.02],[.35,.07],[.5,.09],[.65,.07],[.82,.02],[1,-.035]];const o=P.length/3;
+  const t=W.T[k];if((t===TT.SOIL||t===TT.SAND||t===TT.CAVE)&&W.Z[k]){const prof=[[0,0],[.18,.02],[.35,.07],[.5,.09],[.65,.07],[.82,.02],[1,0]];const o=P.length/3;
    for(const[fz,dh]of prof){const slope=0;const zz=z0+fz*U;P.push(x0,h+dh,zz,x1,h+dh,zz);UV.push(x/WW,1-(y+fz)/WH,(x+1)/WW,1-(y+fz)/WH)}
    for(let i=0;i<prof.length;i++){const a=prof[Math.max(0,i-1)],b=prof[Math.min(prof.length-1,i+1)];const dz=(b[0]-a[0])*U,dy=b[1]-a[1];const l=Math.hypot(dz,dy);N.push(0,dz/l,-dy/l,0,dz/l,-dy/l)}
-   for(let i=0;i<prof.length-1;i++){const a=o+i*2;I.push(a,a+2,a+1,a+1,a+2,a+3)}}
+   for(let i=0;i<prof.length-1;i++){const a=o+i*2;I.push(a,a+2,a+1,a+1,a+2,a+3)}
+   // fianchi del solco verso caselle che non sono solco: chiudono il buco sotto la cresta
+   for(const[sx,xx]of[[-1,x0],[1,x1]]){const kn=k+sx,tn=W.T[kn];if((tn===TT.SOIL||tn===TT.SAND||tn===TT.CAVE)&&W.Z[kn]&&Math.abs(W.H[kn]-h)<.01)continue;
+    for(let i=0;i<prof.length-1;i++){const[f0,d0]=prof[i],[f1,d1]=prof[i+1];if(d0<=0&&d1<=0)continue;const oo=P.length/3,za=z0+f0*U,zb=z0+f1*U;
+     P.push(xx,h+Math.max(0,d0),za,xx,h+Math.max(0,d1),zb,xx,h-.05,za,xx,h-.05,zb);for(let q=0;q<4;q++)N.push(sx,0,0);UV.push(x/WW,1-(y+f0)/WH,x/WW,1-(y+f1)/WH,x/WW,1-(y+f0)/WH,x/WW,1-(y+f1)/WH);I.push(oo,oo+2,oo+1,oo+1,oo+2,oo+3)}}}
   else quad(P,N,UV,I,[x0,h,z0],[x1,h,z0],[x0,h,z1],[x1,h,z1],[0,1,0],[x/WW,1-y/WH,(x+1)/WW,1-y/WH,x/WW,1-(y+1)/WH,(x+1)/WW,1-(y+1)/WH]);
   // pareti verso le caselle più basse
   const nb=[[0,-1,[x0,z0],[x1,z0],[0,0,-1]],[0,1,[x1,z1],[x0,z1],[0,0,1]],[-1,0,[x0,z1],[x0,z0],[-1,0,0]],[1,0,[x1,z0],[x1,z1],[1,0,0]]];
@@ -755,7 +759,7 @@ function buildTerrain(){const P=[],N=[],UV=[],I=[],CP=[],CN=[],CU=[],CI=[];
  const mkGeo=(p,n,u,i)=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(n,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(u,2));g.setIndex(i);return g};
  const gm=groundMat(false);
  SC.ground=new THREE.Mesh(mkGeo(P,N,UV,I),gm);SC.ground.receiveShadow=true;scene.add(SC.ground);
- if(CP.length){const cm=new THREE.MeshStandardMaterial({map:PT.old_stone_wall.diff,normalMap:PT.old_stone_wall.nor,roughness:.95});const cl=new THREE.Mesh(mkGeo(CP,CN,CU,CI),cm);cl.receiveShadow=true;cl.castShadow=true;scene.add(cl)}}
+ if(CP.length){const cm=new THREE.MeshStandardMaterial({map:PT.old_stone_wall.diff,normalMap:PT.old_stone_wall.nor,roughness:.95,side:THREE.DoubleSide});const cl=new THREE.Mesh(mkGeo(CP,CN,CU,CI),cm);cl.receiveShadow=true;cl.castShadow=true;scene.add(cl)}}
 function buildBlocks(){const hedge=[],rock=[],rockV=[],crock=[],mesa=[],wall=[],fence=[],curb=[];const T=W.T;
  // distanza dal bordo delle mesas (più alte al centro)
  const md=new Float32Array(WW*WH);{const q=[];for(let k=0;k<WW*WH;k++){if(T[k]===TT.MESA){const x=k%WW,y=(k-x)/WW;let edge=false;for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const t=T[(y+dy)*WW+x+dx];if(t!==TT.MESA)edge=true}md[k]=edge?1:0;if(edge)q.push(k)}else md[k]=-1}
@@ -930,11 +934,11 @@ function buildTreesAsset(){const M_=treeMats();const protos={tondo:[0,1,2].map(i
  const buckets=new Map();for(const t of W.trees){const n=protos[t.k].length,v=Math.floor(hash2(t.x,t.y)*n),key=t.k+v;if(!buckets.has(key))buckets.set(key,[]);buckets.get(key).push(t)}
  const m4=new THREE.Matrix4(),q=new THREE.Quaternion(),s=new THREE.Vector3(),p=new THREE.Vector3(),e=new THREE.Euler();
  for(const[key,list]of buckets){const kind=key.slice(0,-1),pr=protos[kind][+key.slice(-1)];const ims=[new THREE.InstancedMesh(pr.trunk,M_.bark,list.length),new THREE.InstancedMesh(pr.core,M_.core,list.length),new THREE.InstancedMesh(pr.cards,kind==='pino'?M_.leafB:M_.leaf,list.length)];
-  list.forEach((t,i)=>{const border=t.x<3||t.y<3||t.x>=WW-3||t.y>=WH-3;const sc=(border?1.5:1.05)*(.85+hash2(t.y,t.x)*.45);e.set(0,hash2(t.x+1,t.y)*6.28,0);q.setFromEuler(e);s.set(sc,sc*(.9+hash2(t.x,t.y+3)*.25),sc);p.set((t.x+.5)*U,W.H[t.y*WW+t.x],(t.y+.5)*U);m4.compose(p,q,s);ims.forEach(im=>im.setMatrixAt(i,m4))});
+  list.forEach((t,i)=>{const border=t.x<3||t.y<3||t.x>=WW-3||t.y>=WH-3;const sc=t.sc||(border?1.5:1.05)*(.85+hash2(t.y,t.x)*.45);e.set(0,hash2(t.x+1,t.y)*6.28,0);q.setFromEuler(e);s.set(sc,sc*(.9+hash2(t.x,t.y+3)*.25),sc);p.set((t.x+.5)*U,W.H[t.y*WW+t.x],(t.y+.5)*U);m4.compose(p,q,s);ims.forEach(im=>im.setMatrixAt(i,m4))});
   ims.forEach(im=>{im.castShadow=true;im.receiveShadow=true;scene.add(im)})}
  // colline oltre il bordo
- const hills=[];const r=rng(9);for(let i=0;i<60;i++){const side=i%4,a=r();let x,z;if(side===0){x=a*WW*U;z=-6-r()*10}else if(side===1){x=a*WW*U;z=WH*U+6+r()*10}else if(side===2){x=-6-r()*10;z=a*WH*U}else{x=WW*U+6+r()*10;z=a*WH*U}
-  const g=blob(8+r()*8,2,i,.15,true);g.scale(1,.45,1);g.translate(x,-1,z);vcol(g,(c,xx,yy)=>c.copy(C3('#4a7a35')).lerp(C3('#86a95a'),clamp(yy/6,0,1)));hills.push(g)}
+ const hills=[];const r=rng(9);for(let i=0;i<60;i++){const side=i%4,a=r(),off=r()*10,rad=8+r()*8;const o=rad*1.18+off-.5;/* le colline restano fuori dalla mappa: prima entravano nei campi di bordo */let x,z;if(side===0){x=a*WW*U;z=-o}else if(side===1){x=a*WW*U;z=WH*U+o}else if(side===2){x=-o;z=a*WH*U}else{x=WW*U+o;z=a*WH*U}
+  const g=blob(rad,2,i,.15,true);g.scale(1,.45,1);g.translate(x,-1,z);vcol(g,(c,xx,yy)=>c.copy(C3('#4a7a35')).lerp(C3('#86a95a'),clamp(yy/6,0,1)));hills.push(g)}
  {const F=foliageTex();const hm=new THREE.MeshStandardMaterial({map:canvasTex(F.dense,true),vertexColors:true,roughness:.95,color:'#9ab088'});hm.map.wrapS=hm.map.wrapT=THREE.RepeatWrapping;triplanar(hm,.35);scene.add(new THREE.Mesh(merge(hills),hm))}}
 /* rocce, mesas, grotta e decorazioni */
 function buildRocksAsset(){const T=W.T,r=rng(31);const cliff=[],boulder=[],bould2=[],caveR=[],caveR2=[],smallR=[];
@@ -944,17 +948,17 @@ function buildRocksAsset(){const T=W.T,r=rng(31);const cliff=[],boulder=[],bould
   if(t===TT.CWALL&&x%3===0&&y%3===0){const z=ZONES[5],outer=x<=z.x0+1||x>=z.x1-1||y<=z.y0+1||y>=z.y1-1;(outer?caveR:caveR2).push({x:cx,y:-.1,z:cz,ry:r()*6.28,s:.75+r()*.3,sy:1.7+r()*.4})}
   if(t===TT.ROCK){const z=W.Z[k];const border=z===4&&(x<=7||y<=7||x>=69||y>=43);if(border){if(x%4===0&&y%4===0||(x%4===0&&(y<=7||y>=43))||(y%4===0&&(x<=7||x>=69)))cliff.push({x:cx,y:y>=43?-.8:-.2,z:cz,ry:r()*6.28,s:.3+r()*.15,sy:y>=43?.5:1.1})}
    else smallR.push({x:cx,y:W.H[k],z:cz,ry:r()*6.28,s:.22+r()*.12})}}
- instAsset('namaqualand_cliff_01',cliff);instAsset('namaqualand_boulder_04',boulder);
- const dark=m=>{m=m.clone();m.color=new THREE.Color('#8a8580');return m};instAsset('namaqualand_boulder_04',caveR,{mat:m=>{m=m.clone();m.color=new THREE.Color('#b0a89c');return m}});instAsset('namaqualand_boulder_04',caveR2,{mat:dark});
- instAsset('namaqualand_boulder_02',smallR);
+ instAsset('namaqualand_cliff_01',fitRocks('namaqualand_cliff_01',cliff));instAsset('namaqualand_boulder_04',fitRocks('namaqualand_boulder_04',boulder));
+ const dark=m=>{m=m.clone();m.color=new THREE.Color('#8a8580');return m};instAsset('namaqualand_boulder_04',fitRocks('namaqualand_boulder_04',caveR),{mat:m=>{m=m.clone();m.color=new THREE.Color('#b0a89c');return m}});instAsset('namaqualand_boulder_04',fitRocks('namaqualand_boulder_04',caveR2),{mat:dark});
+ instAsset('namaqualand_boulder_02',fitRocks('namaqualand_boulder_02',smallR));
  // rocce sul tetto della grotta
- const z=ZONES[5],top=[];for(let i=0;i<40;i++)top.push({x:(z.x0+r()*(z.x1-z.x0))*U,y:3.9,z:(z.y0+r()*(z.y1-z.y0))*U,ry:r()*6.28,s:.6+r()*.6});instAsset('namaqualand_boulder_02',top);
+ const z=ZONES[5],top=[];for(let i=0;i<40;i++){const o={x:(z.x0+r()*(z.x1-z.x0))*U,y:3.9,z:(z.y0+r()*(z.y1-z.y0))*U,ry:r()*6.28,s:.6+r()*.6};/* sassi sul tetto: tolti, la parete ora è un rilievo continuo */}
 }
 function buildDecoAsset(){const T=W.T,r=rng(57);const near=(x,y,d)=>{for(let dy=-d;dy<=d;dy++)for(let dx=-d;dx<=d;dx++){const t=T[(y+dy)*WW+x+dx];if(t===TT.PATH||t===TT.SOIL||t===TT.GATE||t===TT.DECO&&W.Z[(y+dy)*WW+x+dx])return true}return false};
  const L={grass_medium_02:[],fern_02:[],shrub_04:[],dandelion_01:[],nettle_plant:[],weed_plant_02:[],celandine_01:[],grass_bermuda_01:[],grass_medium_01:[]};
  for(let y=3;y<WH-3;y++)for(let x=3;x<WW-3;x++){const k=y*WW+x,t=T[k];if(t!==TT.GRASS&&t!==TT.FENCE)continue;const h=hash2(x*3,y*7);
   if(t===TT.FENCE){if(h<.35)L.grass_medium_01.push({x:(x+.5)*U,y:0,z:(y+.5)*U,ry:r()*6.28,s:.35+r()*.2});continue}
-  if(near(x,y,1)&&h>.12)continue;
+  if(near(x,y,1)&&h>.12)continue;if(h<.08&&near(x,y,2))continue;
   const o={x:(x+r())*U,y:W.H[k],z:(y+r())*U,ry:r()*6.28,s:1};
   if(h<.035){o.s=.8+r()*.5;L.grass_medium_02.push(o)}else if(h<.045){o.s=.5+r()*.3;L.fern_02.push(o)}else if(h<.06){o.s=.8+r()*.4;L.dandelion_01.push(o)}else if(h<.068){o.s=.9;L.nettle_plant.push(o)}else if(h<.08){o.s=.8;L.weed_plant_02.push(o)}else if(h<.09){o.s=.9;L.celandine_01.push(o)}else if(h<.11){o.s=1;L.grass_bermuda_01.push(o)}}
  for(const n in L)instAsset(n,L[n],{cast:n==='fern_02'||n==='grass_medium_02'});
@@ -974,6 +978,66 @@ function buildHedgeCards(){const T=W.T,r=rng(77),cards=[];for(let y=0;y<WH;y++)f
   for(const[fx,fz]of faces)for(let i=0;i<5;i++){const p=new THREE.PlaneGeometry(.5,.5);quad(p,Math.floor(r()*4));p.rotateY(Math.atan2(fx,fz)+(r()-.5)*.8);p.rotateX((r()-.5)*.8);p.translate(cx+fx*(U/2+.02)+(fz?(r()-.5)*U:0),.2+r()*(h-.2),cz+fz*(U/2+.02)+(fx?(r()-.5)*U:0));const sh=.55+r()*.45;vcol(p,c=>c.setRGB(sh,sh,sh));cards.push(p)}
   for(let i=0;i<3;i++){const p=new THREE.PlaneGeometry(.5,.5);quad(p,Math.floor(r()*4));p.rotateX(-Math.PI/2+(r()-.5)*.9);p.rotateY(r()*6.28);p.translate(cx+(r()-.5)*U,h+.02+r()*.06,cz+(r()-.5)*U);vcol(p,c=>c.setRGB(1,1,1));cards.push(p)}}
  if(!cards.length)return;SC.hedge.material=treeMats().hedge;const m=new THREE.Mesh(merge(cards),treeMats().leaf);m.castShadow=true;m.receiveShadow=true;scene.add(m)}
+/* ===================== PARETI DI ROCCIA E COSE CHE NON DEVONO INVADERE I CAMPI (21/12 sera) =====================
+   Moira: "nelle grotte le rocce certe si trapassano, certe no, in certi spazi non puoi accedere",
+   "nelle terrazze ci sono dei fori", "quel cespuglio è in tutte le zone".
+   Regola: quello che si vede deve coincidere con quello che blocca (le caselle BLOCK).
+   - Le caselle di roccia (grotta, mesas, bordo e sassi delle terrazze) diventano una parete continua
+     (un rilievo fatto a 3 campioni per casella) che sale proprio sul bordo della casella bloccata.
+   - Massi, alberi ed erbe alte si rimpiccioliscono (o spariscono) se sporgerebbero su caselle dove si cammina. */
+const WALL_S=3;// campioni per casella
+function vnoise(x,z){const xi=Math.floor(x),zi=Math.floor(z),fx=x-xi,fz=z-zi,sx=fx*fx*(3-2*fx),sz=fz*fz*(3-2*fz);
+ const a=hash2(xi,zi),b=hash2(xi+1,zi),c=hash2(xi,zi+1),d=hash2(xi+1,zi+1);return lerp(lerp(a,b,sx),lerp(c,d,sx),sz)}
+function wfbm(x,z){return vnoise(x,z)*.6+vnoise(x*2.3+17,z*2.3+5)*.28+vnoise(x*5.1+3,z*5.1+11)*.12}
+/* casella su cui si può stare (o vedere fino a terra): quella che una roccia non deve coprire */
+function openTile(k){const t=W.T[k];return !BLOCK[t]&&t!==TT.WATER}
+/* distanza (m) da (px,pz) alla casella aperta più vicina, cercando fino a rad caselle */
+function distOpen(px,pz,rad){const tx=Math.floor(px/U),tz=Math.floor(pz/U);let best=rad*U;
+ for(let dy=-rad;dy<=rad;dy++)for(let dx=-rad;dx<=rad;dx++){const x=tx+dx,y=tz+dy;if(x<0||y<0||x>=WW||y>=WH)continue;if(!openTile(y*WW+x))continue;
+  const qx=clamp(px,x*U,(x+1)*U),qz=clamp(pz,y*U,(y+1)*U);const d=Math.hypot(px-qx,pz-qz);if(d<best)best=d}return best}
+/* distanza (m) dalla casella con una rapa più vicina */
+function distPlant(px,pz,rad){const tx=Math.floor(px/U),tz=Math.floor(pz/U);let best=rad*U;
+ for(let dy=-rad;dy<=rad;dy++)for(let dx=-rad;dx<=rad;dx++){const x=tx+dx,y=tz+dy;if(x<0||y<0||x>=WW||y>=WH)continue;const k=y*WW+x;if(!W.P[k]&&W.T[k]!==TT.SOIL)continue;
+  const qx=clamp(px,x*U,(x+1)*U),qz=clamp(pz,y*U,(y+1)*U);const d=Math.hypot(px-qx,pz-qz);if(d<best)best=d}return best}
+const _radC={};function assetRadius(name){if(_radC[name]!=null)return _radC[name];let r=0;for(const p of partsOf(name)){const a=p.geo.attributes.position;for(let i=0;i<a.count;i++)r=Math.max(r,Math.hypot(a.getX(i),a.getZ(i)))}return _radC[name]=r||1}
+/* tiene solo i massi che stanno dentro la roccia: li rimpicciolisce finché non toccano caselle aperte */
+function fitRocks(name,list,slack){const R=assetRadius(name),out=[];slack=slack||1.25;
+ for(const o of list){const free=distOpen(o.x,o.z,10);const sMax=free*slack/R;const s=Math.min(o.s,sMax);if(s<o.s*.4||s<.05)continue;const f=s/o.s;o.s=s;if(o.sy)o.sy=o.sy;out.push(o)}return out}
+
+/* il rilievo: types = funzione (k)→true se la casella fa parte della parete; hw(k,d,x,z) altezza sopra il pavimento */
+function rockWall(isW,hw,col,zone,mat){const z=zone,X0=Math.max(0,z.x0-1),Y0=Math.max(0,z.y0-1),X1=Math.min(WW-1,z.x1+1),Y1=Math.min(WH-1,z.y1+1);
+ const nx=(X1-X0+1)*WALL_S,ny=(Y1-Y0+1)*WALL_S,S=WALL_S,du=U/S;const kind=new Int8Array(nx*ny);// 0 niente, 1 parete, 2 anello (bordo sepolto)
+ const tileAt=(i,j)=>(Y0+Math.floor(j/S))*WW+X0+Math.floor(i/S);
+ for(let j=0;j<ny;j++)for(let i=0;i<nx;i++)if(isW(tileAt(i,j)))kind[j*nx+i]=1;
+ for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){if(kind[j*nx+i])continue;let nb=false;for(let b=-1;b<=1&&!nb;b++)for(let a=-1;a<=1;a++){const ii=i+a,jj=j+b;if(ii<0||jj<0||ii>=nx||jj>=ny)continue;if(kind[jj*nx+ii]===1){nb=true;break}}if(nb)kind[j*nx+i]=2}
+ const idx=new Int32Array(nx*ny).fill(-1),P=[],C=[],I=[],c=new THREE.Color();
+ for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const q=j*nx+i;if(!kind[q])continue;const k=tileAt(i,j);let px=X0*U+(i+.5)*du,pz=Y0*U+(j+.5)*du,py;
+  if(kind[q]===1){const d=distOpen(px,pz,7);const h=hw(k,d,px,pz);const prof=.55+.45*Math.min(1,d/.7);py=W.H[k]+h*prof+(wfbm(px*1.7,pz*1.7)-.5)*.35*Math.min(1,d/.35);
+   if(d>.3){px+=(hash2(i*3+1,j*7)-.5)*.09;pz+=(hash2(i*5,j*3+2)-.5)*.09}col(c,k,d,py-W.H[k],px,pz)}
+  else{py=W.H[k]-.06;col(c,k,0,0,px,pz)}
+  idx[q]=P.length/3;P.push(px,py,pz);C.push(c.r,c.g,c.b)}
+ for(let j=0;j<ny-1;j++)for(let i=0;i<nx-1;i++){const a=idx[j*nx+i],b=idx[j*nx+i+1],d=idx[(j+1)*nx+i],e=idx[(j+1)*nx+i+1];if(a<0||b<0||d<0||e<0)continue;
+  // niente quadrati fatti solo di anello (sono sotto terra)
+  if(kind[j*nx+i]===2&&kind[j*nx+i+1]===2&&kind[(j+1)*nx+i]===2&&kind[(j+1)*nx+i+1]===2)continue;I.push(a,d,b,b,d,e)}
+ if(!I.length)return null;const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('color',new THREE.Float32BufferAttribute(C,3));g.setIndex(I);g.computeVertexNormals();
+ const m=new THREE.Mesh(g,mat);m.castShadow=true;m.receiveShadow=true;scene.add(m);return m}
+function rockMat(tex,col,scale){const m=new THREE.MeshStandardMaterial({map:(PT[tex]||{}).diff||null,vertexColors:true,roughness:.95,color:col||'#ffffff'});if(m.map)triplanar(m,scale||.45);return m}
+function buildRockWalls(){
+ // grotta
+ {const z=ZONES[5];rockWall(k=>W.T[k]===TT.CWALL,(k,d,x,zz)=>{const tx=k%WW,ty=(k-tx)/WW;const outer=tx<=z.x0+1||tx>=z.x1-1||ty<=z.y0+1||ty>=z.y1-1;return (outer?4.4:3.3)+wfbm(x*.35,zz*.35)*1.3+Math.min(1,d/1.2)*.6},
+  (c,k,d,h,x,zz)=>{const n=wfbm(x*.9+3,zz*.9);c.setRGB(.42+n*.18,.39+n*.16,.37+n*.14);if(h>2.6)c.lerp(C3('#6d6a5c'),clamp((h-2.6)/1.5,0,1)*.5)},z,rockMat('rocky_terrain_02','#c8beb2',.42))}
+ // mesas dell'altopiano: strati rossi, cima verdina
+ {const z=ZONES[6],STR=['#a8644a','#bc7a58','#8e4e3a','#c88c64','#9a5a44','#b06e50'].map(C3),TOP=C3('#9a9a5a');
+  rockWall(k=>W.T[k]===TT.MESA,(k,d,x,zz)=>Math.min(6.8,2.3+d*1.9)+wfbm(x*.3,zz*.3)*.9,
+  (c,k,d,h,x,zz)=>{const b=Math.floor((h+Math.sin(x*.9+zz*.5)*.18)/.45);c.copy(STR[((b%6)+6)%6]);c.offsetHSL(0,0,(wfbm(x*3,zz*3)-.5)*.08);if(d>.9&&h>2.4)c.lerp(TOP,clamp((d-.9)/.6,0,1)*.7)},z,rockMat('dry_ground_rocks','#e8d8c8',.4))}
+ // terrazze: bordo e sassi
+ {const z=ZONES[4];rockWall(k=>W.T[k]===TT.ROCK&&W.Z[k]===4,(k,d,x,zz)=>{const tx=k%WW,ty=(k-tx)/WW;const border=tx<=7||ty<=7||tx>=69||ty>=43;return border?1.5+wfbm(x*.5,zz*.5)*1.1:.7+wfbm(x*.8,zz*.8)*.5},
+  (c,k,d,h,x,zz)=>{const n=wfbm(x*1.1,zz*1.1);c.setRGB(.6+n*.18,.56+n*.16,.5+n*.14);if(h>1.4)c.lerp(C3('#7a8a50'),clamp((h-1.4)/1,0,1)*.4)},z,rockMat('rocky_terrain_02','#e0d6ca',.45))}
+}
+/* alberi: la chioma non deve coprire le rape. Raggio della chioma ≈ 1,6 m × scala */
+function fitTrees(){const keep=[];for(const t of W.trees){const border=t.x<3||t.y<3||t.x>=WW-3||t.y>=WH-3;let sc=(border?1.5:1.05)*(.85+hash2(t.y,t.x)*.45);
+  const cx=(t.x+.5)*U,cz=(t.y+.5)*U,free=distPlant(cx,cz,14)-.35;const sMax=free/1.6;if(sc>sMax)sc=sMax;
+  if(sc<.55){if(!border&&W.T[t.y*WW+t.x]===TT.TREE)W.T[t.y*WW+t.x]=TT.GRASS;continue}t.sc=sc;keep.push(t)}W.trees=keep}
 /* ===================== GIOCO: stato delle piante, raccolto, valori ===================== */
 const RAC=window.RAC;
 let gs=RAC.gs,ST=RAC.derive(gs);

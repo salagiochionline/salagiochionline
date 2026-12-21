@@ -113,7 +113,7 @@ function buildWorld(){
  {const z=ZONES[7];zrect(z.x0,z.y0,z.x1,z.y1,7);frame(z.x0,z.y0,z.x1,z.y1,TT.WALL);frame(z.x0+1,z.y0+1,z.x1-1,z.y1-1,TT.WALL);
   for(let y=8;y<=42;y++)for(let x=80;x<=144;x++){const bx=(x-81)%8,by=(y-9)%7;set(x,y,(bx<6&&by<5&&x>=81&&x<=143&&y>=9&&y<=41)?TT.SOIL:TT.PATH)}
   rect(106,18,118,30,TT.PATH);W.juice={x:110,y:22};rect(110,22,114,25,TT.DECO);
-  rect(110,45,114,46,TT.PATH);W.gates.push({x:110,y:44,w:5,h:1,key:'pietre',z:7,grande:true});
+  rect(110,43,114,43,TT.PATH);rect(110,45,114,46,TT.PATH);W.gates.push({x:110,y:44,w:5,h:1,key:'pietre',z:7,grande:true});
   W.carts.push({x:100,y:42,z:7,own:1});rect(100,42,102,43,TT.PATH);
   const sx=[[80,112,'Il giardino d\'oro a ovest','inc'],[113,144,'Il giardino d\'oro a est','fin']];
   sx.forEach(([a,b,n,rw])=>{const si=W.secs.length;W.secs.push({z:7,n,rw});for(let y=8;y<=42;y++)for(let x=a;x<=b;x++)S[id(x,y)]=si})}

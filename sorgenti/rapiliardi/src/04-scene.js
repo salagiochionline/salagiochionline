@@ -36,7 +36,7 @@ function buildScene(container,q){const Q=QUAL[q||0];SC.Q=Q;
  }
  {const[a,b]=splatCanvases();TEX.splatA=canvasTex(a);TEX.splatA.colorSpace=THREE.NoColorSpace;TEX.splatB=canvasTex(b);TEX.splatB.colorSpace=THREE.NoColorSpace}
  TEX.leaf=texRep(leafCanvas('#3f9a48','#6cc868','#256b2f',4),2.5);TEX.rock=texRep(rockCanvas('#8f857c',31,true));TEX.crock=texRep(rockCanvas('#4a3c38',33,true));TEX.brick=texRep(brickCanvas());
- buildSky();SC.sky.visible=false;buildSkyHDR();buildTerrain();buildBlocks();buildTreesAsset();buildRocksAsset();buildPlantsInst();buildObjects();buildWater();buildDecoAsset();buildHedgeCards();
+ buildSky();SC.sky.visible=false;buildSkyHDR();buildTerrain();buildBlocks();buildRockWalls();fitTrees();buildTreesAsset();buildRocksAsset();buildPlantsInst();buildObjects();buildWater();buildDecoAsset();buildHedgeCards();
  SC.grass=new Map();SC.grassMat=grassMaterial();
 }
 function buildSkyHDR(){const pm=new THREE.PMREMGenerator(renderer);scene.environment=pm.fromEquirectangular(ENVTEX).texture;scene.environmentIntensity=.75;scene.background=SKYTEX;scene.backgroundIntensity=1;
@@ -61,10 +61,14 @@ function groundMat(force){const m=new THREE.MeshStandardMaterial({roughness:.96}
 function buildTerrain(){const P=[],N=[],UV=[],I=[],CP=[],CN=[],CU=[],CI=[];
  const quad=(arr,nar,uvr,ia,a,b,c,d,n,uvs)=>{const o=arr.length/3;arr.push(...a,...b,...c,...d);for(let i=0;i<4;i++)nar.push(...n);uvr.push(...uvs);ia.push(o,o+2,o+1,o+1,o+2,o+3)};
  for(let y=0;y<WH;y++)for(let x=0;x<WW;x++){const k=y*WW+x,h=W.H[k],x0=x*U,x1=(x+1)*U,z0=y*U,z1=(y+1)*U;
-  const t=W.T[k];if((t===TT.SOIL||t===TT.SAND||t===TT.CAVE)&&W.Z[k]){const prof=[[0,-.035],[.18,.02],[.35,.07],[.5,.09],[.65,.07],[.82,.02],[1,-.035]];const o=P.length/3;
+  const t=W.T[k];if((t===TT.SOIL||t===TT.SAND||t===TT.CAVE)&&W.Z[k]){const prof=[[0,0],[.18,.02],[.35,.07],[.5,.09],[.65,.07],[.82,.02],[1,0]];const o=P.length/3;
    for(const[fz,dh]of prof){const slope=0;const zz=z0+fz*U;P.push(x0,h+dh,zz,x1,h+dh,zz);UV.push(x/WW,1-(y+fz)/WH,(x+1)/WW,1-(y+fz)/WH)}
    for(let i=0;i<prof.length;i++){const a=prof[Math.max(0,i-1)],b=prof[Math.min(prof.length-1,i+1)];const dz=(b[0]-a[0])*U,dy=b[1]-a[1];const l=Math.hypot(dz,dy);N.push(0,dz/l,-dy/l,0,dz/l,-dy/l)}
-   for(let i=0;i<prof.length-1;i++){const a=o+i*2;I.push(a,a+2,a+1,a+1,a+2,a+3)}}
+   for(let i=0;i<prof.length-1;i++){const a=o+i*2;I.push(a,a+2,a+1,a+1,a+2,a+3)}
+   // fianchi del solco verso caselle che non sono solco: chiudono il buco sotto la cresta
+   for(const[sx,xx]of[[-1,x0],[1,x1]]){const kn=k+sx,tn=W.T[kn];if((tn===TT.SOIL||tn===TT.SAND||tn===TT.CAVE)&&W.Z[kn]&&Math.abs(W.H[kn]-h)<.01)continue;
+    for(let i=0;i<prof.length-1;i++){const[f0,d0]=prof[i],[f1,d1]=prof[i+1];if(d0<=0&&d1<=0)continue;const oo=P.length/3,za=z0+f0*U,zb=z0+f1*U;
+     P.push(xx,h+Math.max(0,d0),za,xx,h+Math.max(0,d1),zb,xx,h-.05,za,xx,h-.05,zb);for(let q=0;q<4;q++)N.push(sx,0,0);UV.push(x/WW,1-(y+f0)/WH,x/WW,1-(y+f1)/WH,x/WW,1-(y+f0)/WH,x/WW,1-(y+f1)/WH);I.push(oo,oo+2,oo+1,oo+1,oo+2,oo+3)}}}
   else quad(P,N,UV,I,[x0,h,z0],[x1,h,z0],[x0,h,z1],[x1,h,z1],[0,1,0],[x/WW,1-y/WH,(x+1)/WW,1-y/WH,x/WW,1-(y+1)/WH,(x+1)/WW,1-(y+1)/WH]);
   // pareti verso le caselle più basse
   const nb=[[0,-1,[x0,z0],[x1,z0],[0,0,-1]],[0,1,[x1,z1],[x0,z1],[0,0,1]],[-1,0,[x0,z1],[x0,z0],[-1,0,0]],[1,0,[x1,z0],[x1,z1],[1,0,0]]];
@@ -73,7 +77,7 @@ function buildTerrain(){const P=[],N=[],UV=[],I=[],CP=[],CN=[],CU=[],CI=[];
  const mkGeo=(p,n,u,i)=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(n,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(u,2));g.setIndex(i);return g};
  const gm=groundMat(false);
  SC.ground=new THREE.Mesh(mkGeo(P,N,UV,I),gm);SC.ground.receiveShadow=true;scene.add(SC.ground);
- if(CP.length){const cm=new THREE.MeshStandardMaterial({map:PT.old_stone_wall.diff,normalMap:PT.old_stone_wall.nor,roughness:.95});const cl=new THREE.Mesh(mkGeo(CP,CN,CU,CI),cm);cl.receiveShadow=true;cl.castShadow=true;scene.add(cl)}}
+ if(CP.length){const cm=new THREE.MeshStandardMaterial({map:PT.old_stone_wall.diff,normalMap:PT.old_stone_wall.nor,roughness:.95,side:THREE.DoubleSide});const cl=new THREE.Mesh(mkGeo(CP,CN,CU,CI),cm);cl.receiveShadow=true;cl.castShadow=true;scene.add(cl)}}
 function buildBlocks(){const hedge=[],rock=[],rockV=[],crock=[],mesa=[],wall=[],fence=[],curb=[];const T=W.T;
  // distanza dal bordo delle mesas (più alte al centro)
  const md=new Float32Array(WW*WH);{const q=[];for(let k=0;k<WW*WH;k++){if(T[k]===TT.MESA){const x=k%WW,y=(k-x)/WW;let edge=false;for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const t=T[(y+dy)*WW+x+dx];if(t!==TT.MESA)edge=true}md[k]=edge?1:0;if(edge)q.push(k)}else md[k]=-1}
