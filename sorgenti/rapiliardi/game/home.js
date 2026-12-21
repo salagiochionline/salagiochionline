@@ -13,7 +13,7 @@ function statsHTML(){const g=RAC.gs,recs=RAC.readRecs().filter(r=>!r.st);
  const cells=[['Rape adesso',RAC.fmt(g.r)],['Guadagnate in tutto',RAC.fmt(g.earned)],['Strappate da te',RAC.fmt(g.cnt.pulled)],['Strappate dai robot',RAC.fmt(g.cnt.robo)],['Zone aperte',RAC.zonesOpen(g)+'/7'],['Stagione',String(g.season||1)],
   ['Strappi critici',RAC.fmt(g.cnt.crit)],['Combo migliore','x'+(g.cnt.combo||0)],['Pietre accese',RAC.cnt(g.stones)+'/'+RAC.STONES],['Forzieri',RAC.cnt(g.chests)+'/'+RAC.CHESTS],['Statuine',RAC.cnt(g.statues)+'/'+RAC.STATUES],['Bersagli',RAC.cnt(g.targets)+'/'+RAC.TARGETS],
   ['Metri camminati',RAC.fmt(Math.round(g.cnt.walk))],['Tempo di gioco',RAC.fmtTime(g.play)],['Sessioni',String(recs.length)],['Trofei',RAC.trophyCount(g)+'/'+RAC.TROFEI.length],['Platino',g.plat?'Platinato':'Non ancora']];
- return `<div class="stats">${cells.map(([l,v])=>`<div class="stat"><b translate="no">${esc(v)}</b><span>${esc(l)}</span></div>`).join('')}</div>`}
+ return `<div class="stats">${cells.map(([l,v])=>`<div class="stat"><b ${/[a-z]{3}/i.test(v)?'':'translate="no"'}>${esc(v)}</b><span>${esc(l)}</span></div>`).join('')}</div>`}
 function trofeiHTML(){const g=RAC.gs;return RAC.TROFEI.map(t=>{const ok=!!g.ach[t[0]],sec=t[3]&&!ok;return `<div class="tro ${ok?'ok':''}"><span>${ok?'🏆':sec?'❔':'🔒'}</span><div><b>${esc(sec?'Segreto':t[1])}</b><small>${esc(sec?'Un trofeo segreto...':t[2])}</small></div></div>`}).join('')}
 function renderHome(){if(screen!=='home')return;const app=$('app');const a=document.activeElement;
  if(a&&a.id==='nm'&&app.contains(a)){const s=$('pstats');if(s)s.innerHTML='<h3>LE TUE STATISTICHE</h3>'+statsHTML();return}
@@ -55,8 +55,10 @@ window.RAPI_PROG=setProg;
 const FRASI=['Preparo l\'orto...','Semino le rape...','Gonfio le ruote dei robot...','Affilo il forcone...','Accendo il sole...'];
 function play(){if(RAC.gs.plat){renderHome();return}screen='game';document.body.classList.add('v-game');
  if(loaded){loaded.then(()=>window.RAG.start());return}
- $('load').classList.add('on');let fi=0;const ft=setInterval(()=>{fi=(fi+1)%FRASI.length;$('loadTxt').textContent=FRASI[fi]},1800);
- loaded=import('./game.js').then(()=>{clearInterval(ft);$('load').classList.remove('on');window.RAG.start()}).catch(e=>{clearInterval(ft);console.error(e);$('loadTxt').textContent='Non sono riuscito a caricare il gioco. Ricarica la pagina e riprova.';loaded=null})}
+ const gl=(()=>{try{const c=document.createElement('canvas');return c.getContext('webgl2')||c.getContext('webgl')}catch(e){return null}})();
+ $('load').classList.add('on');if(!gl){$('loadTxt').textContent='Questo browser non riesce a disegnare il 3D (WebGL spento o non disponibile). Prova con Chrome, Edge, Safari o Firefox aggiornati.';$('loadPc').textContent='';return}
+ let fi=0;const ft=setInterval(()=>{fi=(fi+1)%FRASI.length;$('loadTxt').textContent=FRASI[fi]},1800);
+ loaded=import('./game.js').then(()=>{clearInterval(ft);$('load').classList.remove('on');window.RAG.start()}).catch(e=>{clearInterval(ft);console.error(e);$('loadTxt').textContent='Non sono riuscito a caricare il gioco. Ricarica la pagina e riprova. ('+String(e&&e.message||e).slice(0,140)+')';loaded=null})}
 window.RAPI_HOME=function(){if(window.RAG)window.RAG.stop();screen='home';document.body.classList.remove('v-game');RAC.load();renderHome();scrollTo(0,0)};
 /* --- Tavolata --- */
 if(window.Tavolata){Tavolata.collegaGioco({id:'rapiliardi',stato:()=>({view:screen==='home'?'home':'solo',code:null}),act:()=>{},max:()=>1,entra:()=>{},riapri:()=>{},impostaPosti:()=>{},ridisegna:()=>{},
