@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Rapiliardi · gioco incrementale in 3D: strappa miliardi di rape</title>
+<meta name="description" content="Rapiliardi è un gioco incrementale in 3D in prima persona: strappa le rape a mano, poi con forcone, rastrello, aspiratore, lanciazolle e boomerang. Compra robot che raccolgono da soli, apri sette zone, porta le mandragole sulle pietre e bevi il succo del Grande Cancello. Trofei, platino e musica lo-fi. Gratis nel browser, anche dal telefono.">
+<meta property="og:title" content="Rapiliardi · gioco incrementale in 3D: strappa miliardi di rape">
+<meta property="og:description" content="Strappa rape in prima persona, compra attrezzi e robot, apri sette zone e diventa una rapa da mille miliardi. Gratis nel browser.">
+<link rel="stylesheet" href="hud.css">
+<style>
+@font-face{font-family:Lilita;src:url(lilita.woff2) format('woff2')}
+*{box-sizing:border-box}
+html,body{margin:0;background:#17110c;color:#fff3d6;font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-text-size-adjust:100%}
+a{color:#ffd54a}
+button{font:inherit;cursor:pointer}
+/* ---------- home ---------- */
+#home{min-height:100vh;background:radial-gradient(120% 60% at 50% 0,#3a5a28 0,#1f2a14 45%,#17110c 100%)}
+.home{max-width:760px;margin:0 auto;padding:16px 14px 30px;display:flex;flex-direction:column;gap:14px}
+.hubrow{display:flex}
+.hb{display:inline-flex;align-items:center;gap:8px;border:0;border-radius:14px;padding:10px 16px;font-family:Lilita,system-ui;font-size:17px;letter-spacing:.3px;color:#fff3d6;background:linear-gradient(#5a3c24,#3a2616);box-shadow:0 0 0 2px #c9a15a,0 4px 0 #1a0e06,0 8px 16px rgba(0,0,0,.4);text-decoration:none;transition:transform .15s}
+.hb:hover{transform:translateY(-2px)}
+.hb.big{width:100%;justify-content:center;font-size:24px;padding:16px;background:linear-gradient(#ffb15a,#e8641a 60%,#b84a10);box-shadow:0 0 0 3px #ffe2a0,0 5px 0 #5a2408,0 10px 20px rgba(0,0,0,.45);text-shadow:0 2px 0 #6a2a08}
+.hb.dark{background:linear-gradient(#3a2a1c,#241810)}
+.banner{position:relative;border-radius:20px;overflow:hidden;box-shadow:0 0 0 3px #c9a15a,0 0 0 5px #2a1a0e,0 14px 30px rgba(0,0,0,.5);aspect-ratio:16/8.4;background:#2a3a1a}
+.banner img{width:100%;height:100%;object-fit:cover;display:block}
+.banner .tt{position:absolute;left:0;right:0;bottom:0;padding:40px 18px 14px;background:linear-gradient(transparent,rgba(20,12,6,.85));text-align:center}
+.logo{margin:0;font-family:Lilita,system-ui;font-size:clamp(40px,10vw,74px);line-height:.95;color:#ffd54a;letter-spacing:1px;text-shadow:0 4px 0 #6a3a10,3px 3px 0 #3a2410,-3px 3px 0 #3a2410,3px -3px 0 #3a2410,-3px -3px 0 #3a2410,0 10px 20px rgba(0,0,0,.6)}
+.sub{margin:6px 0 0;font-size:15px;color:#ffeccc;text-shadow:0 2px 4px #000}
+.pill{display:inline-block;margin:0 0 6px;padding:3px 10px;border-radius:99px;background:#4a8a2a;color:#eaffd8;font-size:12px;font-weight:700;letter-spacing:.5px}
+.pnl{background:linear-gradient(#3a2a1c,#261a10);border-radius:18px;padding:16px;box-shadow:0 0 0 2px #8a6a3a,0 8px 18px rgba(0,0,0,.35)}
+.pnl h3{margin:0 0 10px;font-family:Lilita,system-ui;font-weight:400;font-size:21px;color:#ffd54a;letter-spacing:.5px}
+.lb{display:block;font-size:13px;font-weight:700;color:#e8cfa0;margin:0 0 4px}
+input[type=text]{width:100%;padding:11px 12px;border-radius:12px;border:2px solid #8a6a3a;background:#1a120c;color:#fff3d6;font-size:16px;margin-bottom:12px}
+.mut{color:#c8b090}
+.note{font-size:14px;margin:10px 0 0}
+.stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+.stat{background:#1a120c;border-radius:12px;padding:9px 10px;border:1px solid #5a4028}
+.stat b{display:block;font-family:Lilita,system-ui;font-weight:400;font-size:20px;color:#ffd54a}
+.stat span{font-size:12px;color:#d8c0a0}
+.trofs{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}
+.tro{display:flex;gap:10px;align-items:center;background:#1a120c;border-radius:12px;padding:8px 10px;border:1px solid #5a4028;opacity:.55}
+.tro.ok{opacity:1;border-color:#c9a15a}
+.tro span{font-size:22px}
+.tro b{display:block;font-size:14px}
+.tro small{font-size:12px;color:#d8c0a0}
+.platbox{display:flex;gap:12px;align-items:center;background:#2a2a32;border:2px solid #b8bccc;border-radius:14px;padding:12px;margin-bottom:10px}
+.platbox .pico svg{width:44px;height:44px}
+.platbox b{display:block;font-size:17px}
+.home .tv-barra{margin:0}
+.tv-copy{max-width:640px;margin:10px auto 0;padding:12px 16px 26px;text-align:center;font-size:12px;color:#d8c0a0;opacity:.9}
+.tv-copy a{color:inherit}
+.how{margin:0;padding-left:18px}.how li{margin:4px 0}
+/* ---------- gioco ---------- */
+#game{position:fixed;inset:0;display:none;background:#000;touch-action:none;user-select:none;-webkit-user-select:none}
+body.v-game #game{display:block}body.v-game #home{display:none}body.v-game{overflow:hidden}
+#stage,#stage canvas{position:absolute;inset:0;width:100%!important;height:100%!important;display:block}
+#load{position:fixed;inset:0;z-index:50;display:none;place-items:center;background:radial-gradient(circle,#2e3a1c,#120c08)}
+#load.on{display:grid}
+#load .box{text-align:center;width:min(420px,86vw)}
+#load .bar{height:22px;margin-top:16px}
+#load p{margin:10px 0 0;color:#e8d0a8}
+.panel3{position:fixed;inset:0;z-index:30;display:none;place-items:center;background:rgba(10,6,2,.55);backdrop-filter:blur(3px)}
+.panel3.on{display:grid;animation:fadein .2s}
+@keyframes fadein{from{opacity:0}to{opacity:1}}
+.pbox{width:min(900px,94vw);max-height:90vh;overflow:auto;padding:16px 18px 18px;font-family:system-ui,sans-serif;color:#fff3d6}
+.pbox h2{margin:0;font-family:Lilita,system-ui;font-weight:400;font-size:30px}
+.phead{display:flex;align-items:center;gap:12px;margin-bottom:12px;flex-wrap:wrap}
+.phead .sp{flex:1}
+.close{border:0;background:#1a120c;color:#fff3d6;border-radius:10px;padding:8px 12px;box-shadow:0 0 0 2px #8a6a3a;font-size:15px}
+.tabs{display:flex;gap:8px}
+.tab{border:0;border-radius:10px;padding:8px 14px;background:#1a120c;color:#d8c0a0;box-shadow:0 0 0 2px #6a4a28;font-family:Lilita,system-ui;font-size:16px}
+.tab.on{background:#5a4020;color:#ffd54a;box-shadow:0 0 0 2px #ffd76a}
+#shopMoney{font-size:18px;display:flex;align-items:center;gap:6px}#shopMoney img{width:30px;height:30px}#shopMoney b{font-family:Lilita;font-weight:400;font-size:24px}
+#shopBody{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:10px}
+.card{display:grid;grid-template-columns:64px 1fr;grid-template-rows:auto auto;gap:6px 10px;background:#1c140e;border-radius:14px;padding:10px;border:2px solid #5a4028;transition:transform .15s}
+.card .ic{grid-row:1/3;width:64px;height:64px;border-radius:12px;background:#120c08;border:2px solid #6a4a28;display:grid;place-items:center}
+.card .ic img{width:58px;height:58px}.emo{font-size:34px;line-height:1}
+.card .tx b{font-size:16px}.card .tx small{display:block;font-size:12.5px;color:#d8c0a0;margin-top:2px}
+.card .lvl{font-size:12px;color:#9ef07a;margin-left:4px}
+.pips{display:flex;flex-wrap:wrap;gap:3px;margin-top:6px}.pips i{width:9px;height:9px;border-radius:50%;background:#3a2a1a;border:1px solid #6a4a28}.pips i.on{background:#ffd54a;border-color:#ffe9a0}
+.buy{grid-column:2;justify-self:start;border:0;border-radius:10px;padding:7px 14px;font-family:Lilita,system-ui;font-size:16px;color:#fff;background:linear-gradient(#7ad04a,#3e9a2a);box-shadow:0 3px 0 #1e5a14}
+.buy:disabled{background:#3a3028;color:#a89880;box-shadow:none;cursor:default}
+.card.can{border-color:#9ef07a;box-shadow:0 0 12px rgba(158,240,122,.25)}
+.card.max{opacity:.7}.card.max .buy{background:#5a4a20;color:#ffd54a}
+.card.pop{animation:pop .45s cubic-bezier(.3,1.8,.5,1)}
+@keyframes pop{0%{transform:scale(1)}40%{transform:scale(1.07) rotate(-1deg)}100%{transform:scale(1)}}
+#pause{position:fixed;inset:0;z-index:25;display:none;place-items:center;background:rgba(10,6,2,.45)}
+#pause.on{display:grid}
+#pause .pbox{width:min(420px,92vw);text-align:center}
+#pause h2{font-size:44px;margin-bottom:4px}
+.b3{display:block;width:100%;margin:8px 0;border:0;border-radius:12px;padding:12px;font-family:Lilita,system-ui;font-size:20px;color:#fff;background:linear-gradient(#ffb15a,#e8641a 60%,#b84a10);box-shadow:0 0 0 2px #ffe2a0,0 4px 0 #5a2408}
+.b3.alt{background:linear-gradient(#5a4028,#3a2616);box-shadow:0 0 0 2px #c9a15a,0 4px 0 #1a0e06}
+.small{font-size:13px;color:#d8c0a0}
+#setBody label{display:block;margin:10px 0;font-size:15px}#setBody input[type=range]{width:100%}#setBody select{margin-left:8px;padding:5px;border-radius:8px;background:#1a120c;color:#fff3d6;border:1px solid #8a6a3a}
+#setBody .chk input{margin-right:8px}
+.keys{margin-top:12px;font-size:13px;color:#d8c0a0;background:#1a120c;border-radius:10px;padding:10px;line-height:1.6}
+#bigmap{display:block;margin:0 auto;border-radius:10px;box-shadow:0 0 0 3px #c9a15a}
+.legend{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-top:10px;font-size:13px}.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:middle}
+#trofList{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}
+/* finale */
+#fin{position:fixed;inset:0;z-index:40;display:none;pointer-events:none}
+#fin.on{display:block}
+.finTxt{position:absolute;left:5%;right:5%;bottom:14%;text-align:center}
+.finTxt p{margin:0;font-family:Lilita,system-ui;font-size:clamp(20px,3.2vw,34px);color:#fff3d6;text-shadow:0 3px 0 #3a2410,0 0 20px rgba(0,0,0,.7);opacity:0}
+.finTxt p.big{font-size:clamp(34px,7vw,76px);color:#ffd54a;text-shadow:0 5px 0 #6a3a10,4px 4px 0 #3a2410,-4px 4px 0 #3a2410,0 0 30px rgba(0,0,0,.6)}
+.finTxt.show p{animation:finin 3.6s forwards}
+@keyframes finin{0%{opacity:0;transform:translateY(14px)}12%{opacity:1;transform:none}85%{opacity:1}100%{opacity:0}}
+.finSkip{position:absolute;right:16px;top:12px;font-size:13px;opacity:.6}
+.finBox{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(640px,92vw);padding:20px;text-align:center;pointer-events:auto;max-height:92vh;overflow:auto}
+.finBox h2{margin:0;font-family:Lilita;font-weight:400;font-size:clamp(30px,5vw,48px)}
+.finStats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0}.finStats div{background:#1a120c;border-radius:10px;padding:8px}.finStats b{display:block;font-family:Lilita;font-weight:400;font-size:20px}.finStats span{font-size:12px;color:#d8c0a0}
+.finBtns{display:flex;gap:8px;flex-wrap:wrap}.finBtns .b3{flex:1;min-width:160px}
+/* telefono */
+#touch{display:none;position:fixed;inset:0;z-index:20;pointer-events:none}
+#tlook{position:absolute;right:0;top:0;bottom:0;width:62%;pointer-events:auto}
+#tstick{position:absolute;left:4%;bottom:12%;width:130px;height:130px;border-radius:50%;background:rgba(255,240,210,.14);border:3px solid rgba(255,230,170,.45);pointer-events:auto}
+#tknob{position:absolute;left:50%;top:50%;width:58px;height:58px;margin:-29px 0 0 -29px;border-radius:50%;background:rgba(255,230,170,.55);border:3px solid #fff3d6}
+.tbtn{position:absolute;pointer-events:auto;border-radius:50%;display:grid;place-items:center;font-family:Lilita;color:#fff;text-shadow:0 2px 0 #3a2410;border:3px solid #ffe2a0;box-shadow:0 0 0 2px #3a2410,0 5px 10px rgba(0,0,0,.4)}
+#tfire{right:5%;bottom:16%;width:92px;height:92px;font-size:38px;background:radial-gradient(circle at 40% 35%,#ffb15a,#e8641a 60%,#a83a0a)}
+#tjump{right:calc(5% + 104px);bottom:9%;width:58px;height:58px;font-size:15px;background:radial-gradient(circle,#6a8a4a,#3a5a2a)}
+#tuse{right:calc(5% + 18px);bottom:calc(16% + 104px);width:62px;height:62px;font-size:17px;background:radial-gradient(circle,#5a4a3a,#2a2016);opacity:.45}
+#tuse.on{opacity:1;background:radial-gradient(circle,#7ad04a,#3e9a2a)}
+#tplane{right:calc(5% + 104px);bottom:calc(9% + 70px);width:52px;height:52px;font-size:13px;background:radial-gradient(circle,#a05040,#6a2a20)}
+#tcall{right:calc(5% + 166px);bottom:calc(9% + 20px);width:52px;height:52px;font-size:13px;background:radial-gradient(circle,#3a7aa0,#1a4a6a)}
+#tshop{left:14px;top:46%;width:58px;height:58px;font-size:13px;border-radius:14px;background:linear-gradient(#5a4028,#3a2616)}
+#tpause{left:14px;top:12px;width:46px;height:46px;font-size:20px;border-radius:12px;background:linear-gradient(#5a4028,#3a2616)}
+@media (orientation:portrait){#rot{display:flex}}
+#rot{display:none;position:fixed;z-index:60;left:50%;bottom:10%;transform:translateX(-50%);padding:10px 14px;font-size:14px;white-space:nowrap;border-radius:12px;background:#3a2616;box-shadow:0 0 0 2px #c9a15a}
+body:not(.v-game) #rot{display:none!important}
+</style>
+</head>
+<body>
+<div id="home"><div class="home" id="app"></div>
+<footer class="tv-copy">© 2026 Tavolata · Tutti i diritti riservati · <a href="../privacy/">Privacy</a><br>Progetto amatoriale: i nomi e i marchi dei giochi originali appartengono ai rispettivi proprietari.</footer>
+</div>
+<div id="game">
+ <div id="stage"></div>
+ <div id="hud"></div>
+ <div id="touch"><div id="tlook"></div><div id="tstick"><div id="tknob"></div></div>
+  <div class="tbtn" id="tfire">✊</div><div class="tbtn" id="tjump">SALTA</div><div class="tbtn" id="tuse">USA</div><div class="tbtn" id="tplane">Q ✈</div><div class="tbtn" id="tcall">F 📡</div><div class="tbtn" id="tshop">NEGOZIO</div><div class="tbtn" id="tpause">❚❚</div></div>
+ <div id="pause"><div class="pbox wood"><h2 class="gold">PAUSA</h2><p class="small" id="pHint">Clicca su Riprendi (o nel gioco) per tornare a strappare.</p>
+  <button class="b3" id="pResume">▶ Riprendi</button><button class="b3 alt" id="pShop">🛒 Potenziamenti (B)</button><button class="b3 alt" id="pMap">🗺️ Mappa (M)</button><button class="b3 alt" id="pTro">🏆 Trofei</button><button class="b3 alt" id="pSet">⚙️ Impostazioni e comandi</button><button class="b3 alt" id="pHome">🏠 Home del gioco</button></div></div>
+ <div class="panel3" id="p-shop"><div class="pbox wood"><div class="phead"><h2 class="gold">Negozio</h2><div class="tabs"><button class="tab" data-t="up">Potenziamenti</button><button class="tab" data-t="tools">Attrezzi</button></div><div class="sp"></div><div id="shopMoney"></div><button class="close">✕ Chiudi</button></div><div id="shopBody"></div></div></div>
+ <div class="panel3" id="p-map"><div class="pbox wood"><div class="phead"><h2 class="gold">Mappa</h2><div class="sp"></div><button class="close">✕ Chiudi</button></div><canvas id="bigmap"></canvas>
+  <div class="legend"><span><i style="background:#fff"></i>tu</span><span><i style="background:#ffcf3a"></i>forzieri</span><span><i style="background:#5fd0ff"></i>fontane</span><span><i style="background:#5a5068"></i>pietre spente</span><span><i style="background:#c070ff"></i>pietre accese</span><span><i style="background:#d060ff"></i>mandragola</span><span><i style="background:#e8473a"></i>cancelli chiusi</span><span><i style="background:#ff6a4a"></i>robot</span></div></div></div>
+ <div class="panel3" id="p-tro"><div class="pbox wood"><div class="phead"><h2 class="gold">Trofei <span id="trofN" class="small"></span></h2><div class="sp"></div><button class="close">✕ Chiudi</button></div><div id="trofList"></div></div></div>
+ <div class="panel3" id="p-set"><div class="pbox wood"><div class="phead"><h2 class="gold">Impostazioni</h2><div class="sp"></div><button class="close">✕ Chiudi</button></div><div id="setBody"></div></div></div>
+ <div id="fin"></div>
+ <div id="rot">📱 Gira il telefono in orizzontale per giocare meglio</div>
+</div>
+<div id="load"><div class="box"><p class="logo">RAPILIARDI</p><div class="bar"><i id="loadBar" style="width:0%"></i><span id="loadPc">0%</span></div><p id="loadTxt">Preparo l'orto...</p></div></div>
+<script type="importmap">{"imports":{"three":"./three.module.min.js"}}</script>
+<script src="../comune/mqtt.min.js"></script>
+<script src="../comune/tavolata.js"></script>
+<script src="core.js"></script>
+<script src="home.js"></script>
+</body>
+</html>

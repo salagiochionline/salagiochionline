@@ -1,0 +1,72 @@
+/* ===================== AVVIO E CICLO PRINCIPALE ===================== */
+let RUN=false,FIRSTP=false;
+const _f=new THREE.Vector3();
+function sunFollow(){camera.getWorldDirection(_f);_f.y=0;_f.normalize();const c=camera.position.clone().addScaledVector(_f,9);c.x=Math.round(c.x*4)/4;c.z=Math.round(c.z*4)/4;c.y=Math.round(c.y*4)/4;sun.target.position.copy(c);sun.position.copy(c).add(SC.sunDir.clone().multiplyScalar(30))}
+await loadAssets(p=>{if(window.RAPI_PROG)window.RAPI_PROG(p*.85)});
+buildWorld();
+RAC.load();gs=RAC.gs;
+const QUAL_DEF=TOUCH?2:0;if(gs.set.qual==null||gs.set.qual===0&&!gs.set.qset)gs.set.qual=QUAL_DEF;
+const QP=new URLSearchParams(location.search).get('q');buildScene(document.getElementById('stage'),QP!=null?+QP:gs.set.qual);
+if(window.RAPI_PROG)window.RAPI_PROG(.92);
+initDirt();buildIcons();buildHUD();buildTouch();
+function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h);if(SC.composer)SC.composer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix()}
+addEventListener('resize',resize);resize();
+if(window.RAPI_PROG)window.RAPI_PROG(1);
+
+let saveT=0,syncT=0,lodT=0,trT=0,frameN=0,lastTs=0;
+function start(){gs=RAC.gs;refreshST();TIME=0;
+ initPlants();initWorldState();
+ const p=gs.pos;if(p&&isFinite(p.x)&&canStand(p.x,p.z,groundAt(p.x,p.z))){placePlayer(p.x,p.z,p.yaw)}else placePlayer(W.start.x*U,W.start.y*U,-Math.PI/2);PL.cy=null;
+ ZONE=-1;updatePlayer(0);robZone=-1;setRobZone(ZONE>0&&RAC.zoneOpen(gs,ZONE)?ZONE:1);syncRobots();
+ buildVM();hudTools();hudUps();RAC.startSession();initAudio();startMusic();
+ // guadagno mentre eri via: metà di quello che facevano i robot, al massimo 8 ore
+ const away=(Date.now()-(gs.ts||Date.now()))/1000;if(away>60&&gs.rrate>0){const v=Math.min(away,8*3600)*gs.rrate*.5;gs.r+=v;gs.earned+=v;setTimeout(()=>big('BENTORNATO!','Mentre eri via i robot hanno strappato '+RAC.fmt(v)+' rape'),900)}
+ checkTrophies(true);RUN=true;document.body.classList.add('v-game');
+ if(!gs.cnt.pulled)setTimeout(()=>toast(TOUCH?'Muoviti con la levetta, guarda trascinando a destra. Tieni premuto ✊ guardando una rapa per strapparla.':'Clicca per giocare. WASD per muoverti, mouse per guardare. Tieni premuto il tasto sinistro guardando una rapa per strapparla.','info'),600);
+ if(TOUCH)setPaused(false);else{const h=document.querySelector('#pause h2');if(h)h.textContent='RAPILIARDI';const b=$('pResume');if(b)b.textContent='▶ Clicca per giocare';FIRSTP=true;setPaused(true)}
+ lastTs=performance.now();requestAnimationFrame(loop)}
+function stopGame(){if(!RUN)return;RUN=false;gs.pos={x:PL.x,z:PL.z,yaw:PL.yaw};gs.harv=harvPack();RAC.closeSession();RAC.save();RAC.syncSave(true);stopMusic();sfx.vacuum(false);if(document.pointerLockElement)document.exitPointerLock();document.body.classList.remove('v-game')}
+function loop(ts){if(!RUN||window.__noloop)return;requestAnimationFrame(loop);let dt=Math.min(.05,(ts-lastTs)/1000||0);lastTs=ts;frameN++;
+ const live=!PAUSED&&!UI.open&&!FIN.on;
+ if(live){TIME+=dt;gs.play+=dt;updatePlayer(dt);updateAim();updateTools(dt);updateProjectiles(dt);updateRobots(dt,TIME);updateWorld(dt,TIME);updatePlane(dt);updateTgt(dt);animMandVM(TIME);
+  if(shake>0){camera.position.x+=(Math.random()-.5)*shake;camera.position.y+=(Math.random()-.5)*shake;shake=Math.max(0,shake-dt*.8)}}
+ else if(PAUSED&&!FIN.on&&frameN%3)return; // in pausa si disegna meno spesso
+ updateRegrow();animSpecials(TIME);updateFX(live?dt:0);updateFinale(dt);
+ if(SC.wtime)SC.wtime.value+=dt;
+ flushPlants();
+ lodT-=dt;if(lodT<=0){lodT=.4;plantLOD(camera.position.x,camera.position.z);updateGrass(camera.position.x,camera.position.z,14)}
+ sunFollow();updateTorches(TIME);updateVM(dt,TIME);
+ if(!FIN.on)updateHUD(dt);
+ SC.composer.render();
+ saveT+=dt;if(saveT>5){saveT=0;gs.pos={x:PL.x,z:PL.z,yaw:PL.yaw};gs.harv=harvPack();RAC.save()}
+ syncT+=dt;if(syncT>20){syncT=0;RAC.syncSave(false)}
+ trT+=dt;if(trT>1){trT=0;checkTrophies()}}
+addEventListener('pagehide',()=>{if(RUN){gs.pos={x:PL.x,z:PL.z,yaw:PL.yaw};gs.harv=harvPack();RAC.closeSession();RAC.save();RAC.syncSave(true)}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&RUN&&!FIN.on){INP.fire=false;if(!UI.open)setPaused(true);gs.pos={x:PL.x,z:PL.z,yaw:PL.yaw};gs.harv=harvPack();RAC.save()}});
+/* pulsanti della pausa e dei pannelli */
+function bindPanels(){
+ $('pResume').onclick=()=>{if(TOUCH)setPaused(false);else lockMouse()};
+ $('pShop').onclick=()=>openShop();$('pMap').onclick=()=>toggleMap();
+ $('pTro').onclick=()=>{openPanel('tro');renderTrophies()};
+ $('pSet').onclick=()=>{openPanel('set');renderSet()};
+ $('pHome').onclick=()=>{if(window.RAPI_HOME)window.RAPI_HOME()};
+ document.querySelectorAll('.panel3 .close').forEach(b=>b.onclick=()=>closePanels());
+ document.querySelectorAll('#p-shop .tab').forEach(t=>t.onclick=()=>{SHOPTAB=t.dataset.t;renderShop()});
+ renderer.domElement.addEventListener('click',()=>{if(RUN&&!TOUCH&&!LOCKED&&!UI.open&&!FIN.on)lockMouse()})}
+function renderSet(){const s=gs.set;$('setBody').innerHTML=`
+ <label>Volume della musica<input type="range" id="sMus" min="0" max="100" value="${s.mus}"></label>
+ <label>Volume degli effetti<input type="range" id="sSfx" min="0" max="100" value="${s.sfx}"></label>
+ <label>Sensibilità del mouse / del dito<input type="range" id="sSens" min="5" max="100" value="${s.sens}"></label>
+ <label class="chk"><input type="checkbox" id="sInv" ${s.inv?'checked':''}> Inverti su e giù</label>
+ <label>Grafica <select id="sQual"><option value="0" ${s.qual==0?'selected':''}>Alta (computer potente)</option><option value="1" ${s.qual==1?'selected':''}>Media</option><option value="2" ${s.qual==2?'selected':''}>Leggera (telefono)</option></select></label>
+ <p class="small">La grafica cambia quando riapri il gioco.</p>
+ <p class="small">♪ Musica: canzoni lo-fi di HoliznaCC0 (pubblico dominio, CC0). Tasto N: canzone dopo.</p>
+ <div class="keys"><b>Comandi al computer</b><br>WASD / frecce: cammina · Shift: corri · Spazio: salta · mouse: guarda<br>Tasto sinistro (tieni premuto): usa l'attrezzo · 1–6 o rotellina: cambia attrezzo<br>E o tasto destro: apri, bevi, ripara · Q: biplano · F: richiamo dei robot · B: potenziamenti · M: mappa · Esc: pausa</div>`;
+ $('sMus').oninput=e=>{s.mus=+e.target.value;applyVol();RAC.save()};$('sSfx').oninput=e=>{s.sfx=+e.target.value;applyVol();RAC.save()};$('sSens').oninput=e=>{s.sens=+e.target.value;RAC.save()};
+ $('sInv').onchange=e=>{s.inv=e.target.checked;RAC.save()};$('sQual').onchange=e=>{s.qual=+e.target.value;s.qset=true;RAC.save()}}
+bindPanels();
+/* per le prove: fa avanzare il gioco di s secondi senza disegnare */
+function simRun(s,step){step=step||1/30;for(let t=0;t<s;t+=step){TIME+=step;gs.play+=step;updatePlayer(step);updateAim();updateTools(step);updateProjectiles(step);updateRobots(step,TIME);updateWorld(step,TIME);updatePlane(step);updateTgt(step);updateRegrow();updateFX(step);updateFinale(step)}flushPlants()}
+window.RAG={fol:()=>foliageTex(),start,simRun,frames:()=>frameN,stop:stopGame,get gs(){return gs},W,PS,PL,ST:()=>ST,harvest,hit,SEC,ROB,openGate,startFinale,startSecret,checkPlat,setPaused,refreshST,
+ step(dt){TIME+=dt;updateRegrow();updateRobots(dt,TIME);updateWorld(dt,TIME)},render(){plantLOD(camera.position.x,camera.position.z);updateGrass(camera.position.x,camera.position.z,14);sunFollow();updateVM(0,TIME);updateHUD(0);SC.composer.render()},freeze(){window.__noloop=true},unfreeze(){window.__noloop=false;lastTs=performance.now();requestAnimationFrame(loop)},teleport(x,z,yaw,pitch){placePlayer(x,z,yaw);PL.cy=null;if(pitch!=null)PL.pitch=pitch;updatePlayer(0)},
+ aim(){updateAim();return AIM},INP,KEY,selectToolId,buyUp,buyTool,camera,scene,renderer,sectionDone,MAND,interact,nearInter,AIMo:AIM,updateTools,updatePlayer,TIME:()=>TIME,setTime:v=>{TIME=v},trySpawnMandrake,callPlane,callRobots,updateHUD,openShop,closePanels};

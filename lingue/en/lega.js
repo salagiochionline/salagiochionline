@@ -12,7 +12,7 @@
     ', in tutti i giochi di Tavolata. Chi': ', in every Tavolata game. Whoever', 'platina': 'gets the platinum in',
     'un videogioco (tutti i trofei e, dove ci sono, tutti i potenziamenti) prende una volta sola': 'a video game (every trophy and, where there are any, every upgrade) gets, only once,',
     '100 punti': '100 points', '200 punti': '200 points', 'per Lustro e': 'for Lustro and',
-    'per Prato e per Sgasata. Più sali in classifica, più preziosa è la medaglia che compare accanto alla tua foto, ovunque nel sito.': 'for Prato and Sgasata. The higher you climb, the more precious the medal next to your picture, everywhere on the site.',
+    'per Prato, per Sgasata e per Rapiliardi. Più sali in classifica, più preziosa è la medaglia che compare accanto alla tua foto, ovunque nel sito.': 'for Prato, Sgasata and Rapiliardi. The higher you climb, the more precious the medal next to your picture, everywhere on the site.',
     'gioco platinato': 'platinum game', 'giochi platinati': 'platinum games', '1 gioco platinato': '1 platinum game',
     'Solo io e i miei amici': 'Only me and my friends', 'tu': 'you', 'amico': 'friend', 'giochi diversi': 'different games',
     'La classifica si aggiorna da sola, qualche secondo dopo la fine delle partite. Contano le partite giocate con un nome scelto; le partite contro i bot contano come le altre.': 'The leaderboard updates by itself, a few seconds after games end. Games played with a chosen name count; games against bots count like the others.',

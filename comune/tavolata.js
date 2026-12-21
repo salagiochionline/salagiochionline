@@ -51,7 +51,7 @@
 @media (pointer:coarse){
   button,.btn,a,[role=button]{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 }
-` + (/\/(prato|lustro|sgasata)\//.test(location.pathname) ? '' : `
+` + (/\/(prato|lustro|sgasata|rapiliardi)\//.test(location.pathname) ? '' : `
 @media (max-width:600px){
   .home{padding:12px 12px 36px!important;gap:12px!important}
   .home .panel{padding:14px!important;border-radius:16px!important}
@@ -187,7 +187,9 @@
     /* Lustro: gioco incrementale da solo (9/12/2026) */
     { id: 'lustro', nome: 'Lustro', colore: '#ffb84d', ico: '✨', stats: 'lu-stats', nomeK: 'lu-name', inc: true },
     /* Sgasata: gioco di corse (21/12/2026). plat = si può platinare anche se non è incrementale */
-    { id: 'sgasata', nome: 'Sgasata', colore: '#ff4d3d', ico: '🏎️', stats: 'sg-stats', nomeK: 'sg-name', plat: true, max: 260 }
+    { id: 'sgasata', nome: 'Sgasata', colore: '#ff4d3d', ico: '🏎️', stats: 'sg-stats', nomeK: 'sg-name', plat: true, max: 260 },
+    /* Rapiliardi: gioco incrementale in 3D da solo (21/12/2026) */
+    { id: 'rapiliardi', nome: 'Rapiliardi', colore: '#b45ad8', ico: '🥕', stats: 'ra-stats', nomeK: 'ra-name', inc: true }
   ];
   const GIOCO = id => GIOCHI.find(g => g.id === id) || null;
 
@@ -786,7 +788,8 @@
     texasholdem: rs => ({ vinte: rs.filter(r => r.place === 1 && r.n > 1).length, extra: [['🪙 Record di fiches', fin(maxOf(rs, r => r.chips)), v => v === '–' ? v : it(v)]] }),
     prato: rs => ({ vinte: 0, conAltri: rs.filter(r => r.coop).length, extra: [['💰 Monete guadagnate', fin(maxOf(rs, r => r.tot)), v => v === '–' ? v : it(v)], ['⭐ Livello', fin(maxOf(rs, r => r.lv))], ['🌱 Ciuffi tagliati', sumOf(rs, r => r.cells)]] }),
     sgasata: rs => ({ conAltri: rs.filter(r => (r.h || 1) > 1).length, extra: [['💜 Sgommate viola', sumOf(rs, r => r.viola)], ['🎯 Colpi a segno', sumOf(rs, r => r.colpi)], ['🏆 Podi', rs.filter(r => r.pos && r.pos <= 3).length]] }),
-    lustro: rs => ({ vinte: 0, extra: [['💰 Monete guadagnate', fin(maxOf(rs, r => r.tot)), v => v === '–' ? v : it(v)], ['🧽 Oggetti restaurati', sumOf(rs, r => r.objs)], ['🏛️ Luoghi sbloccati', fin(maxOf(rs, r => r.loc))]] })
+    lustro: rs => ({ vinte: 0, extra: [['💰 Monete guadagnate', fin(maxOf(rs, r => r.tot)), v => v === '–' ? v : it(v)], ['🧽 Oggetti restaurati', sumOf(rs, r => r.objs)], ['🏛️ Luoghi sbloccati', fin(maxOf(rs, r => r.loc))]] }),
+    rapiliardi: rs => ({ vinte: 0, extra: [['🥕 Rape guadagnate', fin(maxOf(rs, r => r.tot)), v => v === '–' ? v : it(v)], ['✊ Rape strappate', sumOf(rs, r => r.pulled)], ['🚪 Zone aperte', fin(maxOf(rs, r => r.zone))]] })
   };
   function partiteDi(g, nomi) {
     let rs = jget(g.stats); if (!Array.isArray(rs)) return [];
@@ -2296,7 +2299,7 @@
      non si perde mai. Nella home dei giochi compare una coppa grigia.
      ========================================================= */
   const PLAT_SVG = '<svg viewBox="0 0 16 16" width="16" height="16" shape-rendering="crispEdges" aria-hidden="true"><path fill="#2a2633" d="M3 1h10v1h2v4h-1v1h-1v1h-1v1h-1v2h1v1h1v3H3v-3h1v-1h1V9H4V8H3V7H2V6H1V2h2z"/><path fill="#c9ced6" d="M4 2h8v5h-1v1h-1v1H6V8H5V7H4zM2 3h1v2H2zM13 3h1v2h-1zM7 10h2v1H7zM5 12h6v2H5z"/><path fill="#eef1f5" d="M5 3h2v3H6V4H5z"/><path fill="#8e96a3" d="M10 3h1v4h-1v1H9V7h1zM5 13h6v1H5z"/></svg>';
-  const PLAT_PUNTI = { lustro: 100, prato: 200, sgasata: 200 };   // uguali a quelli del server (server/worker.js)
+  const PLAT_PUNTI = { lustro: 100, prato: 200, sgasata: 200, rapiliardi: 200 };   // uguali a quelli del server (server/worker.js)
   function platinoDi(id) { const g = GIOCO(id); if (!g) return 0; const rs = jget(g.stats); if (!Array.isArray(rs)) return 0; const r = rs.find(x => x && x.plat); return r ? (+r.t || 1) : 0; }
   function segnaPlatino(id, nome) {
     const g = GIOCO(id); if (!g || platinoDi(id)) return;
