@@ -10,7 +10,7 @@ let screen='home',loaded=null;
 let myName=(window.Tavolata&&Tavolata.nome())||RAC.lsGet('ra-name')||'';
 RAC.load();
 function statsHTML(){const g=RAC.gs,recs=RAC.readRecs().filter(r=>!r.st);
- const cells=[['Rape adesso',RAC.fmt(g.r)],['Guadagnate in tutto',RAC.fmt(g.earned)],['Strappate da te',RAC.fmt(g.cnt.pulled)],['Strappate dai robot',RAC.fmt(g.cnt.robo)],['Zone aperte',RAC.zonesOpen(g)+'/7'],['Stagione',String(g.season||1)],
+ const cells=[['Rape adesso',RAC.fmt(g.r)],['Guadagnate in tutto',RAC.fmt(g.earned)],['Strappate da te',RAC.fmt(g.cnt.pulled)],['Strappate dai robot',RAC.fmt(g.cnt.robo)],['Zone aperte',RAC.zonesOpen(g)+'/'+(RAC.ZN.length-1)],['Stagione',String(g.season||1)],
   ['Strappi critici',RAC.fmt(g.cnt.crit)],['Combo migliore','x'+(g.cnt.combo||0)],['Pietre accese',RAC.cnt(g.stones)+'/'+RAC.STONES],['Forzieri',RAC.cnt(g.chests)+'/'+RAC.CHESTS],['Statuine',RAC.cnt(g.statues)+'/'+RAC.STATUES],['Bersagli',RAC.cnt(g.targets)+'/'+RAC.TARGETS],
   ['Metri camminati',RAC.fmt(Math.round(g.cnt.walk))],['Tempo di gioco',RAC.fmtTime(g.play)],['Sessioni',String(recs.length)],['Trofei',RAC.trophyCount(g)+'/'+RAC.TROFEI.length],['Platino',g.plat?'Platinato':'Non ancora']];
  return `<div class="stats">${cells.map(([l,v])=>`<div class="stat"><b ${/[a-z]{3}/i.test(v)?'':'translate="no"'}>${esc(v)}</b><span>${esc(l)}</span></div>`).join('')}</div>`}
@@ -28,7 +28,7 @@ function renderHome(){if(screen!=='home')return;const app=$('app');const a=docum
   ${g.plat?`<div class="platbox"><span class="pico">${window.Tavolata&&Tavolata.platino?Tavolata.platino.svg:'🏆'}</span><div><b>Partita platinata!</b><span class="mut">Il <span translate="no">${new Date(g.plat).toLocaleDateString('it-IT')}</span> hai comprato tutto e preso tutti i trofei. In questa partita non c'è più niente da fare: guarda le statistiche o inizia una nuova partita.</span></div></div>`:`<button class="hb big" id="bplay">▶ ${has?'CONTINUA LA PARTITA':'GIOCA'}</button>`}
   ${bk&&(+bk.earned||0)>(+g.earned||0)*1.5&&!g.plat?`<button class="hb dark" id="bbk" style="width:100%;margin-top:10px;justify-content:center">↩️ Riprendi la partita di prima <span class="mut" translate="no">(${RAC.fmt(bk.earned)} rape)</span></button>`:''}
   ${has?`<p class="note mut" style="text-align:center">${esc(RAC.ZN[RAC.zonesOpen(g)])} · ${RAC.fmt(g.r)} rape${(g.season||1)>1?' · stagione '+g.season:''}</p><button class="hb dark" id="bnew" style="width:100%;margin-top:10px;justify-content:center">✚ Inizia una nuova partita</button>`:''}
-  <p class="note">Sei in prima persona in un orto. Guarda una rapa e tieni premuto per strapparla: ogni rapa vale rape da spendere. Compra forcone, rastrello, aspiratore, lanciazolle e boomerang, robot che raccolgono da soli, e apri le sette zone fino al Grande Cancello.</p>
+  <p class="note">Sei in prima persona in un orto. Guarda una rapa e tieni premuto per strapparla: ogni rapa vale rape da spendere. Compra forcone, rastrello, aspiratore, lanciazolle e boomerang, robot che raccolgono da soli, e apri le dodici zone fino al Grande Cancello.</p>
  </div>
  <div class="pnl" id="pstats"><h3>LE TUE STATISTICHE</h3>${statsHTML()}${!g.plat&&has?`<p class="note mut">Per il platino ti manca: ${RAC.platMissing(g).map(esc).join(' · ')}</p>`:''}</div>
  <div class="pnl"><h3>TROFEI <span class="mut" translate="no">${RAC.trophyCount(g)}/${RAC.TROFEI.length}</span></h3><div class="trofs">${trofeiHTML()}</div></div>
@@ -36,7 +36,7 @@ function renderHome(){if(screen!=='home')return;const app=$('app');const a=docum
   <li><b>Computer:</b> clicca nel gioco, WASD per camminare, mouse per guardare, tieni premuto il tasto sinistro (o E) per strappare e usare l'attrezzo. 1–6 cambia attrezzo, E apre e ripara, B il negozio, M la mappa, Q il biplano, F il richiamo dei robot.</li>
   <li><b>Telefono:</b> levetta a sinistra per camminare, trascina a destra per guardare, tieni premuto ✊ per strappare. Meglio in orizzontale.</li>
   <li>Ogni zona ha dei <b>campi</b>: ripulisci ogni zolla almeno una volta e ricevi un premio, anche la chiave per il cancello dopo.</li>
-  <li>Ogni tanto spunta una <b>mandragola</b> che urla: strappala e portala su una pietra. Con quindici pietre accese si apre il Grande Cancello.</li>
+  <li>Nei campi dalla Radura alle Terrazze ci sono le <b>mandragole</b> che urlano (puntini viola sulla mappa): strappale e portale sulle pietre, 3 per zona. Con tutte e 30 le pietre accese si apre il Grande Cancello.</li>
   <li>In giro ci sono forzieri, statuine d'oro, bersagli, fontane e carretti da riparare. E qualcosa in mezzo allo stagno...</li></ul></div>
  <div class="pnl"><h3>MUSICA</h3><p class="note" style="margin-top:0">Le canzoni lo-fi sono di <b>HoliznaCC0</b>, che le ha regalate a tutti in pubblico dominio (licenza CC0). Mentre giochi il titolo è in alto a destra; con N passi alla canzone dopo.</p>
   <p class="note mut" translate="no">${RAC.TRACKS.map(t=>esc(t.t)).join(' · ')}</p>

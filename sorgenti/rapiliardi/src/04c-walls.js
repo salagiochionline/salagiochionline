@@ -44,14 +44,17 @@ function rockWall(isW,hw,col,zone,mat){const z=zone,X0=Math.max(0,z.x0-1),Y0=Mat
 function rockMat(tex,col,scale){const m=new THREE.MeshStandardMaterial({map:(PT[tex]||{}).diff||null,vertexColors:true,roughness:.95,color:col||'#ffffff'});if(m.map)triplanar(m,scale||.45);return m}
 function buildRockWalls(){
  // grotta
- {const z=ZONES[5];rockWall(k=>W.T[k]===TT.CWALL,(k,d,x,zz)=>{const tx=k%WW,ty=(k-tx)/WW;const outer=tx<=z.x0+1||tx>=z.x1-1||ty<=z.y0+1||ty>=z.y1-1;return (outer?4.4:3.3)+wfbm(x*.35,zz*.35)*1.3+Math.min(1,d/1.2)*.6},
+ {const z=ZONES[ZI('grotta')];rockWall(k=>W.T[k]===TT.CWALL,(k,d,x,zz)=>{const tx=k%WW,ty=(k-tx)/WW;const outer=tx<=z.x0+1||tx>=z.x1-1||ty<=z.y0+1||ty>=z.y1-1;return (outer?4.4:3.3)+wfbm(x*.35,zz*.35)*1.3+Math.min(1,d/1.2)*.6},
   (c,k,d,h,x,zz)=>{const n=wfbm(x*.9+3,zz*.9);c.setRGB(.42+n*.18,.39+n*.16,.37+n*.14);if(h>2.6)c.lerp(C3('#6d6a5c'),clamp((h-2.6)/1.5,0,1)*.5)},z,rockMat('rocky_terrain_02','#c8beb2',.42))}
  // mesas dell'altopiano: strati rossi, cima verdina
- {const z=ZONES[6],STR=['#a8644a','#bc7a58','#8e4e3a','#c88c64','#9a5a44','#b06e50'].map(C3),TOP=C3('#9a9a5a');
+ {const z=ZONES[ZI('altopiano')],STR=['#a8644a','#bc7a58','#8e4e3a','#c88c64','#9a5a44','#b06e50'].map(C3),TOP=C3('#9a9a5a');
   rockWall(k=>W.T[k]===TT.MESA,(k,d,x,zz)=>Math.min(6.8,2.3+d*1.9)+wfbm(x*.3,zz*.3)*.9,
   (c,k,d,h,x,zz)=>{const b=Math.floor((h+Math.sin(x*.9+zz*.5)*.18)/.45);c.copy(STR[((b%6)+6)%6]);c.offsetHSL(0,0,(wfbm(x*3,zz*3)-.5)*.08);if(d>.9&&h>2.4)c.lerp(TOP,clamp((d-.9)/.6,0,1)*.7)},z,rockMat('dry_ground_rocks','#e8d8c8',.4))}
+ // dune: sassi di arenaria
+ {const zi=ZI('dune'),z=ZONES[zi];rockWall(k=>W.T[k]===TT.ROCK&&W.Z[k]===zi,(k,d,x,zz)=>1.1+d*1.6+wfbm(x*.6,zz*.6)*.8,
+  (c,k,d,h,x,zz)=>{const n=wfbm(x*1.3,zz*1.3);c.setRGB(.78+n*.12,.62+n*.1,.44+n*.08)},z,rockMat('dry_ground_rocks','#f0e0c8',.45))}
  // terrazze: bordo e sassi
- {const z=ZONES[4];rockWall(k=>W.T[k]===TT.ROCK&&W.Z[k]===4,(k,d,x,zz)=>{const tx=k%WW,ty=(k-tx)/WW;const border=tx<=7||ty<=7||tx>=69||ty>=43;return border?1.5+wfbm(x*.5,zz*.5)*1.1:.7+wfbm(x*.8,zz*.8)*.5},
+ {const zi=ZI('terrazze'),z=ZONES[zi],tr=W.terr;rockWall(k=>W.T[k]===TT.ROCK&&W.Z[k]===zi,(k,d,x,zz)=>{const tx=k%WW,ty=(k-tx)/WW;const border=tx<=tr.x0+1||ty<=tr.y0+1||tx>=tr.x1-1||ty>=tr.y1-1;return border?1.5+wfbm(x*.5,zz*.5)*1.1:.7+wfbm(x*.8,zz*.8)*.5},
   (c,k,d,h,x,zz)=>{const n=wfbm(x*1.1,zz*1.1);c.setRGB(.6+n*.18,.56+n*.16,.5+n*.14);if(h>1.4)c.lerp(C3('#7a8a50'),clamp((h-1.4)/1,0,1)*.4)},z,rockMat('rocky_terrain_02','#e0d6ca',.45))}
 }
 /* alberi: la chioma non deve coprire le rape. Raggio della chioma ≈ 1,6 m × scala */

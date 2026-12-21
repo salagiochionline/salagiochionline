@@ -58,26 +58,40 @@ function groundMat(force){const m=new THREE.MeshStandardMaterial({roughness:.96}
  vec3 col=mix(cg,cs*mix(.9,1.08,mac),ws);col=mix(col,cp,wp);col=mix(col,ca,wa);col=mix(col,cc,wc);diffuseColor.rgb*=col;`)
  .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
  vec3 tn=(texture2D(nG,gUv*.7).xyz*2.-1.)*(1.-max(max(ws,wp),max(wa,wc)));tn+=(texture2D(nS,gUv*1.25).xyz*2.-1.)*ws*1.6;tn+=(texture2D(nC,gUv).xyz*2.-1.)*wc;tn+=(texture2D(nP,gUv*.9).xyz*2.-1.)*wp;tn+=(texture2D(nA,gUv*.7).xyz*2.-1.)*wa;normal=normalize(normal+(viewMatrix*vec4(tn.x*1.2,0.,tn.y*1.2,0.)).xyz);`)};return m}
-function buildTerrain(){const P=[],N=[],UV=[],I=[],CP=[],CN=[],CU=[],CI=[];
+/* terreno a blocchi di 32×32 caselle (mappa grande, 21/12 sera): ogni blocco ha una versione con i solchi
+   (vicino) e una piatta (lontano); si disegnano solo i blocchi inquadrati. Le pareti tra caselle a quote diverse sono un pezzo solo. */
+const TCH=32,GROUND=[];
+function buildTerrain(){const CP=[],CN=[],CU=[],CI=[];
  const quad=(arr,nar,uvr,ia,a,b,c,d,n,uvs)=>{const o=arr.length/3;arr.push(...a,...b,...c,...d);for(let i=0;i<4;i++)nar.push(...n);uvr.push(...uvs);ia.push(o,o+2,o+1,o+1,o+2,o+3)};
+ const PROF=[[0,0],[.18,.02],[.35,.07],[.5,.09],[.65,.07],[.82,.02],[1,0]],FLAT=[[0,0],[1,0]];
+ const furrow=k=>{const t=W.T[k];return (t===TT.SOIL||t===TT.SAND||t===TT.CAVE)&&W.Z[k]};
+ const mkGeo=(p,n,u,i)=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(n,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(u,2));g.setIndex(i);g.computeBoundingSphere();return g};
+ const gm=groundMat(false);
+ const chunkGeo=(cx0,cy0,hi,sz)=>{const P=[],N=[],UV=[],I=[];
+  for(let y=cy0;y<Math.min(WH,cy0+sz);y++)for(let x=cx0;x<Math.min(WW,cx0+sz);x++){const k=y*WW+x,h=W.H[k],x0=x*U,x1=(x+1)*U,z0=y*U,z1=(y+1)*U;
+   if(hi&&furrow(k)){const prof=PROF;const o=P.length/3;
+    for(const[fz,dh]of prof){const zz=z0+fz*U;P.push(x0,h+dh,zz,x1,h+dh,zz);UV.push(x/WW,1-(y+fz)/WH,(x+1)/WW,1-(y+fz)/WH)}
+    for(let i=0;i<prof.length;i++){const a=prof[Math.max(0,i-1)],b=prof[Math.min(prof.length-1,i+1)];const dz=(b[0]-a[0])*U,dy=b[1]-a[1];const l=Math.hypot(dz,dy);N.push(0,dz/l,-dy/l,0,dz/l,-dy/l)}
+    for(let i=0;i<prof.length-1;i++){const a=o+i*2;I.push(a,a+2,a+1,a+1,a+2,a+3)}
+    // fianchi del solco verso caselle che non sono solco: chiudono il buco sotto la cresta
+    for(const[sx,xx]of[[-1,x0],[1,x1]]){const kn=k+sx;if(x+sx>=0&&x+sx<WW&&furrow(kn)&&Math.abs(W.H[kn]-h)<.01)continue;
+     for(let i=0;i<prof.length-1;i++){const[f0,d0]=prof[i],[f1,d1]=prof[i+1];if(d0<=0&&d1<=0)continue;const oo=P.length/3,za=z0+f0*U,zb=z0+f1*U;
+      P.push(xx,h+Math.max(0,d0),za,xx,h+Math.max(0,d1),zb,xx,h-.05,za,xx,h-.05,zb);for(let q=0;q<4;q++)N.push(sx,0,0);UV.push(x/WW,1-(y+f0)/WH,x/WW,1-(y+f1)/WH,x/WW,1-(y+f0)/WH,x/WW,1-(y+f1)/WH);I.push(oo,oo+2,oo+1,oo+1,oo+2,oo+3)}}}
+   else quad(P,N,UV,I,[x0,h,z0],[x1,h,z0],[x0,h,z1],[x1,h,z1],[0,1,0],[x/WW,1-y/WH,(x+1)/WW,1-y/WH,x/WW,1-(y+1)/WH,(x+1)/WW,1-(y+1)/WH])}
+  return mkGeo(P,N,UV,I)};
+ // blocchi piatti da 64 caselle (pochi oggetti da disegnare); vicino, i 4 quarti da 32 con i solchi
+ for(let cy0=0;cy0<WH;cy0+=TCH*2)for(let cx0=0;cx0<WW;cx0+=TCH*2){const lo=new THREE.Mesh(chunkGeo(cx0,cy0,false,TCH*2),gm);lo.receiveShadow=true;scene.add(lo);const subs=[];
+  for(let sy=cy0;sy<Math.min(WH,cy0+TCH*2);sy+=TCH)for(let sx=cx0;sx<Math.min(WW,cx0+TCH*2);sx+=TCH){const hi=new THREE.Mesh(chunkGeo(sx,sy,true,TCH),gm);hi.receiveShadow=true;hi.visible=false;scene.add(hi);subs.push({cx:(sx+TCH/2)*U,cz:(sy+TCH/2)*U,hi})}
+  GROUND.push({lo,subs,near:false})}
+ SC.ground=GROUND[0].lo;
+ // pareti verso le caselle più basse
  for(let y=0;y<WH;y++)for(let x=0;x<WW;x++){const k=y*WW+x,h=W.H[k],x0=x*U,x1=(x+1)*U,z0=y*U,z1=(y+1)*U;
-  const t=W.T[k];if((t===TT.SOIL||t===TT.SAND||t===TT.CAVE)&&W.Z[k]){const prof=[[0,0],[.18,.02],[.35,.07],[.5,.09],[.65,.07],[.82,.02],[1,0]];const o=P.length/3;
-   for(const[fz,dh]of prof){const slope=0;const zz=z0+fz*U;P.push(x0,h+dh,zz,x1,h+dh,zz);UV.push(x/WW,1-(y+fz)/WH,(x+1)/WW,1-(y+fz)/WH)}
-   for(let i=0;i<prof.length;i++){const a=prof[Math.max(0,i-1)],b=prof[Math.min(prof.length-1,i+1)];const dz=(b[0]-a[0])*U,dy=b[1]-a[1];const l=Math.hypot(dz,dy);N.push(0,dz/l,-dy/l,0,dz/l,-dy/l)}
-   for(let i=0;i<prof.length-1;i++){const a=o+i*2;I.push(a,a+2,a+1,a+1,a+2,a+3)}
-   // fianchi del solco verso caselle che non sono solco: chiudono il buco sotto la cresta
-   for(const[sx,xx]of[[-1,x0],[1,x1]]){const kn=k+sx,tn=W.T[kn];if((tn===TT.SOIL||tn===TT.SAND||tn===TT.CAVE)&&W.Z[kn]&&Math.abs(W.H[kn]-h)<.01)continue;
-    for(let i=0;i<prof.length-1;i++){const[f0,d0]=prof[i],[f1,d1]=prof[i+1];if(d0<=0&&d1<=0)continue;const oo=P.length/3,za=z0+f0*U,zb=z0+f1*U;
-     P.push(xx,h+Math.max(0,d0),za,xx,h+Math.max(0,d1),zb,xx,h-.05,za,xx,h-.05,zb);for(let q=0;q<4;q++)N.push(sx,0,0);UV.push(x/WW,1-(y+f0)/WH,x/WW,1-(y+f1)/WH,x/WW,1-(y+f0)/WH,x/WW,1-(y+f1)/WH);I.push(oo,oo+2,oo+1,oo+1,oo+2,oo+3)}}}
-  else quad(P,N,UV,I,[x0,h,z0],[x1,h,z0],[x0,h,z1],[x1,h,z1],[0,1,0],[x/WW,1-y/WH,(x+1)/WW,1-y/WH,x/WW,1-(y+1)/WH,(x+1)/WW,1-(y+1)/WH]);
-  // pareti verso le caselle più basse
   const nb=[[0,-1,[x0,z0],[x1,z0],[0,0,-1]],[0,1,[x1,z1],[x0,z1],[0,0,1]],[-1,0,[x0,z1],[x0,z0],[-1,0,0]],[1,0,[x1,z0],[x1,z1],[1,0,0]]];
   for(const[dx,dy,a,b,n]of nb){const xx=x+dx,yy=y+dy;if(xx<0||yy<0||xx>=WW||yy>=WH)continue;const hn=W.H[yy*WW+xx];if(hn>=h-.01)continue;
    quad(CP,CN,CU,CI,[a[0],h,a[1]],[b[0],h,b[1]],[a[0],hn,a[1]],[b[0],hn,b[1]],n,[0,h,U*2,h,0,hn,U*2,hn])}}
- const mkGeo=(p,n,u,i)=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(n,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(u,2));g.setIndex(i);return g};
- const gm=groundMat(false);
- SC.ground=new THREE.Mesh(mkGeo(P,N,UV,I),gm);SC.ground.receiveShadow=true;scene.add(SC.ground);
  if(CP.length){const cm=new THREE.MeshStandardMaterial({map:PT.old_stone_wall.diff,normalMap:PT.old_stone_wall.nor,roughness:.95,side:THREE.DoubleSide});const cl=new THREE.Mesh(mkGeo(CP,CN,CU,CI),cm);cl.receiveShadow=true;cl.castShadow=true;scene.add(cl)}}
+/* solchi solo entro ~40 m */
+function groundLOD(px,pz){for(const c of GROUND){const near=c.subs.some(s=>Math.hypot(s.cx-px,s.cz-pz)-TCH*U*.7<34);if(near===c.near)continue;c.near=near;c.lo.visible=!near;for(const s of c.subs)s.hi.visible=near}}
 function buildBlocks(){const hedge=[],rock=[],rockV=[],crock=[],mesa=[],wall=[],fence=[],curb=[];const T=W.T;
  // distanza dal bordo delle mesas (più alte al centro)
  const md=new Float32Array(WW*WH);{const q=[];for(let k=0;k<WW*WH;k++){if(T[k]===TT.MESA){const x=k%WW,y=(k-x)/WW;let edge=false;for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const t=T[(y+dy)*WW+x+dx];if(t!==TT.MESA)edge=true}md[k]=edge?1:0;if(edge)q.push(k)}else md[k]=-1}
@@ -105,7 +119,7 @@ function buildBlocks(){const hedge=[],rock=[],rockV=[],crock=[],mesa=[],wall=[],
  add(wall,new THREE.MeshStandardMaterial({map:TEX.brick,roughness:.9}));
  add(fence,M.wood);add(curb,new THREE.MeshStandardMaterial({map:TEX.rock,roughness:.9,color:'#d8d0c4'}));
  // tetto della grotta (da fuori sembra una collina di roccia)
- const z=ZONES[5];const w=(z.x1-z.x0+1)*U,d=(z.y1-z.y0+1)*U;const slab=new THREE.Mesh(boxM(w,.5,d),new THREE.MeshStandardMaterial({map:TEX.rock,roughness:1,color:'#8fb070'}));slab.position.set((z.x0*U+w/2),3.6+.25,z.y0*U+d/2);slab.castShadow=true;slab.receiveShadow=true;scene.add(slab);SC.caveRoof=slab;
+ const z=ZONES[ZI('grotta')];const w=(z.x1-z.x0+1)*U,d=(z.y1-z.y0+1)*U;const slab=new THREE.Mesh(boxM(w,.5,d),new THREE.MeshStandardMaterial({map:TEX.rock,roughness:1,color:'#8fb070'}));slab.position.set((z.x0*U+w/2),3.6+.25,z.y0*U+d/2);slab.castShadow=true;slab.receiveShadow=true;scene.add(slab);SC.caveRoof=slab;
  const r=rng(42);
  const bush=[];for(let i=0;i<90;i++){const g=blob(.5+r()*.5,2,i+400,.3,true);g.scale(1,.7,1);g.translate(z.x0*U+r()*w,4.1,z.y0*U+r()*d);vcol(g,(c,x,y)=>c.copy(C3('#3f8a35')).lerp(C3('#7ccc4c'),clamp((y-4.1)/.6,0,1)));bush.push(g)}add(bush,M.vc);
 }
@@ -140,7 +154,7 @@ function hidePlant(k){setPlantMatrix(k,ZERO)}
 function showPlant(k,sc){const m4=new THREE.Matrix4();setPlantMatrix(k,plantMatrix(k,m4,sc))}
 function flushPlants(){for(const ch of SC.chunks)if(ch.dirty){ch.dirty=false;ch.lm.instanceMatrix.needsUpdate=true;ch.bm.instanceMatrix.needsUpdate=true}}
 /* lontano: niente rape (si vedono solo le foglie), ancora più lontano niente piante; ombre solo vicino */
-function plantLOD(px,pz){const sh=!!SC.Q.sh;for(const ch of SC.chunks){const d=Math.hypot(ch.cx-px,ch.cz-pz);ch.lm.visible=d<52;ch.bm.visible=d<22;ch.lm.castShadow=sh&&d<12;ch.bm.castShadow=sh&&d<8}decoLOD(px,pz)}
+function plantLOD(px,pz){const sh=!!SC.Q.sh;for(const ch of SC.chunks){const d=Math.hypot(ch.cx-px,ch.cz-pz);ch.lm.visible=d<52;ch.bm.visible=d<22;ch.lm.castShadow=sh&&d<12;ch.bm.castShadow=sh&&d<8}decoLOD(px,pz);groundLOD(px,pz);if(typeof objLOD==='function')objLOD(px,pz)}
 /* le copie di modelli sparse per tutta la mappa (rocce, erbe, alberi) divise a blocchi di 20 m:
    così si disegnano solo quelle vicine e inquadrate, e fanno ombra solo quelle vicine */
 const DECO=[];
@@ -156,18 +170,18 @@ function bakeGroup(root){const keep=new Set();const mark=o=>{if(!o||!o.isObject3
   root.add(m);list.forEach(o=>{o.parent.remove(o);done.push(o)})}
  return root}
 function bakeScene(){for(const c of scene.children.slice()){if(c.isGroup&&!c.userData.noBake)bakeGroup(c)}(SC.gates||[]).forEach(g=>{if(g.userData.planks)bakeGroup(g.userData.planks)})}
-function chunkInstances(){const C=20,list=[];scene.traverse(o=>{if(o.isInstancedMesh&&o.count>12&&!o.userData.plant)list.push(o)});
- for(const im of list){if(!im.geometry.boundingSphere)im.geometry.computeBoundingSphere();const gr=im.geometry.boundingSphere.radius;const cells=new Map(),m4=new THREE.Matrix4(),v=new THREE.Vector3();
+function chunkInstances(){const list=[];scene.traverse(o=>{if(o.isInstancedMesh&&o.count>12&&!o.userData.plant)list.push(o)});
+ for(const im of list){const C=im.userData.tree?40:20;if(!im.geometry.boundingSphere)im.geometry.computeBoundingSphere();const gr=im.geometry.boundingSphere.radius;const cells=new Map(),m4=new THREE.Matrix4(),v=new THREE.Vector3();
   for(let i=0;i<im.count;i++){im.getMatrixAt(i,m4);v.setFromMatrixPosition(m4);const key=Math.floor(v.x/C)+','+Math.floor(v.z/C);if(!cells.has(key))cells.set(key,[]);cells.get(key).push(m4.clone())}
   if(cells.size<2){DECO.push({m:im,cx:null,r:gr,cast:im.castShadow});continue}
   for(const[key,ms]of cells){const n=new THREE.InstancedMesh(im.geometry,im.material,ms.length);ms.forEach((m,i)=>n.setMatrixAt(i,m));n.castShadow=im.castShadow;n.receiveShadow=im.receiveShadow;n.computeBoundingSphere();
-   const[a,b]=key.split(',').map(Number);scene.add(n);DECO.push({m:n,cx:(a+.5)*C,cz:(b+.5)*C,r:gr,cast:im.castShadow})}
+   const[a,b]=key.split(',').map(Number);scene.add(n);DECO.push({m:n,cx:(a+.5)*C,cz:(b+.5)*C,r:gr,cast:im.castShadow,tree:im.userData.tree})}
   scene.remove(im)}}
-function decoLOD(px,pz){const sh=!!SC.Q.sh;for(const d of DECO){if(d.cx==null)continue;const dist=Math.hypot(d.cx-px,d.cz-pz);const big=d.r>1.2;d.m.visible=dist<(big?110:45);d.m.castShadow=sh&&d.cast&&dist<(big?30:16)}}
+function decoLOD(px,pz){const sh=!!SC.Q.sh;for(const d of DECO){if(d.cx==null)continue;const dist=Math.hypot(d.cx-px,d.cz-pz);const big=d.r>1.2;d.m.visible=dist<(d.tree==='cards'?85:d.tree?140:big?100:32);d.m.castShadow=sh&&d.cast&&dist<(big?30:16)}}
 function moundGeo(){const g=new THREE.SphereGeometry(.24,16,7,0,Math.PI*2,0,Math.PI/2);g.scale(1,.2,1);const p=g.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i),y=p.getY(i);const n=(hash2(Math.round(x*40),Math.round(z*40))-.5)*.06;p.setXYZ(i,x+n,y+(y>.001?n*.6:0)-.012,z+n)}g.computeVertexNormals();return g}
 function buildObjects(){SC.carts=[];SC.chests=[];SC.stones=[];SC.fount=[];SC.targets=[];SC.statues=[];SC.gates=[];
  const at=(o,x,y,ry)=>{o.position.set(x*U,W.H[Math.floor(y)*WW+Math.floor(x)]||0,y*U);if(ry)o.rotation.y=ry;scene.add(o);return o};
- for(const d of W.deco){if(d.k==='house'){at(houseModel(),116,112.6)}
+ for(const d of W.deco){if(d.k==='house'){at(houseModel(),d.x+6,d.y+5.6)}
   if(d.k==='hay'){const h=new THREE.Mesh(new THREE.CylinderGeometry(.5,.5,.9,20),new THREE.MeshStandardMaterial({map:TEX.hay||(TEX.hay=texRep(hayCanvas())),roughness:1}));h.rotation.z=Math.PI/2;h.castShadow=true;const g=new THREE.Group();h.position.y=.5;g.add(h);at(g,d.x+1,d.y+.5,hash2(d.x,d.y)*3)}
   if(d.k==='well'){const g=new THREE.Group(),st=new THREE.MeshStandardMaterial({map:TEX.rock,color:'#c8c0d0'});const ring=new THREE.Mesh(new THREE.CylinderGeometry(.55,.6,.7,16,1,true),st);ring.position.y=.35;g.add(ring);
    const wt=new THREE.Mesh(new THREE.CircleGeometry(.52,16),M.water);wt.rotation.x=-Math.PI/2;wt.position.y=.2;g.add(wt);for(const s of[-1,1]){const p=new THREE.Mesh(new THREE.BoxGeometry(.08,1.4,.08),M.woodDark);p.position.set(s*.55,.7,0);g.add(p)}
@@ -197,11 +211,11 @@ function gateModel(gt){const g=new THREE.Group(),len=(gt.h>1?gt.h:gt.w)*U;
  for(const s of[-1,1]){const p=new THREE.Mesh(boxM(.16,gt.grande?3.5:1.5,.16),gt.grande?new THREE.MeshStandardMaterial({map:TEX.brick}):M.woodDark);p.position.set(s*(len/2+.08),gt.grande?1.75:.75,0);g.add(p)}
  g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});
  g.position.set((gt.x+gt.w/2)*U,0,(gt.y+gt.h/2)*U);if(gt.h>1)g.rotation.y=Math.PI/2;return g}
-function buildWater(){const z=[160,108,214,152];const g=new THREE.PlaneGeometry((z[2]-z[0])*U,(z[3]-z[1])*U,1,1);g.rotateX(-Math.PI/2);
+function buildWater(){let z=[WW,WH,0,0];for(let k=0;k<WW*WH;k++)if(W.T[k]===TT.WATER||W.T[k]===TT.BRIDGE){const x=k%WW,y=(k-x)/WW;z[0]=Math.min(z[0],x);z[1]=Math.min(z[1],y);z[2]=Math.max(z[2],x+1);z[3]=Math.max(z[3],y+1)}const g=new THREE.PlaneGeometry((z[2]-z[0])*U,(z[3]-z[1])*U,1,1);g.rotateX(-Math.PI/2);
  const m=new THREE.MeshStandardMaterial({color:'#3a9ad8',roughness:.05,metalness:.2,transparent:true,opacity:.86});m.onBeforeCompile=s=>{s.uniforms.time=SC.wtime={value:0};
   s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nuniform float time;').replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\nvec3 wp=vViewPosition;normal=normalize(normal+vec3(sin(gl_FragCoord.x*.05+time*1.3)*.04,0.,cos(gl_FragCoord.y*.07+time)*.04));')};
  SC.water=new THREE.Mesh(g,m);SC.water.position.set((z[0]+z[2])/2*U,-.14,(z[1]+z[3])/2*U);SC.water.receiveShadow=true;scene.add(SC.water)}
-function buildClouds(){const list=[];const r=rng(12);for(let i=0;i<22;i++){const cx=-40+r()*200,cz=-40+r()*160,cy=38+r()*14;for(let j=0;j<5;j++){const b=blob(3+r()*3,1,i*9+j,.2);b.scale(1.4,.55,1);b.translate(cx+(j-2)*3.4,cy+r()*1.5,cz+(r()-.5)*3);solid(b,'#ffffff');list.push(b)}}
+function buildClouds(){const list=[];const r=rng(12);for(let i=0;i<60;i++){const cx=-40+r()*(WW*U+80),cz=-40+r()*(WH*U+80),cy=38+r()*14;for(let j=0;j<5;j++){const b=blob(3+r()*3,1,i*9+j,.2);b.scale(1.4,.55,1);b.translate(cx+(j-2)*3.4,cy+r()*1.5,cz+(r()-.5)*3);solid(b,'#ffffff');list.push(b)}}
  const m=new THREE.Mesh(merge(list),new THREE.MeshStandardMaterial({vertexColors:true,roughness:1,emissive:C3('#d8e4f0'),emissiveIntensity:.55,fog:false}));scene.add(m);SC.clouds=m}
 /* erba a ciuffi: pezzi da 16x16 caselle vicino alla telecamera */
 function grassMaterial(){const m=new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:.85});m.onBeforeCompile=s=>{s.uniforms.time=SC.gtime={value:0};

@@ -1,158 +1,213 @@
-/* ===================== MONDO ===================== */
-const WW=224,WH=160;
+/* ===================== MONDO (versione 2, 21/12 sera: 12 zone, mappa circa 4 volte più grande) =====================
+   Moira: "il gioco dura troppo poco. aggiungi più zone, più rape, le zone più grandi".
+   La mappa è una griglia di 4×3 riquadri separati da strade, più un parco con lo stagno in basso.
+   Ogni riquadro contiene una zona; il numero della zona è l'ordine in cui si aprono. */
+const WW=448,WH=352;
+const COLS=[[3,110],[115,222],[227,334],[339,444]],ROWS=[[3,100],[105,204],[209,296]];
+const cellZ=(c,r)=>({x0:COLS[c][0]+3,x1:COLS[c][1]-3,y0:ROWS[r][0]+3,y1:ROWS[r][1]-3});
 const ZONES=[
  null,
- {id:'cortile',n:'Il Cortile',x0:108,y0:106,x1:148,y1:152,val:1,tough:1},
- {id:'radura',n:'La Radura',x0:6,y0:106,x1:100,y1:154,val:4,tough:2.2},
- {id:'labirinto',n:'Il Labirinto',x0:6,y0:53,x1:100,y1:95,val:15,tough:5},
- {id:'terrazze',n:'Le Terrazze',x0:6,y0:6,x1:70,y1:44,val:60,tough:11},
- {id:'grotta',n:'La Grotta',x0:112,y0:53,x1:218,y1:96,val:250,tough:24},
- {id:'altopiano',n:"L'Altopiano",x0:154,y0:6,x1:218,y1:44,val:1000,tough:50},
- {id:'cancello',n:'Il Grande Cancello',x0:78,y0:6,x1:146,y1:44,val:5000,tough:100},
+ {id:'cortile',n:'Il Cortile',...cellZ(1,2)},
+ {id:'radura',n:'La Radura',...cellZ(0,2)},
+ {id:'bosco',n:'Il Bosco',...cellZ(0,1)},
+ {id:'labirinto',n:'Il Labirinto',...cellZ(1,1)},
+ {id:'palude',n:'La Palude',...cellZ(2,2)},
+ {id:'filari',n:'I Filari',...cellZ(3,2)},
+ {id:'dune',n:'Le Dune',...cellZ(3,1)},
+ {id:'grotta',n:'La Grotta',...cellZ(2,1)},
+ {id:'altopiano',n:"L'Altopiano",...cellZ(3,0)},
+ {id:'frutteto',n:'Il Frutteto',...cellZ(2,0)},
+ {id:'terrazze',n:'Le Terrazze',...cellZ(0,0)},
+ {id:'cancello',n:'Il Grande Cancello',...cellZ(1,0)},
 ];
+const ZI=id=>ZONES.findIndex(z=>z&&z.id===id);
 const W={w:WW,h:WH,H:new Float32Array(WW*WH),T:new Uint8Array(WW*WH),Z:new Uint8Array(WW*WH),S:new Uint8Array(WW*WH).fill(255),P:new Uint8Array(WW*WH),
- PL:[],trees:[],carts:[],chests:[],stones:[],fountains:[],targets:[],statues:[],gates:[],secs:[],zoneTot:[],rock:null,juice:null,deco:[],start:null};
+ PL:[],trees:[],carts:[],chests:[],stones:[],fountains:[],targets:[],statues:[],gates:[],secs:[],zoneTot:[],rock:null,juice:null,deco:[],start:null,ver:2};
 function buildWorld(){
- const T=W.T,Z=W.Z,S=W.S,r=rng(20261220);
+ const T=W.T,Z=W.Z,S=W.S,r=rng(20261221);
  const id=(x,y)=>y*WW+x,inb=(x,y)=>x>=0&&y>=0&&x<WW&&y<WH;
  const set=(x,y,t)=>{if(inb(x,y))T[id(x,y)]=t};
  const rect=(x0,y0,x1,y1,t)=>{for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)set(x,y,t)};
  const frame=(x0,y0,x1,y1,t)=>{for(let x=x0;x<=x1;x++){set(x,y0,t);set(x,y1,t)}for(let y=y0;y<=y1;y++){set(x0,y,t);set(x1,y,t)}};
  const zrect=(x0,y0,x1,y1,z)=>{for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)if(inb(x,y))Z[id(x,y)]=z};
+ const ell=(cx,cy,rx,ry,t,only)=>{for(let y=Math.floor(cy-ry);y<=Math.ceil(cy+ry);y++)for(let x=Math.floor(cx-rx);x<=Math.ceil(cx+rx);x++){const dx=(x-cx)/rx,dy=(y-cy)/ry;if(dx*dx+dy*dy<=1&&(!only||only(x,y)))set(x,y,t)}};
+ // sezioni: lista di [nome, premio, funzione(x,y)→vero se la casella è di quella sezione]
+ const sections=(z,list)=>{const Zr=ZONES[z];list.forEach(([n,rw,f])=>{const si=W.secs.length;W.secs.push({z,n,rw});for(let y=Zr.y0;y<=Zr.y1;y++)for(let x=Zr.x0;x<=Zr.x1;x++)if(S[id(x,y)]===255&&f(x,y))S[id(x,y)]=si})};
+ const thirdsX=(z,names,rws)=>{const Zr=ZONES[z],w=(Zr.x1-Zr.x0+1)/3;sections(z,names.map((n,i)=>[n,rws[i],(x)=>x<Zr.x0+w*(i+1)||i===2]))};
+ const thirdsY=(z,names,rws)=>{const Zr=ZONES[z],h=(Zr.y1-Zr.y0+1)/3;sections(z,names.map((n,i)=>[n,rws[i],(x,y)=>y<Zr.y0+h*(i+1)||i===2]))};
+ // cancello di una zona: side 'n' (lato in alto) o 's' (in basso); dbl = muro doppio; inner = lunghezza del vialetto dentro
+ const gate=(z,gx,side,key,o)=>{o=o||{};const Zr=ZONES[z],w=o.w||3,y=side==='n'?Zr.y0:Zr.y1,dir=side==='n'?-1:1;
+  for(let k=1;k<=3;k++)rect(gx,y+dir*k,gx+w-1,y+dir*k,TT.PATH);// verso la strada
+  for(let k=1;k<=(o.inner||0);k++)rect(gx,y-dir*k,gx+w-1,y-dir*k,o.innerT==null?TT.PATH:o.innerT);
+  W.gates.push(Object.assign({x:gx,y,w,h:1,key,z},o.extra||{}))};
  T.fill(TT.GRASS);
- // bordo di alberi
  for(let y=0;y<WH;y++)for(let x=0;x<WW;x++)if(x<3||y<3||x>=WW-3||y>=WH-3)T[id(x,y)]=TT.DECO;
  // strade
- rect(3,47,220,50,TT.PATH);rect(3,99,220,102,TT.PATH);rect(102,47,105,102,TT.PATH);
- // ---------- 1 Cortile ----------
- {const z=ZONES[1];zrect(z.x0,z.y0,z.x1,z.y1,1);frame(z.x0,z.y0,z.x1,z.y1,TT.FENCE);
-  rect(110,108,121,116,TT.HOUSE);W.deco.push({k:'house',x:110,y:107});
-  rect(124,118,143,131,TT.SOIL);
-  rect(127,103,129,105,TT.PATH);rect(127,107,129,117,TT.PATH);rect(114,117,129,119,TT.PATH);
-  W.gates.push({x:127,y:106,w:3,h:1,key:'cortile',z:1,auto:true});
-  W.carts.push({x:115,y:123,z:1,own:1});
-  W.start={x:120.5,y:121.5};
-  // pagliaio e pozzo
-  W.deco.push({k:'hay',x:140,y:110},{k:'hay',x:143,y:111},{k:'well',x:133,y:110},{k:'flowers',x:111,y:136},{k:'flowers',x:114,y:146});
-  [[140,110],[141,110],[143,111],[144,111],[133,110],[134,110]].forEach(([x,y])=>set(x,y,TT.DECO));
-  W.secs.push({z:1,n:'Il campo di rape',rw:'key'});S.fill(255);
-  for(let y=118;y<=131;y++)for(let x=124;x<=143;x++)S[id(x,y)]=0}
- // ---------- 2 Radura ----------
- {const z=ZONES[2];zrect(z.x0,z.y0,z.x1,z.y1,2);frame(z.x0,z.y0,z.x1,z.y1,TT.FENCE);
-  rect(9,110,97,151,TT.SOIL);rect(52,107,54,151,TT.PATH);rect(9,129,97,130,TT.PATH);
-  for(let y=-3;y<=3;y++)for(let x=-4;x<=4;x++)if(x*x/16+y*y/9<=1.1)set(53+x,129+y,TT.GRASS);
-  rect(52,103,54,105,TT.PATH);W.gates.push({x:52,y:106,w:3,h:1,key:'radura',z:2});
-  W.carts.push({x:56,y:108,z:2,own:1},{x:24,y:128,z:2,own:0,price:2500});
-  // alberelli dentro la radura
-  for(let k=0;k<14;k++){const x=12+Math.floor(r()*84),y=113+Math.floor(r()*36);if(Math.abs(x-53)<4||Math.abs(y-129.5)<4)continue;/* tolti (Moira 21/12: cespugli in mezzo al campo che si attraversano); i numeri casuali si consumano lo stesso per non spostare il resto della mappa */}
-  const secs=[['Il prato a nord-ovest',0,0],['Il prato a nord-est',1,0],['Il prato a sud-ovest',0,1],['Il prato a sud-est',1,1]];
-  const rws=['spd','inc','mag','key'];
-  secs.forEach(([n,a,b],k)=>{const si=W.secs.length;W.secs.push({z:2,n,rw:rws[k]});for(let y=110;y<=151;y++)for(let x=9;x<=97;x++)if((x>53)===!!a&&(y>129)===!!b)S[id(x,y)]=si});
-  W.stones.push({x:51,y:127,z:2},{x:55,y:127,z:2},{x:53,y:131,z:2})}
- // ---------- 3 Labirinto ----------
- {const z=ZONES[3];zrect(z.x0,z.y0,z.x1,z.y1,3);rect(z.x0,z.y0,z.x1,z.y1,TT.HEDGE);
-  const X0=8,Y0=55,CW=23,CH=10,P_=4;const vis=new Uint8Array(CW*CH),stack=[[15,9]];vis[9*CW+15]=1;
+ for(const[a,b]of[[101,104],[205,208],[297,300]])rect(3,a,WW-4,b,TT.PATH);
+ for(const[a,b]of[[111,114],[223,226],[335,338]])rect(a,3,b,300,TT.PATH);
+ ZONES.forEach((z,i)=>{if(z)zrect(z.x0,z.y0,z.x1,z.y1,i)});
+
+ // ---------- 1 Il Cortile ----------
+ {const z=1,Zr=ZONES[z];frame(Zr.x0,Zr.y0,Zr.x1,Zr.y1,TT.FENCE);
+  rect(124,220,135,228,TT.HOUSE);W.deco.push({k:'house',x:124,y:219});
+  rect(150,240,185,259,TT.SOIL);
+  rect(167,213,169,239,TT.PATH);rect(136,229,169,231,TT.PATH);
+  gate(z,167,'n','cortile',{extra:{auto:true}});
+  W.carts.push({x:141,y:244,z,own:1});rect(141,244,143,245,TT.PATH);
+  W.start={x:147.5,y:249.5};
+  W.deco.push({k:'hay',x:200,y:222},{k:'hay',x:203,y:223},{k:'well',x:190,y:224},{k:'flowers',x:126,y:272},{k:'flowers',x:131,y:284});
+  [[200,222],[201,222],[203,223],[204,223],[190,224],[191,224]].forEach(([x,y])=>set(x,y,TT.DECO));
+  sections(z,[['Il campo di rape','key',()=>true]])}
+ // ---------- 2 La Radura ----------
+ {const z=2,Zr=ZONES[z];frame(Zr.x0,Zr.y0,Zr.x1,Zr.y1,TT.FENCE);
+  rect(9,215,104,290,TT.SOIL);rect(55,213,57,290,TT.PATH);rect(9,251,104,252,TT.PATH);
+  ell(56,251.5,6,4.5,TT.GRASS);
+  gate(z,55,'n','radura');
+  W.carts.push({x:59,y:214,z,own:1},{x:24,y:251,z,own:0});rect(59,214,61,215,TT.PATH);
+  W.stones.push({x:52,y:250,z},{x:60,y:250,z},{x:56,y:254,z});
+  sections(z,[['Il prato a nord-ovest','spd',(x,y)=>x<56&&y<252],['Il prato a nord-est','inc',(x,y)=>x>=56&&y<252],['Il prato a sud-ovest','mag',(x,y)=>x<56],['Il prato a sud-est','key',()=>true]])}
+ // ---------- 3 Il Bosco: radure di rape tra macchie di alberi ----------
+ {const z=3,Zr=ZONES[z];frame(Zr.x0,Zr.y0,Zr.x1,Zr.y1,TT.FENCE);rect(Zr.x0+2,Zr.y0+2,Zr.x1-2,Zr.y1-2,TT.SOIL);
+  const cx=56,cy=152;ell(cx,cy,7,6,TT.GRASS);W.stones.push({x:cx-4,y:cy-2,z},{x:cx+4,y:cy-2,z},{x:cx,y:cy+3,z});
+  let placed=0;for(let t=0;t<400&&placed<22;t++){const x=12+Math.floor(r()*88),y=114+Math.floor(r()*76),rc=2+r()*2.2;
+   if(Math.hypot(x-cx,y-cy)<rc+12||Math.abs(x-56)<rc+6&&y>180||Math.hypot(x-20,y-130)<rc+6)continue;
+   let ok=true;for(const t2 of W.trees)if(t2.cl&&Math.hypot(t2.x-x,t2.y-y)<rc+t2.rc+8){ok=false;break}if(!ok)continue;
+   ell(x,y,rc+3,rc+3,TT.GRASS);const n=1+Math.floor(rc/1.6);for(let i=0;i<n;i++){const a=r()*6.28,d=i?rc*.6:0,tx=Math.round(x+Math.cos(a)*d),ty=Math.round(y+Math.sin(a)*d);
+    if(T[id(tx,ty)]!==TT.GRASS)continue;set(tx,ty,TT.TREE);W.trees.push({x:tx,y:ty,k:r()<.35?'pino':'tondo',cl:i===0,rc})}placed++}
+  rect(19,128,23,131,TT.GRASS);
+  gate(z,55,'s','bosco',{inner:7});
+  W.carts.push({x:59,y:195,z,own:1},{x:19,y:129,z,own:0});rect(59,195,61,196,TT.PATH);
+  thirdsX(z,['Il bosco a ovest','Il cuore del bosco','Il bosco a est'],['pull','rob','key'])}
+ // ---------- 4 Il Labirinto ----------
+ {const z=4,Zr=ZONES[z];rect(Zr.x0,Zr.y0,Zr.x1,Zr.y1,TT.HEDGE);
+  const X0=120,Y0=110,CW=25,CH=21,P_=4;const vis=new Uint8Array(CW*CH),stack=[[12,CH-1]];vis[(CH-1)*CW+12]=1;
   const cell=(cx,cy)=>rect(X0+cx*P_,Y0+cy*P_,X0+cx*P_+2,Y0+cy*P_+2,TT.SOIL);
   const open=(ax,ay,bx,by)=>{if(ax===bx){const y=Y0+Math.max(ay,by)*P_-1;rect(X0+ax*P_,y,X0+ax*P_+2,y,TT.SOIL)}else{const x=X0+Math.max(ax,bx)*P_-1;rect(x,Y0+ay*P_,x,Y0+ay*P_+2,TT.SOIL)}};
-  cell(15,9);
+  cell(12,CH-1);
   while(stack.length){const[cx,cy]=stack[stack.length-1];const nb=[[1,0],[-1,0],[0,1],[0,-1]].map(([dx,dy])=>[cx+dx,cy+dy]).filter(([x,y])=>x>=0&&y>=0&&x<CW&&y<CH&&!vis[y*CW+x]);
    if(!nb.length){stack.pop();continue}const[nx,ny]=nb[Math.floor(r()*nb.length)];vis[ny*CW+nx]=1;cell(nx,ny);open(cx,cy,nx,ny);stack.push([nx,ny])}
-  for(let k=0;k<40;k++){const cx=Math.floor(r()*(CW-1)),cy=Math.floor(r()*(CH-1));if(r()<.5)open(cx,cy,cx+1,cy);else open(cx,cy,cx,cy+1)}
-  rect(X0+10*P_,Y0+3*P_,X0+12*P_+2,Y0+5*P_+2,TT.SOIL);// stanza centrale
-  rect(X0+11*P_-1,Y0+4*P_-1,X0+11*P_+3,Y0+4*P_+3,TT.GRASS);
-  W.stones.push({x:X0+11*P_-1,y:Y0+4*P_-1,z:3},{x:X0+11*P_+3,y:Y0+4*P_-1,z:3},{x:X0+11*P_+1,y:Y0+4*P_+3,z:3});
-  rect(68,94,70,95,TT.SOIL);rect(68,96,70,98,TT.PATH);W.gates.push({x:68,y:95,w:3,h:1,key:'labirinto',z:3});
-  rect(68,89,70,93,TT.PATH);W.carts.push({x:71,y:91,z:3,own:1},{x:X0+11*P_-4,y:Y0+4*P_+4,z:3,own:0,price:40000});
-  rect(71,91,73,92,TT.PATH);
-  const sx=[[8,37,'Il labirinto a ovest','pull'],[38,68,'Il cuore del labirinto','rob'],[69,99,'Il labirinto a est','key']];
-  sx.forEach(([a,b,n,rw])=>{const si=W.secs.length;W.secs.push({z:3,n,rw});for(let y=54;y<=95;y++)for(let x=a;x<=b;x++)S[id(x,y)]=si})}
- // ---------- 4 Terrazze ----------
- {const z=ZONES[4];zrect(z.x0,z.y0,z.x1,z.y1,4);frame(z.x0,z.y0,z.x1,z.y1,TT.ROCK);frame(z.x0+1,z.y0+1,z.x1-1,z.y1-1,TT.ROCK);
-  rect(8,8,68,42,TT.SOIL);
-  const ledges=[14,21,28,35];ledges.forEach((y,k)=>{rect(8,y,68,y,TT.STEP);const gx=k%2?12:62;rect(gx,y,gx+2,y,TT.STAIR)});
-  rect(36,36,38,43,TT.PATH);rect(36,45,38,46,TT.PATH);W.gates.push({x:36,y:44,w:3,h:1,key:'terrazze',z:4});
-  W.carts.push({x:39,y:39,z:4,own:1},{x:30,y:9,z:4,own:0,price:600000});rect(39,39,41,40,TT.PATH);rect(30,9,32,10,TT.PATH);
-  for(let y=-1;y<=2;y++)for(let x=-3;x<=3;x++)set(56+x,24+y,TT.GRASS);
-  W.stones.push({x:53,y:23,z:4},{x:59,y:23,z:4},{x:56,y:26,z:4});
-  for(let k=0;k<10;k++){const x=10+Math.floor(r()*57),y=[10,17,24,31,39][k%5]+Math.floor(r()*2);if(T[id(x,y)]===TT.SOIL){set(x,y,TT.ROCK)}}
-  const bands=[[8,20,'Le terrazze alte','inc'],[22,34,'Le terrazze di mezzo','spd'],[36,42,'Le terrazze basse','key']];
-  bands.forEach(([a,b,n,rw])=>{const si=W.secs.length;W.secs.push({z:4,n,rw});for(let y=a;y<=b;y++)for(let x=8;x<=68;x++)S[id(x,y)]=si})}
- // ---------- 5 Grotta ----------
- {const z=ZONES[5];zrect(z.x0,z.y0,z.x1,z.y1,5);const gw=z.x1-z.x0+1,gh=z.y1-z.y0+1;let m=new Uint8Array(gw*gh);
+  for(let k=0;k<90;k++){const cx=Math.floor(r()*(CW-1)),cy=Math.floor(r()*(CH-1));if(r()<.5)open(cx,cy,cx+1,cy);else open(cx,cy,cx,cy+1)}
+  // stanza centrale con le pietre
+  rect(X0+10*P_,Y0+7*P_,X0+14*P_+2,Y0+11*P_+2,TT.SOIL);const mx=X0+12*P_+1,my=Y0+9*P_+1;rect(mx-4,my-3,mx+4,my+3,TT.GRASS);
+  W.stones.push({x:mx-3,y:my-2,z},{x:mx+3,y:my-2,z},{x:mx,y:my+2,z});
+  // cortiletto d'ingresso in basso
+  const ex=X0+12*P_;rect(ex-6,Y0+CH*P_-1,ex+8,Zr.y1-1,TT.PATH);
+  gate(z,ex,'s','labirinto');
+  W.carts.push({x:ex+4,y:Zr.y1-3,z,own:1},{x:mx-8,y:my+4,z,own:0});rect(mx-8,my+4,mx-6,my+5,TT.PATH);
+  thirdsX(z,['Il labirinto a ovest','Il cuore del labirinto','Il labirinto a est'],['inc','spd','key'])}
+ // ---------- 5 La Palude: isolotti tra l'acqua, uniti da ponticelli ----------
+ {const z=5,Zr=ZONES[z];frame(Zr.x0,Zr.y0,Zr.x1,Zr.y1,TT.FENCE);rect(Zr.x0+1,Zr.y0+1,Zr.x1-1,Zr.y1-1,TT.WATER);
+  const NI=6,NJ=4,isl=[];for(let j=0;j<NJ;j++)for(let i=0;i<NI;i++){const cx=Zr.x0+9+i*16.8+(r()-.5)*5,cy=Zr.y0+13+j*19+(r()-.5)*4,rx=6.5+r()*2.2,ry=6+r()*2;isl.push([cx,cy,rx,ry]);ell(cx,cy,rx,ry,TT.SOIL)}
+  const bridge=(a,b)=>{const[x0,y0]=a,[x1,y1]=b;const n=Math.ceil(Math.hypot(x1-x0,y1-y0));for(let s=0;s<=n;s++){const x=Math.round(x0+(x1-x0)*s/n),y=Math.round(y0+(y1-y0)*s/n);for(let d=0;d<=1;d++){const xx=Math.abs(x1-x0)>Math.abs(y1-y0)?x:x+d,yy=Math.abs(x1-x0)>Math.abs(y1-y0)?y+d:y;if(T[id(xx,yy)]===TT.WATER)set(xx,yy,TT.BRIDGE)}}};
+  for(let j=0;j<NJ;j++)for(let i=0;i<NI;i++){const a=isl[j*NI+i];if(i<NI-1)bridge(a,isl[j*NI+i+1]);if(j<NJ-1&&(i%2===j%2||i===2||i===3))bridge(a,isl[(j+1)*NI+i])}
+  // l'isolotto delle pietre
+  const si=isl[NI+2];ell(si[0],si[1],3.6,3,TT.GRASS);W.stones.push({x:Math.round(si[0])-3,y:Math.round(si[1])-1,z},{x:Math.round(si[0])+3,y:Math.round(si[1])-1,z},{x:Math.round(si[0]),y:Math.round(si[1])+2,z});
+  // pontile d'ingresso
+  const gx=279;rect(gx-5,Zr.y0+1,gx+7,Zr.y0+4,TT.PATH);for(let y=Zr.y0+5;y<Zr.y1;y++){let land=false;for(let x=gx;x<=gx+2;x++){if(T[id(x,y)]===TT.WATER)set(x,y,TT.BRIDGE);else land=true}if(land)break}
+  gate(z,gx,'n','palude');
+  W.carts.push({x:gx+4,y:Zr.y0+2,z,own:1});
+  {const b=isl[NI*3+4];rect(Math.round(b[0])-1,Math.round(b[1])-1,Math.round(b[0])+1,Math.round(b[1]),TT.PATH);W.carts.push({x:Math.round(b[0])-1,y:Math.round(b[1])-1,z,own:0})}
+  thirdsX(z,['Gli isolotti a ovest','Gli isolotti di mezzo','Gli isolotti a est'],['inc','pull','key'])}
+ // ---------- 6 I Filari: file lunghe divise da staccionate, si gira in fondo ----------
+ {const z=6,Zr=ZONES[z];frame(Zr.x0,Zr.y0,Zr.x1,Zr.y1,TT.FENCE);rect(Zr.x0+2,Zr.y0+2,Zr.x1-2,Zr.y1-2,TT.SOIL);
+  const px0=380,px1=402,py0=249,py1=256;
+  let k=0;for(let y=Zr.y0+8;y<Zr.y1-3;y+=6,k++){for(let x=Zr.x0+2;x<=Zr.x1-2;x++){const gapEnd=k%2?x<=Zr.x0+4:x>=Zr.x1-4;const gapMid=x>=389&&x<=393;if(gapEnd||gapMid)continue;if(x>=px0-1&&x<=px1+1&&y>=py0-1&&y<=py1+1)continue;set(x,y,TT.FENCE)}}
+  rect(px0,py0,px1,py1,TT.GRASS);W.stones.push({x:385,y:251,z},{x:397,y:251,z},{x:391,y:255,z});
+  gate(z,390,'n','filari');
+  W.carts.push({x:394,y:Zr.y0+2,z,own:1},{x:px1-3,y:py0+1,z,own:0});rect(394,Zr.y0+2,396,Zr.y0+3,TT.PATH);rect(390,Zr.y0+1,392,Zr.y0+3,TT.PATH);
+  thirdsY(z,['I filari a nord','I filari di mezzo','I filari a sud'],['spd','rob','key'])}
+ // ---------- 7 Le Dune: sabbia, sassi e un'oasi ----------
+ {const z=7,Zr=ZONES[z];frame(Zr.x0,Zr.y0,Zr.x1,Zr.y1,TT.FENCE);rect(Zr.x0+1,Zr.y0+1,Zr.x1-1,Zr.y1-1,TT.SAND);
+  const ox=391,oy=150;ell(ox,oy,8,6.5,TT.GRASS);ell(ox,oy,2.6,1.8,TT.WATER);W.stones.push({x:ox-6,y:oy,z},{x:ox+6,y:oy,z},{x:ox,y:oy+5,z});
+  for(let t=0,n=0;t<300&&n<34;t++){const x=Zr.x0+6+Math.floor(r()*(Zr.x1-Zr.x0-12)),y=Zr.y0+6+Math.floor(r()*(Zr.y1-Zr.y0-12));if(Math.hypot(x-ox,y-oy)<14||Math.abs(x-391)<8&&y>Zr.y1-14||Math.hypot(x-360,y-125)<6)continue;
+   const rx=1+r()*2.4,ry=1+r()*1.8;let ok=true;for(let yy=Math.floor(y-ry-3);yy<=y+ry+3&&ok;yy++)for(let xx=Math.floor(x-rx-3);xx<=x+rx+3;xx++)if(T[id(xx,yy)]===TT.ROCK){ok=false;break}if(!ok)continue;ell(x,y,rx,ry,TT.ROCK);n++}
+  rect(358,124,362,127,TT.SAND);
+  gate(z,390,'s','dune',{inner:6});
+  W.carts.push({x:394,y:Zr.y1-6,z,own:1},{x:359,y:124,z,own:0});rect(394,Zr.y1-6,396,Zr.y1-5,TT.PATH);
+  thirdsX(z,['Le dune a ovest','Le dune di mezzo','Le dune a est'],['mag','inc','key'])}
+ // ---------- 8 La Grotta ----------
+ {const z=8,Zr=ZONES[z];const gw=Zr.x1-Zr.x0+1,gh=Zr.y1-Zr.y0+1;let m=new Uint8Array(gw*gh);
   for(let y=0;y<gh;y++)for(let x=0;x<gw;x++)m[y*gw+x]=(x<2||y<2||x>=gw-2||y>=gh-2)?1:(r()<.44?1:0);
   for(let it=0;it<5;it++){const n=new Uint8Array(gw*gh);for(let y=0;y<gh;y++)for(let x=0;x<gw;x++){let c=0;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const xx=x+dx,yy=y+dy;c+=(xx<0||yy<0||xx>=gw||yy>=gh)?1:m[yy*gw+xx]}n[y*gw+x]=(x<2||y<2||x>=gw-2||y>=gh-2)?1:(c>=5?1:0)}m=n}
-  // corridoio d'ingresso
-  for(let x=0;x<14;x++)for(let y=18;y<=22;y++)m[y*gw+x]=0;
-  // tieni solo la parte raggiungibile dall'ingresso
-  const seen=new Uint8Array(gw*gh),q=[20*gw+0];seen[q[0]]=1;while(q.length){const c=q.pop(),x=c%gw,y=(c-x)/gw;for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const xx=x+dx,yy=y+dy;if(xx<0||yy<0||xx>=gw||yy>=gh)continue;const k=yy*gw+xx;if(!seen[k]&&!m[k]){seen[k]=1;q.push(k)}}}
-  for(let y=0;y<gh;y++)for(let x=0;x<gw;x++){const t=(m[y*gw+x]||!seen[y*gw+x])?TT.CWALL:TT.CAVE;set(z.x0+x,z.y0+y,t)}
-  for(let y=71;y<=75;y++)for(let x=106;x<=111;x++)set(x,y,TT.PATH);for(let y=71;y<=75;y++)set(112,y,TT.CAVE);
-  W.gates.push({x:112,y:71,w:1,h:5,key:'grotta',z:5});
-  for(let y=71;y<=75;y++)for(let x=113;x<=118;x++)set(x,y,TT.PATH);
-  W.carts.push({x:115,y:68,z:5,own:1});rect(115,68,117,70,TT.PATH);
-  // stanza delle pietre: la più lontana dall'ingresso
-  let best=null,bd=-1;for(let y=4;y<gh-4;y++)for(let x=gw-30;x<gw-4;x++){let ok=true;for(let dy=-2;dy<=2&&ok;dy++)for(let dx=-2;dx<=2;dx++)if(m[(y+dy)*gw+x+dx]||!seen[(y+dy)*gw+x+dx]){ok=false;break}if(ok&&x>bd){bd=x;best=[z.x0+x,z.y0+y]}}
-  if(!best)best=[200,74];rect(best[0]-3,best[1]-2,best[0]+3,best[1]+2,TT.CAVE);
-  W.stones.push({x:best[0]-3,y:best[1]-2,z:5},{x:best[0]+3,y:best[1]-2,z:5},{x:best[0],y:best[1]+2,z:5});W.caveRoom=best;
-  W.carts.push({x:best[0]-1,y:best[1]-6,z:5,own:0,price:8e6});rect(best[0]-1,best[1]-6,best[0]+1,best[1]-5,TT.CAVE);
-  const sx=[[112,146,'La grotta d\'ingresso','mag'],[147,181,'Le gallerie','pull'],[182,218,'Il cuore della grotta','key']];
-  sx.forEach(([a,b,n,rw])=>{const si=W.secs.length;W.secs.push({z:5,n,rw});for(let y=53;y<=96;y++)for(let x=a;x<=b;x++)S[id(x,y)]=si})}
- // ---------- 6 Altopiano ----------
- {const z=ZONES[6];zrect(z.x0,z.y0,z.x1,z.y1,6);rect(z.x0,z.y0,z.x1,z.y1,TT.SAND);frame(z.x0,z.y0,z.x1,z.y1,TT.MESA);frame(z.x0+1,z.y0+1,z.x1-1,z.y1-1,TT.MESA);
-  for(let k=0;k<13;k++){const cx=160+Math.floor(r()*54),cy=10+Math.floor(r()*28),rx=2+Math.floor(r()*3),ry=2+Math.floor(r()*2);if(Math.abs(cx-186)<6&&cy>34)continue;
+  const gx=280,ex=gx-Zr.x0;for(let y=gh-16;y<gh;y++)for(let x=ex-2;x<=ex+4;x++)m[y*gw+x]=0;
+  const seen=new Uint8Array(gw*gh),dist=new Int32Array(gw*gh).fill(-1),q=[(gh-1)*gw+ex+1];seen[q[0]]=1;dist[q[0]]=0;
+  for(let i=0;i<q.length;i++){const c=q[i],x=c%gw,y=(c-x)/gw;for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const xx=x+dx,yy=y+dy;if(xx<0||yy<0||xx>=gw||yy>=gh)continue;const k=yy*gw+xx;if(!seen[k]&&!m[k]){seen[k]=1;dist[k]=dist[c]+1;q.push(k)}}}
+  for(let y=0;y<gh;y++)for(let x=0;x<gw;x++){const t=(m[y*gw+x]||!seen[y*gw+x])?TT.CWALL:TT.CAVE;set(Zr.x0+x,Zr.y0+y,t)}
+  // stanza delle pietre: il posto aperto più lontano dall'ingresso
+  let best=null,bd=-1;for(let y=4;y<gh-4;y++)for(let x=4;x<gw-4;x++){let ok=true;for(let dy=-2;dy<=2&&ok;dy++)for(let dx=-2;dx<=2;dx++)if(m[(y+dy)*gw+x+dx]||!seen[(y+dy)*gw+x+dx]){ok=false;break}if(ok&&dist[y*gw+x]>bd){bd=dist[y*gw+x];best=[Zr.x0+x,Zr.y0+y]}}
+  if(!best)best=[280,120];rect(best[0]-3,best[1]-2,best[0]+3,best[1]+2,TT.CAVE);
+  W.stones.push({x:best[0]-3,y:best[1]-2,z},{x:best[0]+3,y:best[1]-2,z},{x:best[0],y:best[1]+2,z});W.caveRoom=best;
+  W.carts.push({x:best[0]-1,y:best[1]-6,z,own:0});rect(best[0]-1,best[1]-6,best[0]+1,best[1]-5,TT.CAVE);
+  rect(gx-2,Zr.y1-6,gx+4,Zr.y1-1,TT.PATH);gate(z,gx,'s','grotta');
+  W.carts.push({x:gx+2,y:Zr.y1-5,z,own:1});
+  thirdsY(z,['Il cuore della grotta','Le gallerie','La grotta d\'ingresso'],['mag','pull','key'])}
+ // ---------- 9 L'Altopiano ----------
+ {const z=9,Zr=ZONES[z];rect(Zr.x0,Zr.y0,Zr.x1,Zr.y1,TT.SAND);frame(Zr.x0,Zr.y0,Zr.x1,Zr.y1,TT.MESA);frame(Zr.x0+1,Zr.y0+1,Zr.x1-1,Zr.y1-1,TT.MESA);
+  const gx=390,sx=366,sy=40;
+  for(let k=0;k<34;k++){const cx=Zr.x0+6+Math.floor(r()*(Zr.x1-Zr.x0-12)),cy=Zr.y0+6+Math.floor(r()*(Zr.y1-Zr.y0-12)),rx=2+Math.floor(r()*4),ry=2+Math.floor(r()*3);if(Math.abs(cx-gx-1)<rx+5&&cy>Zr.y1-18||Math.hypot(cx-sx,cy-sy)<rx+9)continue;
    for(let y=-ry;y<=ry;y++)for(let x=-rx;x<=rx;x++)if(x*x/(rx*rx)+y*y/(ry*ry)<=1)set(cx+x,cy+y,TT.MESA)}
-  rect(185,40,187,43,TT.PATH);rect(185,45,187,46,TT.PATH);W.gates.push({x:185,y:44,w:3,h:1,key:'altopiano',z:6});
-  W.carts.push({x:188,y:40,z:6,own:1},{x:205,y:9,z:6,own:0,price:4e7});rect(188,40,190,41,TT.PATH);rect(205,9,207,10,TT.SAND);
-  rect(166,20,172,26,TT.SAND);W.stones.push({x:166,y:21,z:6},{x:172,y:21,z:6},{x:169,y:26,z:6});
-  // raggiungibilità
-  const seen=new Set(),q=[[186,42]];seen.add(id(186,42));while(q.length){const[x,y]=q.pop();for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const xx=x+dx,yy=y+dy,k=id(xx,yy);if(Z[k]!==6||seen.has(k)||BLOCK[T[k]])continue;seen.add(k);q.push([xx,yy])}}
-  for(let y=z.y0;y<=z.y1;y++)for(let x=z.x0;x<=z.x1;x++){const k=id(x,y);if(!BLOCK[T[k]]&&!seen.has(k))T[k]=TT.MESA}
-  const sx=[[154,175,'Le mesas a ovest','rob'],[176,197,'Il canyon','inc'],[198,218,'Le mesas a est','key']];
-  sx.forEach(([a,b,n,rw])=>{const si=W.secs.length;W.secs.push({z:6,n,rw});for(let y=6;y<=44;y++)for(let x=a;x<=b;x++)S[id(x,y)]=si})}
- // ---------- 7 Grande Cancello ----------
- {const z=ZONES[7];zrect(z.x0,z.y0,z.x1,z.y1,7);frame(z.x0,z.y0,z.x1,z.y1,TT.WALL);frame(z.x0+1,z.y0+1,z.x1-1,z.y1-1,TT.WALL);
-  for(let y=8;y<=42;y++)for(let x=80;x<=144;x++){const bx=(x-81)%8,by=(y-9)%7;set(x,y,(bx<6&&by<5&&x>=81&&x<=143&&y>=9&&y<=41)?TT.SOIL:TT.PATH)}
-  rect(106,18,118,30,TT.PATH);W.juice={x:110,y:22};rect(110,22,114,25,TT.DECO);
-  rect(110,43,114,43,TT.PATH);rect(110,45,114,46,TT.PATH);W.gates.push({x:110,y:44,w:5,h:1,key:'pietre',z:7,grande:true});
-  W.carts.push({x:100,y:42,z:7,own:1});rect(100,42,102,43,TT.PATH);
-  const sx=[[80,112,'Il giardino d\'oro a ovest','inc'],[113,144,'Il giardino d\'oro a est','fin']];
-  sx.forEach(([a,b,n,rw])=>{const si=W.secs.length;W.secs.push({z:7,n,rw});for(let y=8;y<=42;y++)for(let x=a;x<=b;x++)S[id(x,y)]=si})}
- // ---------- lo Stagno (libero) ----------
- {const cx=186,cy=129;for(let y=106;y<=154;y++)for(let x=152;x<=218;x++){const d=(x-cx)*(x-cx)/(24*24)+(y-cy)*(y-cy)/(15*15);if(d<1)set(x,y,TT.WATER)}
-  for(let y=-4;y<=4;y++)for(let x=-6;x<=6;x++)if(x*x/36+y*y/16<=1)set(cx+x,cy+y,TT.GRASS);
-  for(let x=160;x<=180;x++)for(let y=128;y<=130;y++)if(T[id(x,y)]===TT.WATER)set(x,y,TT.BRIDGE);
-  W.rock={x:186,y:128};set(186,128,TT.DECO);set(187,128,TT.DECO)}
+  rect(sx-4,sy-3,sx+4,sy+3,TT.SAND);W.stones.push({x:sx-3,y:sy-2,z},{x:sx+3,y:sy-2,z},{x:sx,y:sy+3,z});
+  rect(gx,Zr.y1-6,gx+2,Zr.y1-1,TT.PATH);gate(z,gx,'s','altopiano');
+  W.carts.push({x:gx+3,y:Zr.y1-6,z,own:1},{x:420,y:12,z,own:0});rect(gx+3,Zr.y1-6,gx+5,Zr.y1-5,TT.PATH);rect(420,12,422,13,TT.SAND);
+  const seen=new Set(),q=[[gx+1,Zr.y1-2]];seen.add(id(gx+1,Zr.y1-2));while(q.length){const[x,y]=q.pop();for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const xx=x+dx,yy=y+dy,k=id(xx,yy);if(Z[k]!==z||seen.has(k)||BLOCK[T[k]])continue;seen.add(k);q.push([xx,yy])}}
+  for(let y=Zr.y0;y<=Zr.y1;y++)for(let x=Zr.x0;x<=Zr.x1;x++){const k=id(x,y);if(!BLOCK[T[k]]&&!seen.has(k)&&T[k]!==TT.PATH)T[k]=TT.MESA}
+  thirdsX(z,['Le mesas a ovest','Il canyon','Le mesas a est'],['rob','inc','key'])}
+ // ---------- 10 Il Frutteto: file di alberi da frutto tra le file di rape ----------
+ {const z=10,Zr=ZONES[z];frame(Zr.x0,Zr.y0,Zr.x1,Zr.y1,TT.FENCE);rect(Zr.x0+2,Zr.y0+2,Zr.x1-2,Zr.y1-2,TT.SOIL);
+  const gx=279;const strips=[];for(let y=Zr.y0+10;y+6<Zr.y1-6;y+=15)strips.push(y);
+  strips.forEach((y0,si)=>{rect(Zr.x0+2,y0,Zr.x1-2,y0+6,TT.GRASS);const yc=y0+3;for(let x=Zr.x0+5+(si%2)*3;x<=Zr.x1-5;x+=6){if(si===2&&x>=gx-12&&x<=gx+14)continue;set(x,yc,TT.TREE);W.trees.push({x,y:yc,k:'frutto'})}});
+  const sy=strips[2]+3;W.stones.push({x:gx-5,y:sy-1,z},{x:gx+7,y:sy-1,z},{x:gx+1,y:sy+2,z});
+  rect(gx,Zr.y1-12,gx+2,Zr.y1-1,TT.PATH);gate(z,gx,'s','frutteto');
+  W.carts.push({x:gx+4,y:strips[strips.length-1]+2,z,own:1},{x:Zr.x0+6,y:strips[0]+2,z,own:0});
+  thirdsX(z,['I meli a ovest','I peri di mezzo','I ciliegi a est'],['spd','inc','key'])}
+ // ---------- 11 Le Terrazze ----------
+ {const z=11,Zr=ZONES[z];frame(Zr.x0,Zr.y0,Zr.x1,Zr.y1,TT.ROCK);frame(Zr.x0+1,Zr.y0+1,Zr.x1-1,Zr.y1-1,TT.ROCK);
+  rect(Zr.x0+2,Zr.y0+2,Zr.x1-2,Zr.y1-2,TT.SOIL);
+  const ledges=[19,30,41,52,63,74,85];W.terr={ledges,x0:Zr.x0,x1:Zr.x1,y0:Zr.y0,y1:Zr.y1};
+  ledges.forEach((y,k)=>{rect(Zr.x0+2,y,Zr.x1-2,y,TT.STEP);const gx=k%2?Zr.x0+6:Zr.x1-8;rect(gx,y,gx+2,y,TT.STAIR)});
+  rect(50,44,62,49,TT.GRASS);W.stones.push({x:51,y:45,z},{x:61,y:45,z},{x:56,y:48,z});
+  for(let k=0;k<26;k++){const x=Zr.x0+4+Math.floor(r()*(Zr.x1-Zr.x0-8)),y=Zr.y0+4+Math.floor(r()*(Zr.y1-Zr.y0-8));if(T[id(x,y)]===TT.SOIL&&T[id(x,y-1)]!==TT.STEP&&T[id(x,y+1)]!==TT.STEP&&Math.abs(x-56)>4)set(x,y,TT.ROCK)}
+  rect(55,Zr.y1-9,57,Zr.y1-1,TT.PATH);gate(z,55,'s','terrazze');
+  W.carts.push({x:59,y:Zr.y1-8,z,own:1},{x:30,y:9,z,own:0});rect(59,Zr.y1-8,61,Zr.y1-7,TT.PATH);rect(30,9,32,10,TT.PATH);
+  thirdsY(z,['Le terrazze alte','Le terrazze di mezzo','Le terrazze basse'],['inc','spd','key'])}
+ // ---------- 12 Il Grande Cancello ----------
+ {const z=12,Zr=ZONES[z];frame(Zr.x0,Zr.y0,Zr.x1,Zr.y1,TT.WALL);frame(Zr.x0+1,Zr.y0+1,Zr.x1-1,Zr.y1-1,TT.WALL);
+  for(let y=Zr.y0+2;y<=Zr.y1-2;y++)for(let x=Zr.x0+2;x<=Zr.x1-2;x++){const bx=(x-Zr.x0-3)%8,by=(y-Zr.y0-3)%7;set(x,y,(bx>=0&&by>=0&&bx<6&&by<5&&x>=Zr.x0+3&&x<=Zr.x1-3&&y>=Zr.y0+3&&y<=Zr.y1-3)?TT.SOIL:TT.PATH)}
+  const jx=166,jy=46;rect(jx-10,jy-9,jx+14,jy+12,TT.PATH);W.juice={x:jx,y:jy};rect(jx,jy,jx+4,jy+3,TT.DECO);
+  rect(166,Zr.y1-1,170,Zr.y1-1,TT.PATH);gate(z,166,'s','pietre',{w:5,extra:{grande:true}});
+  W.carts.push({x:150,y:Zr.y1-4,z,own:1});rect(150,Zr.y1-4,152,Zr.y1-3,TT.PATH);
+  sections(z,[['Il giardino d\'oro a ovest','inc',(x)=>x<168],['Il giardino d\'oro a est','fin',()=>true]])}
+
+ // ---------- il parco con lo stagno (fuori dalle zone) ----------
+ {const cx=224,cy=326;ell(cx,cy,40,15,TT.WATER);ell(cx,cy,6.5,4.5,TT.GRASS);
+  for(let x=cx-42;x<=cx-6;x++)for(let y=cy-1;y<=cy+1;y++)if(T[id(x,y)]===TT.WATER)set(x,y,TT.BRIDGE);
+  W.rock={x:cx,y:cy-1};set(cx,cy-1,TT.DECO);set(cx+1,cy-1,TT.DECO)}
  // alberi sparsi fuori dalle zone
- const nearRoad=(x,y)=>{for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){const t=T[id(x+dx,y+dy)];if(t===TT.PATH||t===TT.GATE||t===TT.BRIDGE)return true}return false};
+ const nearRoad=(x,y)=>{for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){const t=T[id(x+dx,y+dy)];if(t===TT.PATH||t===TT.GATE||t===TT.BRIDGE||t===TT.WATER)return true}return false};
  for(let y=4;y<WH-4;y++)for(let x=4;x<WW-4;x++){const k=id(x,y);if(Z[k]||T[k]!==TT.GRASS||nearRoad(x,y))continue;const ok=r()<.045;if(ok){T[k]=TT.TREE;W.trees.push({x,y,k:r()<.3?'pino':'tondo'})}}
- // bordo: alberi fitti
  for(let y=0;y<WH;y+=2)for(let x=0;x<WW;x+=2)if(T[id(x,y)]===TT.DECO&&(x<3||y<3||x>=WW-3||y>=WH-3))W.trees.push({x:x+(hash2(x,y)<.5?0:1),y,k:hash2(y,x)<.35?'pino':'tondo'});
- // cancelli chiusi
  W.gates.forEach(g=>{for(let y=g.y;y<g.y+g.h;y++)for(let x=g.x;x<g.x+g.w;x++)T[id(x,y)]=TT.GATE});
- // carretti: 3x2 caselle che bloccano
  W.carts.forEach(c=>{for(let y=c.y;y<c.y+2;y++)for(let x=c.x;x<c.x+3;x++)T[id(x,y)]=TT.DECO});
- // pietre: bloccano
  W.stones.forEach(s=>set(s.x,s.y,TT.DECO));
  // piante
- for(let k=0;k<WW*WH;k++)if(PLANTABLE[T[k]]&&Z[k]){const x=k%WW,y=(k-x)/WW;let nearCart=false;W.carts.forEach(c=>{if(x>=c.x-1&&x<=c.x+3&&y>=c.y-1&&y<=c.y+2)nearCart=true});if(nearCart)continue;if(S[k]===255)continue;W.PL.push(k)}
+ for(let k=0;k<WW*WH;k++)if(PLANTABLE[T[k]]&&Z[k]){const x=k%WW,y=(k-x)/WW;let nearCart=false;for(const c of W.carts)if(x>=c.x-1&&x<=c.x+3&&y>=c.y-1&&y<=c.y+2){nearCart=true;break}if(nearCart)continue;if(S[k]===255)continue;W.PL.push(k)}
  W.PL.forEach(k=>{W.P[k]=1});
  W.zoneTot=new Array(ZONES.length).fill(0);W.secTot=new Array(W.secs.length).fill(0);W.PL.forEach(k=>{W.zoneTot[Z[k]]++;W.secTot[S[k]]++});
- // oggetti sparsi: forzieri, statuine, bersagli, fontane
- const free=(x,y)=>inb(x,y)&&!BLOCK[T[id(x,y)]]&&!W.P[id(x,y)];
- const pickIn=(x0,y0,x1,y1,f)=>{for(let t=0;t<400;t++){const x=x0+Math.floor(r()*(x1-x0+1)),y=y0+Math.floor(r()*(y1-y0+1));if(free(x,y)&&(!f||f(x,y)))return[x,y]}return null};
- const notRoad=(x,y)=>T[id(x,y)]!==TT.PATH;
- [[150,108,160,118,1],[4,52,6,96,1],[72,8,76,44,2],[148,8,152,44,3],[106,52,110,96,2],[30,40,60,46,2],[195,145,215,155,3],[160,100,175,104,1]].forEach(([a,b,c,d,lv])=>{const p=pickIn(a,b,c,d,notRoad);if(p)W.chests.push({x:p[0],y:p[1],lv})});
- // forzieri dentro le zone, su caselle senza piante
- [[3,6],[5,7],[4,6],[6,7],[2,5]].forEach(([z,lv])=>{const Zr=ZONES[z];for(let t=0;t<2000;t++){const x=Zr.x0+2+Math.floor(r()*(Zr.x1-Zr.x0-3)),y=Zr.y0+2+Math.floor(r()*(Zr.y1-Zr.y0-3)),k=id(x,y);if(W.P[k]&&!BLOCK[T[k]]){W.P[k]=0;W.PL.splice(W.PL.indexOf(k),1);W.zoneTot[z]--;W.secTot[S[k]]--;W.chests.push({x,y,lv,z});break}}});
- W.chests.push({x:cx_(186),y:131,lv:4});
- function cx_(v){return v}
- const st=[[4,100,30,104],[60,51,98,52],[150,100,216,104],[72,8,77,44],[147,8,153,44],[160,108,214,152],[104,104,107,154],[3,104,6,154],[106,52,111,70],[106,78,111,96]];
- st.forEach(([a,b,c,d])=>{const p=pickIn(a,b,c,d,notRoad);if(p)W.statues.push({x:p[0],y:p[1]})});
- const tg=[[20,46],[60,46],[90,51],[100,97],[150,98],[205,98],[176,126],[196,132],[186,116],[186,142],[160,46],[212,51]];
- tg.forEach(([x,y])=>{let p=null;for(let d=0;d<6&&!p;d++)for(let dy=-d;dy<=d&&!p;dy++)for(let dx=-d;dx<=d;dx++)if(inb(x+dx,y+dy)&&(free(x+dx,y+dy)||T[id(x+dx,y+dy)]===TT.WATER)&&T[id(x+dx,y+dy)]!==TT.PATH){p=[x+dx,y+dy];break}if(p)W.targets.push({x:p[0],y:p[1]})});
- [[100,44,'spd'],[107,98,'pull'],[150,103,'oro'],[60,103,'mag']].forEach(([x,y,k])=>{const p=pickIn(x-3,y-2,x+3,y+2,notRoad)||[x,y];W.fountains.push({x:p[0],y:p[1],k});set(p[0],p[1],TT.DECO);set(p[0]+1,p[1],TT.DECO)});
+ // oggetti sparsi: forzieri, statuine, bersagli, fontane (nelle strisce d'erba tra zone e strade e nel parco)
+ const free=(x,y)=>inb(x,y)&&!BLOCK[T[id(x,y)]]&&!W.P[id(x,y)]&&T[id(x,y)]!==TT.WATER;
+ const notRoad=(x,y)=>T[id(x,y)]!==TT.PATH&&T[id(x,y)]!==TT.BRIDGE&&!Z[id(x,y)];
+ const pickIn=(x0,y0,x1,y1,f)=>{for(let t=0;t<600;t++){const x=x0+Math.floor(r()*(x1-x0+1)),y=y0+Math.floor(r()*(y1-y0+1));if(free(x,y)&&(!f||f(x,y)))return[x,y]}return null};
+ const strips=[];for(const[c0,c1]of COLS)for(const[r0,r1]of ROWS){strips.push([c0,r0,c1,r0+2],[c0,r1-2,c1,r1],[c0,r0,c0+2,r1],[c1-2,r0,c1,r1])}
+ const park=[6,302,WW-7,WH-6];
+ const spot=(i,n)=>{const s=i%3===2?park:strips[Math.floor(hash2(i,n)*strips.length)];return pickIn(s[0],s[1],s[2],s[3],notRoad)};
+ for(let i=0;i<10;i++){const p=spot(i,1);if(p)W.chests.push({x:p[0],y:p[1],lv:1+i%3})}
+ for(let z=2;z<=11;z++){const Zr=ZONES[z];for(let t=0;t<3000;t++){const x=Zr.x0+2+Math.floor(r()*(Zr.x1-Zr.x0-3)),y=Zr.y0+2+Math.floor(r()*(Zr.y1-Zr.y0-3)),k=id(x,y);if(W.P[k]&&!BLOCK[T[k]]){W.P[k]=0;W.PL.splice(W.PL.indexOf(k),1);W.zoneTot[z]--;W.secTot[S[k]]--;W.chests.push({x,y,lv:5,z});break}}}
+ W.chests.push({x:224,y:329,lv:4});
+ for(let i=0;i<20;i++){const p=spot(i+40,2);if(p)W.statues.push({x:p[0],y:p[1]})}
+ for(let i=0;i<20;i++){let p=spot(i+80,3);if(i<4){const a=i/4*6.28;p=[Math.round(224+Math.cos(a)*22),Math.round(326+Math.sin(a)*9)]}if(p)W.targets.push({x:p[0],y:p[1]})}
+ [['spd',113,60],['pull',224,150],['oro',337,250],['mag',113,250],['spd',300,320],['oro',140,320]].forEach(([k,x,y])=>{const p=pickIn(x-6,y-6,x+6,y+6,(a,b)=>notRoad(a,b)&&free(a+1,b))||[x,y];W.fountains.push({x:p[0],y:p[1],k});set(p[0],p[1],TT.DECO);set(p[0]+1,p[1],TT.DECO)});
  W.PL.sort((a,b)=>a-b);
- // altezze: le terrazze salgono di 1 m per fascia
- for(let y=6;y<=44;y++)for(let x=6;x<=70;x++){const k=id(x,y);const h=y<=14?4:y<=21?3:y<=28?2:y<=35?1:0;W.H[k]=h;if(T[k]===TT.STAIR)W.H[k]=h-.5}
+ // altezze: le terrazze salgono di 1 m per gradone (in alto le più alte)
+ {const t=W.terr;for(let y=t.y0;y<=t.y1;y++)for(let x=t.x0;x<=t.x1;x++){const k=id(x,y);let h=0;for(const L of t.ledges)if(y<=L)h++;W.H[k]=h;if(T[k]===TT.STAIR)W.H[k]=h-.5}}
  for(let k=0;k<WW*WH;k++){if(T[k]===TT.WATER)W.H[k]=-.45}
 }

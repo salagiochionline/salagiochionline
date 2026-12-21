@@ -8,7 +8,7 @@ RAC.load();gs=RAC.gs;
 const QUAL_DEF=TOUCH?2:0;if(gs.set.qual==null||gs.set.qual===0&&!gs.set.qset)gs.set.qual=QUAL_DEF;
 const QP=new URLSearchParams(location.search).get('q');buildScene(document.getElementById('stage'),QP!=null?+QP:gs.set.qual);
 if(window.RAPI_PROG)window.RAPI_PROG(.92);
-chunkInstances();bakeScene();initDirt();initLights();torchesOn(false);buildIcons();buildHUD();buildTouch();
+chunkInstances();bakeScene();initDirt();initLights();torchesOn(false);initObjLOD();buildIcons();buildHUD();buildTouch();
 function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h);if(SC.composer)SC.composer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix()}
 addEventListener('resize',resize);resize();
 if(window.RAPI_PROG)window.RAPI_PROG(1);
@@ -27,6 +27,9 @@ function warmUp(){if(WARM)return;WARM=true;const hidden=[];scene.traverse(o=>{if
   scene.traverse(o=>{if(o.isMesh&&o.userData.cs0!=null){o.castShadow=o.userData.cs0;delete o.userData.cs0}});
   [sc.left,sc.right,sc.top,sc.bottom,sc.far]=old;sc.updateProjectionMatrix()}catch(e){console.warn('warmUp',e)}
  scene.remove(extra);hidden.forEach(o=>o.visible=false)}
+/* oggetti (carretti, forzieri, statuine, bersagli, cancelli, torce…): lontani non si disegnano, l'ombra solo vicino */
+var OBJS;function initObjLOD(){const b=new THREE.Box3(),c=new THREE.Vector3();OBJS=scene.children.filter(o=>o.isGroup).map(o=>{b.setFromObject(o);b.getCenter(c);const ms=[];o.traverse(m=>{if(m.isMesh)ms.push(m)});const ud=o.userData;const far=ud.planks||ud.water||ud.lid?120:ud.disc||ud.rune?80:55;return{o,x:c.x,z:c.z,ms,sh:ms.map(m=>m.castShadow),v:1,s:1,far}})}
+function objLOD(px,pz){if(!OBJS)return;for(const e of OBJS){const d=Math.hypot(e.x-px,e.z-pz);const v=d<e.far?1:0,s=d<40?1:0;if(v!==e.v){e.v=v;for(const m of e.ms)m.layers.set(v?0:1)}if(s!==e.s){e.s=s;e.ms.forEach((m,i)=>m.castShadow=s&&e.sh[i])}}}
 function start(){gs=RAC.gs;refreshST();TIME=0;
  initPlants();initWorldState();MAPC=null;
  const p=gs.pos;if(p&&isFinite(p.x)&&canStand(p.x,p.z,groundAt(p.x,p.z))){placePlayer(p.x,p.z,p.yaw)}else placePlayer(W.start.x*U,W.start.y*U,-Math.PI/2);PL.cy=null;
@@ -34,7 +37,8 @@ function start(){gs=RAC.gs;refreshST();TIME=0;
  warmUp();plantLOD(PL.x,PL.z);buildVM();hudTools();hudUps();RAC.startSession();initAudio();startMusic();
  // guadagno mentre eri via: metà di quello che facevano i robot, al massimo 8 ore
  // niente guadagno mentre sei via: le rape non ricrescono
- checkTrophies(true);RUN=true;document.body.classList.add('v-game');
+ checkTrophies(true);RUN=true;
+ if(gs.nuovaMappa){delete gs.nuovaMappa;setTimeout(()=>big('MAPPA NUOVA!','12 zone e quasi 70.000 rape · i tuoi trofei sono salvi'),900);RAC.save()}document.body.classList.add('v-game');
  if(!gs.cnt.pulled)setTimeout(()=>toast(TOUCH?'Muoviti con la levetta, guarda trascinando a destra. Tieni premuto ✊ guardando una rapa per strapparla.':'Clicca per giocare. WASD per muoverti, mouse per guardare. Tieni premuto il tasto sinistro (o E) guardando una rapa per strapparla.','info'),600);
  if(TOUCH)setPaused(false);else{const h=document.querySelector('#pause h2');if(h)h.textContent='RAPILIARDI';const b=$('pResume');if(b)b.textContent='▶ Clicca per giocare';FIRSTP=true;setPaused(true)}
  lastTs=performance.now();requestAnimationFrame(loop)}

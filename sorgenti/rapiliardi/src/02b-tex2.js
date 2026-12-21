@@ -32,7 +32,7 @@ function sandTex(S,seed){S=S||512;const r=rng(seed),H=new Float32Array(S*S),Cl=n
 /* splat: quanta terra / sentiero / sabbia / grotta c'è in ogni punto */
 function splatCanvases(){const SP=4,w=WW*SP,h=WH*SP;const a=mk(WW,WH),b=mk(WW,WH),ga=a.getContext('2d'),gb=b.getContext('2d'),ia=ga.createImageData(WW,WH),ib=gb.createImageData(WW,WH);
  for(let k=0;k<WW*WH;k++){const t=W.T[k];let s=0,p=0,sa=0,cv=0;
-  if(t===TT.SOIL||t===TT.ROCK&&W.Z[k]===4)s=255;else if(t===TT.PATH||t===TT.GATE||t===TT.BRIDGE||t===TT.STAIR||t===TT.STEP||t===TT.HOUSE)p=255;else if(t===TT.SAND||t===TT.MESA)sa=255;else if(t===TT.CAVE||t===TT.CWALL)cv=255;else if(t===TT.WATER)s=160;
+  if(t===TT.SOIL||t===TT.ROCK&&W.Z[k]===ZI('terrazze'))s=255;else if(t===TT.PATH||t===TT.GATE||t===TT.BRIDGE||t===TT.STAIR||t===TT.STEP||t===TT.HOUSE)p=255;else if(t===TT.SAND||t===TT.MESA||t===TT.ROCK&&W.Z[k]===ZI('dune'))sa=255;else if(t===TT.CAVE||t===TT.CWALL)cv=255;else if(t===TT.WATER)s=160;
   if(t===TT.DECO&&W.Z[k])p=200;
   ia.data.set([s,p,sa,255],k*4);ib.data.set([cv,0,0,255],k*4)}
  ga.putImageData(ia,0,0);gb.putImageData(ib,0,0);

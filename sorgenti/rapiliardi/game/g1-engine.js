@@ -20,7 +20,7 @@ function initPlants(){PS.ripe.fill(0);PS.dmg.fill(0);PS.spec.fill(0);PS.q.length
  for(const k of W.PL){if(PS.harv[k]){PS.ripe[k]=0;hidePlant(k);SEC.cnt[W.S[k]]++}else{PS.ripe[k]=1;showPlant(k)}}
  for(const[k]of SPECM)clearSpecial(k);
  // in ogni zona tante mandragole quante pietre spente ci sono ancora
- for(let z=2;z<=6;z++){let need=W.stones.filter((s,i)=>s.z===z&&!gs.stones[i]).length;for(const k of mandPlaces()){if(need<=0)break;if(W.Z[k]===z&&!PS.harv[k]){setSpecial(k,2);need--}}}
+ for(const z of [...new Set(W.stones.map(s=>s.z))]){let need=W.stones.filter((s,i)=>s.z===z&&!gs.stones[i]).length;for(const k of mandPlaces()){if(need<=0)break;if(W.Z[k]===z&&!PS.harv[k]){setSpecial(k,2);need--}}}
  for(const c of W.chests)if(c.z){const k=c.y*WW+c.x;PS.ripe[k]=0}
  flushPlants()}
 
@@ -28,14 +28,14 @@ function initPlants(){PS.ripe.fill(0);PS.dmg.fill(0);PS.spec.fill(0);PS.q.length
 /* niente ricrescita: resta solo la piccola animazione delle rape che spuntano (nuova stagione) */
 function updateRegrow(){for(let i=PS.grow.length-1;i>=0;i--){const[k,t0]=PS.grow[i];const t=(TIME-t0)/.45;if(!PS.ripe[k]){PS.grow.splice(i,1);continue}
   if(t>=1){showPlant(k);PS.grow.splice(i,1)}else showPlant(k,.15+.85*(1-Math.pow(1-t,3)))}}
-/* le 15 mandragole stanno sempre negli stessi posti: 3 per zona dalla Radura all'Altopiano, lontane tra loro */
+/* le mandragole stanno sempre negli stessi posti: 3 per ogni zona con le pietre, lontane tra loro */
 let MANDK=null;
-function mandPlaces(){if(MANDK)return MANDK;MANDK=[];for(let z=2;z<=6;z++){const l=W.PL.filter(k=>W.Z[k]===z).sort((a,b)=>hash2(a,777)-hash2(b,777));const got=[];
+function mandPlaces(){if(MANDK)return MANDK;MANDK=[];for(const z of [...new Set(W.stones.map(s=>s.z))]){const l=W.PL.filter(k=>W.Z[k]===z).sort((a,b)=>hash2(a,777)-hash2(b,777));const got=[];
   for(const k of l){if(got.length>=3)break;const x=k%WW,y=(k-x)/WW;if(got.every(g=>{const gx=g%WW,gy=(g-gx)/WW;return Math.hypot(gx-x,gy-y)>14}))got.push(k)}MANDK.push(...got)}return MANDK}
 /* --- rape speciali: 1 = rapa-bomba, 2 = mandragola --- */
 const SPECM=new Map();
 function setSpecial(k,t){PS.spec[k]=t;const v=plantPos(k,new THREE.Vector3());let m;
- if(t===1){m=bombModel()}else{m=mandrakeModel();m.scale.setScalar(1.25);const gl=new THREE.Mesh(new THREE.SphereGeometry(.45,14,10),new THREE.MeshBasicMaterial({color:'#b050ff',transparent:true,opacity:.22,depthWrite:false,blending:THREE.AdditiveBlending}));gl.position.y=.35;m.add(gl);const bm=new THREE.Mesh(new THREE.CylinderGeometry(.06,.06,14,8,1,true),new THREE.MeshBasicMaterial({color:'#c070ff',transparent:true,opacity:.28,depthWrite:false,blending:THREE.AdditiveBlending}));bm.position.y=7;m.add(bm)}
+ if(t===1){m=bombModel()}else{m=mandrakeModel();m.scale.setScalar(1.25);const gl=new THREE.Mesh(new THREE.SphereGeometry(.45,14,10),new THREE.MeshBasicMaterial({color:'#b050ff',transparent:true,opacity:.22,depthWrite:false,blending:THREE.AdditiveBlending}));gl.position.y=.35;m.add(gl);const bm=new THREE.Mesh(new THREE.CylinderGeometry(.06,.06,14,8,1,true),new THREE.MeshBasicMaterial({color:'#c070ff',transparent:true,opacity:.28,depthWrite:false,blending:THREE.AdditiveBlending}));bm.position.y=7;m.add(bm);m.userData.beam=bm}
  m.position.copy(v);m.position.y-=.12;scene.add(m);SPECM.set(k,m);
  if(t===1)showPlant(k);else hidePlant(k)}
 function clearSpecial(k){const m=SPECM.get(k);if(m){scene.remove(m);SPECM.delete(k)}PS.spec[k]=0}
@@ -45,7 +45,8 @@ function bombModel(){const g=new THREE.Group();if(!BOMBG){BOMBG={fuse:new THREE.
  const f=new THREE.Mesh(BOMBG.fuse,BOMBG.mat);f.position.y=.3;f.rotation.z=.4;g.add(f);const s=new THREE.Mesh(BOMBG.spark,BOMBG.sm);s.position.set(-.025,.36,0);g.add(s);g.userData.spark=s;
  const r=new THREE.Mesh(new THREE.RingGeometry(.16,.22,24),BOMBG.ring);r.rotation.x=-Math.PI/2;r.position.y=.14;g.add(r);g.userData.ring=r;return g}
 function animSpecials(t){for(const[k,m]of SPECM){if(PS.spec[k]===1){const s=m.userData.spark;s.scale.setScalar(.7+Math.random()*.8);m.userData.ring.material.opacity=.25+.25*Math.sin(t*8)}
- else{m.rotation.y=Math.sin(t*3)*.4;m.position.y=W.H[k]+.0+Math.abs(Math.sin(t*5))*.05;const L=m.userData.limbs;if(L)L.forEach((l,i)=>l.rotation.x=Math.sin(t*9+i)*.6)}}}
+ else{const far=Math.hypot(m.position.x-PL.x,m.position.z-PL.z)>50;if(m.userData.far!==far){m.userData.far=far;m.children.forEach(c=>{if(c!==m.userData.beam)c.visible=!far})}if(far)continue;/* lontane: si vede solo la colonna di luce */
+  m.rotation.y=Math.sin(t*3)*.4;m.position.y=W.H[k]+.0+Math.abs(Math.sin(t*5))*.05;const L=m.userData.limbs;if(L)L.forEach((l,i)=>l.rotation.x=Math.sin(t*9+i)*.6)}}}
 
 /* --- raccolto --- */
 let combo=0,comboT=-9;
@@ -78,7 +79,7 @@ function explode(p,r,dmg,src){let n=0;plantsInCircle(p.x,p.z,r,k=>{if(hit(k,dmg,
 function sectionDone(s){if(gs.secDone[s])return;gs.secDone[s]=1;const sc=W.secs[s],rw=sc.rw;
  if(rw==='key'){const key=RAC.GATEZ[sc.z];if(key)gs.keys.push(key)}else gs.secRw[rw]=(gs.secRw[rw]||0)+1;
  refreshST();sfx.fanfare();
- big('CAMPO RIPULITO!',sc.n+' · premio: '+(rw==='key'?(sc.z===6?'la chiave del Grande Cancello':'la chiave del cancello di '+RAC.ZN[sc.z+1]):RAC.SECRW[rw]));
+ big('CAMPO RIPULITO!',sc.n+' · premio: '+(rw==='key'?(sc.z===ZONES.length-2?'la chiave del Grande Cancello':'la chiave del cancello di '+RAC.ZN[sc.z+1]):RAC.SECRW[rw]));
  if(rw==='fin')toast('Il torchio del succo nel Grande Cancello è pronto. Vai a berlo!','fin');
  if(Object.keys(gs.secDone).length>=W.secs.length)award('campi');RAC.save()}
 

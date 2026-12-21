@@ -93,7 +93,7 @@ function markers(g,sc){const dot=(x,y,col,r)=>{g.fillStyle=col;g.beginPath();g.a
  for(const r of ROB)dot(r.x/U,r.z/U,'#ff6a4a',.7)}
 function toggleMap(){if(UI.open==='map'){closePanels();return}openPanel('map');const c=$('bigmap'),g=c.getContext('2d');const s=Math.min((c.parentElement.clientWidth-20)/WW,(innerHeight*.72)/WH);c.width=WW*s;c.height=WH*s;
  g.imageSmoothingEnabled=false;g.scale(s,s);g.drawImage(mapCanvas(),0,0);markers(g,.8);
- g.font='bold 7px system-ui';g.textAlign='center';for(let z=1;z<ZONES.length;z++){const zz=ZONES[z];const open=RAC.zoneOpen(gs,z);g.fillStyle=open?'#fff':'rgba(255,255,255,.55)';g.strokeStyle='#000';g.lineWidth=2;const t=zz.n+(open?'':' 🔒');g.strokeText(t,(zz.x0+zz.x1)/2,(zz.y0+zz.y1)/2);g.fillText(t,(zz.x0+zz.x1)/2,(zz.y0+zz.y1)/2)}
+ g.font='bold '+(14/s).toFixed(1)+'px system-ui';g.textAlign='center';for(let z=1;z<ZONES.length;z++){const zz=ZONES[z];const open=RAC.zoneOpen(gs,z);g.fillStyle=open?'#fff':'rgba(255,255,255,.55)';g.strokeStyle='#000';g.lineWidth=2;const t=zz.n+(open?'':' 🔒');g.strokeText(t,(zz.x0+zz.x1)/2,(zz.y0+zz.y1)/2);g.fillText(t,(zz.x0+zz.x1)/2,(zz.y0+zz.y1)/2)}
  g.save();g.translate(PL.x/U,PL.z/U);g.rotate(-PL.yaw);g.fillStyle='#fff';g.strokeStyle='#000';g.lineWidth=1;g.beginPath();g.moveTo(0,-4);g.lineTo(3,3);g.lineTo(-3,3);g.closePath();g.fill();g.stroke();g.restore()}
 
 /* --- scritte --- */
@@ -112,9 +112,9 @@ function award(id,quiet){if(gs.ach[id])return;gs.ach[id]=Date.now();RAC.save();i
 function nextTrophy(){const t=TQ.shift();if(!t){TON=false;return}TON=true;const el=$('hTrophy');if(!el){TON=false;return}el.innerHTML=`<div class="tc">🏆</div><div><small class="ol">TROFEO SBLOCCATO</small><b class="gold">${esc(t[1])}</b><span class="ol">${esc(t[2])}</span></div>`;
  el.classList.add('on');sfx.trophy();setTimeout(()=>{el.classList.remove('on');setTimeout(nextTrophy,500)},3600)}
 function checkTrophies(quiet){const c=gs.cnt,q=!!quiet;const A=(id,ok)=>{if(ok)award(id,q)};
- A('prima',c.pulled>=1);A('cento',c.pulled>=100);A('diecimila',c.pulled>=1e3);A('centomila',c.pulled>=2e4);A('gruzzolo',c.tot>=1e3);A('milione',c.tot>=1e6);A('miliardo',c.tot>=1e9);A('bilione',c.tot>=1e12);
+ A('prima',c.pulled>=1);A('cento',c.pulled>=100);A('diecimila',c.pulled>=1e3);A('centomila',c.pulled>=1e5);A('gruzzolo',c.tot>=1e3);A('milione',c.tot>=1e6);A('miliardo',c.tot>=1e9);A('bilione',c.tot>=1e15);
  for(const t of['forcone','rastrello','aspira','zolle','boomerang'])A(t,(gs.tools[t]||0)>0);A('attrezzi',RAC.toolsMax(gs));A('robot1',(gs.up.robot||0)>0);A('robot15',ST.robots>=25);
- A('critico',c.crit>0);A('combo25',c.combo>=25);A('combo60',c.combo>=60);for(let z=2;z<=7;z++)A('z'+z,RAC.zoneOpen(gs,z));A('mandragola',c.mand>0);A('anime',RAC.cnt(gs.stones)>=W.stones.length);
+ A('critico',c.crit>0);A('combo25',c.combo>=25);A('combo60',c.combo>=60);for(let z=2;z<RAC.ZN.length;z++)A('z_'+RAC.ZID[z],RAC.zoneOpen(gs,z));A('mandragola',c.mand>0);A('anime',RAC.cnt(gs.stones)>=W.stones.length);
  A('forzieri',RAC.cnt(gs.chests)>=W.chests.length);A('statuine',RAC.cnt(gs.statues)>=W.statues.length);A('bersagli',RAC.cnt(gs.targets)>=W.targets.length);A('fontane',RAC.cnt(gs.founts)>=W.fountains.length);
  A('carretti',RAC.cnt(gs.carts)>=W.carts.filter(x=>!x.own).length);A('biplano',c.plane>0);A('boom',c.bombs>0);A('campi',Object.keys(gs.secDone).length>=W.secs.length);A('fine',!!gs.fin.fine);A('roccia',!!gs.rock);A('camminatore',c.walk>=1e4)}
 let platShow=false;

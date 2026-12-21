@@ -7,7 +7,7 @@ function gateKeySection(key){const z=RAC.GATEZ.indexOf(key);if(z<=0)return null;
 function gateCanOpen(gt){if(gt.auto)return true;if(!gs.keys.includes(gt.key))return false;if(gt.grande)return RAC.cnt(gs.stones)>=W.stones.length;return true}
 function setGateTiles(gt,open){for(let y=gt.y;y<gt.y+gt.h;y++)for(let x=gt.x;x<gt.x+gt.w;x++)W.T[y*WW+x]=open?TT.PATH:TT.GATE}
 function openGate(i,instant){const gt=W.gates[i],m=SC.gates[i];gs.gates[gt.key]=1;setGateTiles(gt,true);
- if(instant){gateOpenPose(m,gt,1)}else{GATE_ANIM.push({i,t:0});sfx.gate();if(!gt.auto){const z=RAC.GATEZ.indexOf(gt.key)+1;big('CANCELLO APERTO!',RAC.ZN[z]+(z===7?' · il succo di rapa ti aspetta':''));award('z'+z)}}}
+ if(instant){gateOpenPose(m,gt,1)}else{GATE_ANIM.push({i,t:0});sfx.gate();if(!gt.auto){const z=RAC.GATEZ.indexOf(gt.key)+1;big('CANCELLO APERTO!',RAC.ZN[z]+(z===ZONES.length-1?' · il succo di rapa ti aspetta':''));award('z_'+RAC.ZID[z])}}}
 function gateOpenPose(m,gt,u){if(gt.grande){m.position.y=-u*3.5}else if(m.userData.planks){m.userData.planks.position.y=-u*1.32}}
 function initWorldState(){
  W.gates.forEach((gt,i)=>{if(gt.auto||gs.gates[gt.key])openGate(i,true);else setGateTiles(gt,false)});
@@ -26,12 +26,12 @@ function stoneLit(i,on,quiet){const m=SC.stones[i];const r=m.userData.rune;r.mat
  if(!quiet&&on){sfx.soul();big('UN\'ANIMA IN PIÙ!',RAC.cnt(gs.stones)+' pietre accese su '+W.stones.length)}}
 let GLOWM=null;
 function onZone(z){const zz=z&&ZONES[z];if(zz){if(RAC.zoneOpen(gs,z)){lastPlantZone=z;setRobZone(z)}zoneBanner(zz.n)}
- setLight(z===5?'cave':'day')}
+ setLight(z===ZI('grotta')?'cave':'day')}
 let LIGHT='day';
 function setLight(mode){if(mode===LIGHT)return;LIGHT=mode;if(mode==='cave'){SC.grade.uniforms.warm.value=.55;hemi.intensity=1.1;hemi.color.set('#a8b4d0');scene.environmentIntensity=.42;sun.intensity=.35;scene.fog.color.set('#1a1812');scene.fog.near=8;scene.fog.far=42;scene.backgroundIntensity=.15;torchesOn(true)}
  else{SC.grade.uniforms.warm.value=1;hemi.intensity=.35;hemi.color.set('#dfe8f0');scene.environmentIntensity=.75;sun.intensity=3.2;scene.fog.color.set('#c8d4de');scene.fog.near=45;scene.fog.far=190;scene.backgroundIntensity=1;torchesOn(false)}}
 const TORCH=[];let TORCHM=null;
-function torchesOn(on){if(!TORCHM){TORCHM=[];const z=ZONES[5],r=rng(77);for(let i=0;i<46;i++){const x=z.x0+2+Math.floor(r()*(z.x1-z.x0-4)),y=z.y0+2+Math.floor(r()*(z.y1-z.y0-4)),k=y*WW+x;if(W.T[k]!==TT.CAVE)continue;
+function torchesOn(on){if(!TORCHM){TORCHM=[];const z=ZONES[ZI('grotta')],r=rng(77);for(let i=0;i<110;i++){const x=z.x0+2+Math.floor(r()*(z.x1-z.x0-4)),y=z.y0+2+Math.floor(r()*(z.y1-z.y0-4)),k=y*WW+x;if(W.T[k]!==TT.CAVE)continue;
    const g=new THREE.Group();const p=new THREE.Mesh(new THREE.CylinderGeometry(.03,.03,1.2,6),M.woodDark);p.position.y=.6;g.add(p);const f=new THREE.Mesh(new THREE.SphereGeometry(.07,8,6),new THREE.MeshBasicMaterial({color:'#ffc060'}));f.position.y=1.25;g.add(f);
    g.position.set((x+.5)*U,W.H[k],(y+.5)*U);scene.add(g);TORCHM.push(g)}}
  if(!TORCH.length){for(let i=0;i<6;i++){const l=new THREE.PointLight('#ffb060',0,13,1.4);scene.add(l);TORCH.push(l)}LANT=new THREE.PointLight('#ffd8a0',0,12,1.2);LANT.position.set(.3,.2,-.4);camera.add(LANT)}
@@ -49,7 +49,7 @@ function nearInter(){const fx=-Math.sin(PL.yaw),fz=-Math.cos(PL.yaw);let best=nu
  W.gates.forEach((gt,i)=>{if(gs.gates[gt.key]||gt.auto)return;const x=(gt.x+gt.w/2)*U,z=(gt.y+gt.h/2)*U;tst(x,z,2.6,{k:'gate',i,t:gateMsg(gt)})});
  if(W.rock&&!gs.rock)tst((W.rock.x+1)*U,(W.rock.y+.5)*U,2.6,{k:'rock',t:'Tieni premuto per strappare la rapa nella roccia'});
  return best}
-function gateMsg(gt){if(gt.grande){const n=RAC.cnt(gs.stones),need=W.stones.length;if(!gs.keys.includes('pietre'))return 'Chiuso: serve la chiave (campo «Le mesas a est») e '+need+' pietre accese ('+n+')';return 'Chiuso: accendi tutte le pietre con le mandragole ('+n+'/'+need+')'}
+function gateMsg(gt){if(gt.grande){const n=RAC.cnt(gs.stones),need=W.stones.length;if(!gs.keys.includes('pietre'))return 'Chiuso: serve la chiave (campo «'+((W.secs.find(s=>s.z===ZONES.length-2&&s.rw==='key')||{}).n||'')+'») e '+need+' pietre accese ('+n+')';return 'Chiuso: accendi tutte le pietre con le mandragole ('+n+'/'+need+')'}
  const s=gateKeySection(gt.key);return 'Chiuso: la chiave è il premio del campo «'+(s?s.n:'?')+'»'}
 const cartPrice=c=>Math.round(RAC.ZV[c.z]*2500*Math.pow(1.4,c.z));
 function interact(){if(PAUSED&&!TOUCH)return;const o=nearInter();if(!o)return;
@@ -59,8 +59,8 @@ function interact(){if(PAUSED&&!TOUCH)return;const o=nearInter();if(!o)return;
   if(RAC.cnt(gs.chests)>=W.chests.length)award('forzieri');RAC.save()}
  else if(o.k==='fount'){const f=W.fountains[o.i];if(FOUNT_CD[o.i]>TIME){toast('La fontana si sta riempiendo: torna tra '+Math.ceil(FOUNT_CD[o.i]-TIME)+' s.','info');return}
   FOUNT_CD[o.i]=TIME+240;BUFF[f.k]=TIME+90;gs.founts[o.i]=1;sfx.drink();big(FOUNT_K[f.k][0].toUpperCase(),FOUNT_K[f.k][1]);if(RAC.cnt(gs.founts)>=W.fountains.length)award('fontane')}
- else if(o.k==='stone'){if(!(gs.mandBag>0)){toast('Per accendere la pietra serve una mandragola: ce ne sono 3 nei campi di ogni zona dalla Radura all\'Altopiano (puntini viola sulla mappa).','mand');return}
-  gs.mandBag--;carryMandrake(gs.mandBag>0);gs.stones[o.i]=1;gs.cnt.mand++;stoneLit(o.i,true);award('mandragola');if(RAC.cnt(gs.stones)>=W.stones.length){award('anime');toast('Tutte le pietre sono accese: il Grande Cancello sente le quindici anime.','mand')}RAC.save()}
+ else if(o.k==='stone'){if(!(gs.mandBag>0)){toast('Per accendere la pietra serve una mandragola: ce ne sono 3 nei campi di ogni zona dalla Radura alle Terrazze (puntini viola sulla mappa).','mand');return}
+  gs.mandBag--;carryMandrake(gs.mandBag>0);gs.stones[o.i]=1;gs.cnt.mand++;stoneLit(o.i,true);award('mandragola');if(RAC.cnt(gs.stones)>=W.stones.length){award('anime');toast('Tutte le pietre sono accese: il Grande Cancello sente le trenta anime.','mand')}RAC.save()}
  else if(o.k==='cart'){const c=W.carts[o.i],p=cartPrice(c);if(gs.r<p){toast('Ti servono '+RAC.fmt(p)+' rape per riparare il carretto.','info');sfx.no();return}
   gs.r-=p;gs.carts[o.j]=1;cartLook(SC.carts[o.i],true);refreshST();sfx.buy();big('CARRETTO RIPARATO!','+2 robot strappatori');if(RAC.cnt(gs.carts)>=W.carts.filter(c=>!c.own).length)award('carretti');RAC.save()}
  else if(o.k==='juice'){if(!gs.secRw.fin){toast(o.t,'info');return}startFinale()}
