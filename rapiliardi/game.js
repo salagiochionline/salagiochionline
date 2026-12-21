@@ -993,19 +993,21 @@ function harvUnpack(str){PS.harv.fill(0);if(!str)return;let s='';try{s=atob(str)
 function initPlants(){PS.ripe.fill(0);PS.dmg.fill(0);PS.spec.fill(0);PS.q.length=0;PS.qi=0;PS.grow.length=0;
  harvUnpack(gs.harv);
  SEC.cnt=new Array(W.secs.length).fill(0);SEC.tot=W.secTot.slice();
- for(const k of W.PL){PS.ripe[k]=1;showPlant(k);if(PS.harv[k])SEC.cnt[W.S[k]]++}
+ for(const k of W.PL){if(PS.harv[k]){PS.ripe[k]=0;hidePlant(k);SEC.cnt[W.S[k]]++}else{PS.ripe[k]=1;showPlant(k)}}
+ for(const[k]of SPECM)clearSpecial(k);
+ // in ogni zona tante mandragole quante pietre spente ci sono ancora
+ for(let z=2;z<=6;z++){let need=W.stones.filter((s,i)=>s.z===z&&!gs.stones[i]).length;for(const k of mandPlaces()){if(need<=0)break;if(W.Z[k]===z&&!PS.harv[k]){setSpecial(k,2);need--}}}
  for(const c of W.chests)if(c.z){const k=c.y*WW+c.x;PS.ripe[k]=0}
  flushPlants()}
 
 /* --- ricrescita --- */
-function scheduleRegrow(k){PS.q.push(k,TIME+ST.regrow*(.85+Math.random()*.3))}
-function updateRegrow(){const q=PS.q;
- while(PS.qi<q.length&&q[PS.qi+1]<=TIME){const k=q[PS.qi];PS.qi+=2;if(PS.ripe[k])continue;PS.ripe[k]=1;PS.dmg[k]=0;
-  if(ST.bomb>0&&Math.random()<ST.bomb&&W.Z[k]>0)setSpecial(k,1);else{PS.grow.push([k,TIME]);showPlant(k,.15)}}
- if(PS.qi>4000){q.splice(0,PS.qi);PS.qi=0}
- for(let i=PS.grow.length-1;i>=0;i--){const[k,t0]=PS.grow[i];const t=(TIME-t0)/.45;if(!PS.ripe[k]){PS.grow.splice(i,1);continue}
-  if(t>=1){showPlant(k);PS.grow.splice(i,1)}else showPlant(k,.15+.85*(1-Math.pow(1-t,3))*(1+Math.sin(t*Math.PI)*.15))}}
-
+/* niente ricrescita: resta solo la piccola animazione delle rape che spuntano (nuova stagione) */
+function updateRegrow(){for(let i=PS.grow.length-1;i>=0;i--){const[k,t0]=PS.grow[i];const t=(TIME-t0)/.45;if(!PS.ripe[k]){PS.grow.splice(i,1);continue}
+  if(t>=1){showPlant(k);PS.grow.splice(i,1)}else showPlant(k,.15+.85*(1-Math.pow(1-t,3)))}}
+/* le 15 mandragole stanno sempre negli stessi posti: 3 per zona dalla Radura all'Altopiano, lontane tra loro */
+let MANDK=null;
+function mandPlaces(){if(MANDK)return MANDK;MANDK=[];for(let z=2;z<=6;z++){const l=W.PL.filter(k=>W.Z[k]===z).sort((a,b)=>hash2(a,777)-hash2(b,777));const got=[];
+  for(const k of l){if(got.length>=3)break;const x=k%WW,y=(k-x)/WW;if(got.every(g=>{const gx=g%WW,gy=(g-gx)/WW;return Math.hypot(gx-x,gy-y)>14}))got.push(k)}MANDK.push(...got)}return MANDK}
 /* --- rape speciali: 1 = rapa-bomba, 2 = mandragola --- */
 const SPECM=new Map();
 function setSpecial(k,t){PS.spec[k]=t;const v=plantPos(k,new THREE.Vector3());let m;
@@ -1026,20 +1028,20 @@ let combo=0,comboT=-9;
 const MAND={active:-1,carry:false,since:0,zone:0};
 // src: 'p' = te, 'r' = robot, 'b' = esplosione/biplano (conta come te)
 function harvest(k,src,fx){if(!PS.ripe[k])return 0;PS.ripe[k]=0;PS.dmg[k]=0;const sp=PS.spec[k];
- if(sp)clearSpecial(k);hidePlant(k);scheduleRegrow(k);
+ if(sp)clearSpecial(k);hidePlant(k);mapMark(k);
  const z=W.Z[k];let v=valOf(k),crit=false;
  if(src!=='r'){if(TIME-comboT<ST.comboWin)combo=Math.min(ST.comboMax,combo+1);else combo=1;comboT=TIME;
   if(combo>gs.cnt.combo){gs.cnt.combo=combo}
   v*=1+ST.comboStep*(combo-1);if(Math.random()<ST.crit){crit=true;v*=5;gs.cnt.crit++}
   gs.cnt.pulled++;RAC.sess().pulled++}
  else{gs.cnt.robo++;v*=.8}
- if(BUFF.oro>TIME)v*=3;
- gs.r+=v;gs.earned+=v;RAC.sess().earned+=v;earnLog.push(TIME,v);
+ if(BUFF.oro>TIME)v*=3;if(ST.twin&&Math.random()<ST.twin)v*=2;
+ gs.r+=v;gs.earned+=v;gs.cnt.tot+=v;RAC.sess().earned+=v;earnLog.push(TIME,v);
  if(!PS.harv[k]){PS.harv[k]=1;const s=W.S[k];SEC.cnt[s]++;if(SEC.cnt[s]>=SEC.tot[s])sectionDone(s)}
  if(fx!==false)harvestFX(k,src,v,crit);
- if(sp===1){gs.cnt.bombs++;explode(plantPos(k,new THREE.Vector3()),2.6,ST.P*25,'b')}
- if(sp===2){gs.mandBag=(gs.mandBag||0)+1;MAND.active=-1;MAND.zone=z;carryMandrake(true);const nz=nextStoneZone();toast(nz?(nz===ZONE?'Hai strappato la mandragola! Portala su una pietra spenta qui vicino e premi E.':'Hai strappato la mandragola! Le pietre spente più vicine sono in '+RAC.ZN[nz]+': la tieni nel sacco finché non ci arrivi.'):'Hai strappato la mandragola! Tienila nel sacco: le prossime pietre sono in una zona che devi ancora aprire.','mand');RAC.save()}
- if(src!=='r'&&z>=2&&z<=6&&MAND.active<0&&RAC.cnt(gs.stones)+(gs.mandBag||0)<W.stones.length){MAND.since++;if(MAND.since>=Math.round(140/(1+.3*ST.luck)))trySpawnMandrake(z)}
+ if(src!=='b'&&ST.bomb>0&&Math.random()<ST.bomb){gs.cnt.bombs++;explode(plantPos(k,new THREE.Vector3()),2.6,ST.P*25,'b');sfx.boom(src==='r'&&!near(plantPos(k,_pp).x,_pp.z,20)?.2:.7)}
+ if(sp===2){gs.mandBag=(gs.mandBag||0)+1;MAND.zone=z;carryMandrake(true);const nz=nextStoneZone();toast(nz?(nz===ZONE?'Hai strappato la mandragola! Portala su una pietra spenta qui vicino e premi E.':'Hai strappato la mandragola! Le pietre spente più vicine sono in '+RAC.ZN[nz]+': la tieni nel sacco finché non ci arrivi.'):'Hai strappato la mandragola! Tienila nel sacco: le prossime pietre sono in una zona che devi ancora aprire.','mand');RAC.save()}
+
  return v}
 // danno a una pianta: se supera la durezza, si strappa
 function hit(k,amount,src,fx){if(k<0||!PS.ripe[k])return false;if(PS.spec[k]===2&&src==='r')return false;PS.dmg[k]+=amount;if(PS.dmg[k]>=hpOf(k)){harvest(k,src,fx);return true}return false}
@@ -1059,9 +1061,7 @@ function sectionDone(s){if(gs.secDone[s])return;gs.secDone[s]=1;const sc=W.secs[
 /* --- mandragola --- */
 // zona aperta con pietre spente: prima quella dove sei, poi la più bassa
 function nextStoneZone(){const zs=[];W.stones.forEach((s,i)=>{if(!gs.stones[i]&&RAC.zoneOpen(gs,s.z))zs.push(s.z)});if(!zs.length)return 0;return zs.includes(ZONE)?ZONE:Math.min(...zs)}
-function trySpawnMandrake(z){if(!W.stones.some((s,i)=>!gs.stones[i]))return;const c=[];const px=camera.position.x,pz=camera.position.z;
- for(let i=0;i<300&&c.length<1;i++){const k=W.PL[Math.floor(Math.random()*W.PL.length)];if(W.Z[k]!==z||!PS.ripe[k]||PS.spec[k])continue;const v=plantPos(k,new THREE.Vector3());if(Math.hypot(v.x-px,v.z-pz)<7)continue;c.push(k)}
- if(!c.length)return;MAND.since=0;MAND.active=c[0];setSpecial(c[0],2);sfx.scream(.5);toast('Una mandragola è spuntata nel campo! Segui il lamento (e la luce viola).','mand')}
+function trySpawnMandrake(){}
 
 /* --- guadagno al secondo (media degli ultimi 20 s) --- */
 const earnLog=[];
@@ -1270,7 +1270,7 @@ function updateRobots(dt,t){syncRobots();const spd=2.1*ST.robotSpd*(CALL.on>TIME
     if(r.t>=need){const v=harvest(r.k,'r',near(r.x,r.z,26));RES[r.k]=0;robEarn.push(TIME,v);r.k=-1;r.st='idle';r.wait=.05;if(a)a.forEach(x=>x.rotation.x=0)}}}
   m.position.set(r.x,groundAt(r.x,r.z),r.z);m.rotation.y=r.yaw;m.userData.eyes&&(m.userData.eyes[0].scale.y=m.userData.eyes[1].scale.y=(Math.sin(t*1.3+r.x)>.97)?.15:1)}
  while(robEarn.length&&robEarn[0]<TIME-30)robEarn.splice(0,2);let s=0;for(let i=1;i<robEarn.length;i+=2)s+=robEarn[i];
- if(TIME>30)gs.rrate=s/30;
+
  if(CALL.mesh){CALL.mesh.visible=CALL.on>TIME;if(CALL.mesh.visible){CALL.mesh.rotation.y=t*2;CALL.mesh.children[1].material.opacity=.35+.2*Math.sin(t*6)}}}
 const near=(x,z,d)=>Math.hypot(x-PL.x,z-PL.z)<d;
 function callRobots(){if(!ST.call){toast('Il Richiamo si compra nei Potenziamenti (B).','info');return}if(CALL.cd>TIME){toast('Il Richiamo è pronto tra '+Math.ceil(CALL.cd-TIME)+' s.','info');return}
@@ -1336,7 +1336,7 @@ function gateMsg(gt){if(gt.grande){const n=RAC.cnt(gs.stones),need=W.stones.leng
 const cartPrice=c=>Math.round(RAC.ZV[c.z]*2500*Math.pow(1.4,c.z));
 function interact(){if(PAUSED&&!TOUCH)return;const o=nearInter();if(!o)return;
  if(o.k==='chest'){const c=W.chests[o.i],m=SC.chests[o.i];gs.chests[o.i]=1;gs.cnt.chests++;const z=c.z||Math.max(1,RAC.zonesOpen(gs)-1);
-  const zc=Math.max(z,RAC.zonesOpen(gs)-1);const v=RAC.ZV[zc]*ST.V*(120+80*c.lv)*(1+.5*ST.luck)+Math.max(0,gs.rrate)*20;gs.r+=v;gs.earned+=v;RAC.sess().earned+=v;
+  const zc=Math.max(z,RAC.zonesOpen(gs)-1);const v=RAC.ZV[zc]*ST.V*(120+80*c.lv)*(1+.5*ST.luck);gs.r+=v;gs.earned+=v;gs.cnt.tot+=v;RAC.sess().earned+=v;
   chestAnim.push({m,t:0});sfx.chest();coinsFX(m.position,18);floatText('+'+RAC.fmt(v)+' rape','gold');toast('Forziere aperto! '+RAC.cnt(gs.chests)+'/'+W.chests.length,'chest');
   if(RAC.cnt(gs.chests)>=W.chests.length)award('forzieri');RAC.save()}
  else if(o.k==='fount'){const f=W.fountains[o.i];if(FOUNT_CD[o.i]>TIME){toast('La fontana si sta riempiendo: torna tra '+Math.ceil(FOUNT_CD[o.i]-TIME)+' s.','info');return}
@@ -1363,11 +1363,11 @@ function updateWorld(dt,t){
   if(d<2.6&&FIRE()){const lv=toolLv(gs.tool),tp=toolDef(gs.tool).p*RAC.toolLvMul(lv);ROCK.dmg+=powNow()*tp*2.6*dt;sfx.tug(ROCK.dmg/ROCK.HP);SC.rock.children[1].position.y=SC.rock.children[2].position.y=.95+ROCK.dmg/ROCK.HP*.3+(Math.random()-.5)*.02}
   ROCK.dmg=Math.max(0,ROCK.dmg-ROCK.HP*.08*dt);if(d<2.6)AIM.rock=ROCK.dmg/ROCK.HP;else AIM.rock=-1;if(ROCK.dmg>=ROCK.HP){gs.rock=true;SC.rock.visible=false;startSecret()}}
  // mandragola che urla
- if(MAND.active>=0&&Math.random()<dt*.35){const v=plantPos(MAND.active,_pp);const d=Math.hypot(v.x-PL.x,v.z-PL.z);sfx.scream(Math.max(.05,1-d/40))}
+ if(Math.random()<dt*.35){let bd=1e9;for(const[k]of SPECM){if(PS.spec[k]!==2)continue;const v=plantPos(k,_pp);bd=Math.min(bd,Math.hypot(v.x-PL.x,v.z-PL.z))}if(bd<30)sfx.scream(Math.max(.05,1-bd/30))}
  if(gs.mandBag>0&&Math.random()<dt*.12)sfx.scream(.25)}
 /* bersagli colpiti */
 function hitTargets(p,r){W.targets.forEach((tg,j)=>{if(gs.targets[j])return;const d=SC.targets[j].userData.disc.getWorldPosition(_pp);if(d.distanceTo(p)<=r+.35){gs.targets[j]=1;tgtAnim.push({m:SC.targets[j],t:0});
-  const v=RAC.ZV[Math.max(1,RAC.zonesOpen(gs)-1)]*ST.V*400;gs.r+=v;gs.earned+=v;sfx.ding();floatText('Bersaglio! +'+RAC.fmt(v),'gold');toast('Bersaglio colpito! '+RAC.cnt(gs.targets)+'/'+W.targets.length,'target');if(RAC.cnt(gs.targets)>=W.targets.length)award('bersagli')}})}
+  const v=RAC.ZV[Math.max(1,RAC.zonesOpen(gs)-1)]*ST.V*400*(1+.5*ST.luck);gs.r+=v;gs.earned+=v;gs.cnt.tot+=v;sfx.ding();floatText('Bersaglio! +'+RAC.fmt(v),'gold');toast('Bersaglio colpito! '+RAC.cnt(gs.targets)+'/'+W.targets.length,'target');if(RAC.cnt(gs.targets)>=W.targets.length)award('bersagli')}})}
 const tgtAnim=[];
 function updateTgt(dt){for(let i=tgtAnim.length-1;i>=0;i--){const a=tgtAnim[i];a.t+=dt;a.m.userData.disc.rotation.z=Math.min(1.4,a.t*5);if(a.t>.4)tgtAnim.splice(i,1)}}
 
@@ -1493,10 +1493,10 @@ function thumb(obj,opts){opts=opts||{};if(!TR){TR=new THREE.WebGLRenderer({alpha
 const ICONS={};
 function buildIcons(){ICONS.mani=thumb(itemMesh(1),{rot:[0,0,.5],dir:[.2,.3,1]});
  ICONS.forcone=thumb(pitchforkR(),{rot:[0,0,-.7],dir:[0,.2,1],z:.75});ICONS.rastrello=thumb(rakeR(),{rot:[0,0,-.7],dir:[0,.2,1],z:.75});ICONS.aspira=thumb(vacuumR(),{rot:[0,1.9,0],dir:[.3,.4,1]});ICONS.zolle=thumb(launcherR(),{rot:[0,1.6,0],dir:[.2,.4,1]});ICONS.boomerang=thumb(boomerangR(),{rot:[0,0,0],dir:[0,.2,1]});
- ICONS.rapa=ICONS.mani;ICONS.robot=thumb(robotModel(0),{dir:[.6,.4,1]});const sack=new THREE.Group();const sm=new THREE.Mesh(blob(.4,2,5,.15,true).scale(1,1.3,.9),new THREE.MeshStandardMaterial({color:'#c8a46a',roughness:.95}));sack.add(sm);const lf=new THREE.Mesh(PLANT[1].leaves,PLANT[1].lmat);lf.scale.setScalar(1.3);lf.position.y=.45;sack.add(lf);ICONS.concime=thumb(sack,{dir:[.5,.4,1]});
+ ICONS.rapa=ICONS.mani;ICONS.robot=thumb(robotModel(0),{dir:[.6,.4,1]});const sack=new THREE.Group();const sm=new THREE.Mesh(blob(.4,2,5,.15,true).scale(1,1.3,.9),new THREE.MeshStandardMaterial({color:'#c8a46a',roughness:.95}));sack.add(sm);const lf=new THREE.Mesh(PLANT[1].leaves,PLANT[1].lmat);lf.scale.setScalar(1.3);lf.position.y=.45;sack.add(lf);ICONS.concime=thumb(sack,{dir:[.5,.4,1]});{const tw=new THREE.Group();const a=itemMesh(1),b=itemMesh(1);a.position.x=-.07;a.rotation.z=.3;b.position.x=.07;b.rotation.z=-.3;tw.add(a,b);ICONS.gemelle=thumb(tw,{dir:[.2,.3,1]})}
  const gb=itemMesh(1);gb.traverse(o=>{if(o.isMesh)o.material=goldMat()});ICONS.oro=thumb(gb,{rot:[0,0,.4],dir:[.2,.3,1]});ICONS.chest=thumb(chestModel(),{dir:[.6,.6,1]});ICONS.mand=thumb(mandrakeModel(),{dir:[0,.2,1]});
  const bm=itemMesh(1);bm.add(bombModel());ICONS.bomba=thumb(bm,{dir:[.2,.4,1]});ICONS.biplano=thumb(planeModel(),{rot:[.3,2.4,0],dir:[.3,.5,1]})}
-const UPICON={forza:'forcone',grosse:'rapa',ricresce:'concime',passo:'👢',critico:'⚡',combo:'🎵',robot:'robot',robotv:'💨',portata:'🖐️',bomba:'bomba',fiuto:'mand',richiamo:'📡',biplano:'biplano'};
+const UPICON={forza:'forcone',grosse:'rapa',ricresce:'gemelle',passo:'👢',critico:'⚡',combo:'🎵',robot:'robot',robotv:'💨',portata:'🖐️',bomba:'bomba',fiuto:'mand',richiamo:'📡',biplano:'biplano'};
 const icHTML=k=>ICONS[k]?`<img src="${ICONS[k]}" alt="">`:`<span class="emo">${k}</span>`;
 
 /* --- HUD fisso --- */
@@ -1559,7 +1559,9 @@ function updateHUD(dt){if(!$('hMoney'))return;
 let MAPC=null;
 function mapCanvas(){if(MAPC)return MAPC;const c=mk(WW,WH),g=c.getContext('2d'),img=g.createImageData(WW,WH);
  const col={0:[86,130,60],1:[120,86,56],2:[196,170,120],3:[110,80,50],4:[46,92,40],5:[120,116,110],6:[70,130,190],7:[50,100,45],8:[60,52,46],9:[160,110,60],10:[190,120,90],11:[140,130,120],12:[200,120,80],13:[150,96,70],14:[110,80,50],15:[34,30,28],16:[160,120,80],17:[70,110,50],18:[150,140,120]};
- for(let k=0;k<WW*WH;k++){const c_=col[W.T[k]]||[90,90,90];img.data[k*4]=c_[0];img.data[k*4+1]=c_[1];img.data[k*4+2]=c_[2];img.data[k*4+3]=255}g.putImageData(img,0,0);return MAPC=c}
+ for(let k=0;k<WW*WH;k++){const c_=W.P[k]&&PS.ripe[k]?LEAFC:col[W.T[k]]||[90,90,90];img.data[k*4]=c_[0];img.data[k*4+1]=c_[1];img.data[k*4+2]=c_[2];img.data[k*4+3]=255}g.putImageData(img,0,0);return MAPC=c}
+/* sulla mappa le zolle con le rape sono verdi, quelle già ripulite marroni */
+const LEAFC=[96,168,64];function mapMark(k){if(!MAPC)return;const g=MAPC.getContext('2d');g.fillStyle='rgb(120,86,56)';g.fillRect(k%WW,Math.floor(k/WW),1,1)}
 function drawMini(){const c=$('mini');if(!c)return;const g=c.getContext('2d'),w=c.width,h=c.height;const s=3;const px=PL.x/U,py=PL.z/U;
  g.save();g.fillStyle='#1a120c';g.fillRect(0,0,w,h);g.translate(w/2,h/2);g.scale(s,s);g.translate(-px,-py);g.imageSmoothingEnabled=false;g.drawImage(mapCanvas(),0,0);markers(g,1/s*1.4);g.restore();
  g.save();g.translate(w/2,h/2);g.rotate(-PL.yaw);g.fillStyle='#fff';g.strokeStyle='#3a2410';g.lineWidth=2;g.beginPath();g.moveTo(0,-8);g.lineTo(5.5,6);g.lineTo(0,3);g.lineTo(-5.5,6);g.closePath();g.stroke();g.fill();g.restore()}
@@ -1569,7 +1571,7 @@ function markers(g,sc){const dot=(x,y,col,r)=>{g.fillStyle=col;g.beginPath();g.a
  W.stones.forEach((s,i)=>dot(s.x+.5,s.y+.5,gs.stones[i]?'#c070ff':'#5a5068',1));
  W.fountains.forEach(f=>dot(f.x+1,f.y+.5,'#5fd0ff',1.2));
  W.gates.forEach(gt=>{if(!gs.gates[gt.key]&&!gt.auto){g.fillStyle='#e8473a';g.fillRect(gt.x,gt.y,gt.w,gt.h)}});
- if(MAND.active>=0){const x=MAND.active%WW,y=Math.floor(MAND.active/WW);dot(x+.5,y+.5,'#d060ff',2)}
+ for(const[k]of SPECM){if(PS.spec[k]!==2)continue;const x=k%WW,y=Math.floor(k/WW);if(RAC.zoneOpen(gs,W.Z[k]))dot(x+.5,y+.5,'#d060ff',1.8)}
  if(W.juice&&gs.secRw.fin)dot(W.juice.x+2.5,W.juice.y+2,'#b06bd6',2);
  for(const r of ROB)dot(r.x/U,r.z/U,'#ff6a4a',.7)}
 function toggleMap(){if(UI.open==='map'){closePanels();return}openPanel('map');const c=$('bigmap'),g=c.getContext('2d');const s=Math.min((c.parentElement.clientWidth-20)/WW,(innerHeight*.72)/WH);c.width=WW*s;c.height=WH*s;
@@ -1593,7 +1595,7 @@ function award(id,quiet){if(gs.ach[id])return;gs.ach[id]=Date.now();RAC.save();i
 function nextTrophy(){const t=TQ.shift();if(!t){TON=false;return}TON=true;const el=$('hTrophy');if(!el){TON=false;return}el.innerHTML=`<div class="tc">🏆</div><div><small class="ol">TROFEO SBLOCCATO</small><b class="gold">${esc(t[1])}</b><span class="ol">${esc(t[2])}</span></div>`;
  el.classList.add('on');sfx.trophy();setTimeout(()=>{el.classList.remove('on');setTimeout(nextTrophy,500)},3600)}
 function checkTrophies(quiet){const c=gs.cnt,q=!!quiet;const A=(id,ok)=>{if(ok)award(id,q)};
- A('prima',c.pulled>=1);A('cento',c.pulled>=100);A('diecimila',c.pulled>=1e4);A('centomila',c.pulled>=1e5);A('gruzzolo',gs.earned>=1e3);A('milione',gs.earned>=1e6);A('miliardo',gs.earned>=1e9);A('bilione',gs.earned>=1e12);
+ A('prima',c.pulled>=1);A('cento',c.pulled>=100);A('diecimila',c.pulled>=1e3);A('centomila',c.pulled>=2e4);A('gruzzolo',c.tot>=1e3);A('milione',c.tot>=1e6);A('miliardo',c.tot>=1e9);A('bilione',c.tot>=1e12);
  for(const t of['forcone','rastrello','aspira','zolle','boomerang'])A(t,(gs.tools[t]||0)>0);A('attrezzi',RAC.toolsMax(gs));A('robot1',(gs.up.robot||0)>0);A('robot15',ST.robots>=25);
  A('critico',c.crit>0);A('combo25',c.combo>=25);A('combo60',c.combo>=60);for(let z=2;z<=7;z++)A('z'+z,RAC.zoneOpen(gs,z));A('mandragola',c.mand>0);A('anime',RAC.cnt(gs.stones)>=W.stones.length);
  A('forzieri',RAC.cnt(gs.chests)>=W.chests.length);A('statuine',RAC.cnt(gs.statues)>=W.statues.length);A('bersagli',RAC.cnt(gs.targets)>=W.targets.length);A('fontane',RAC.cnt(gs.founts)>=W.fountains.length);
@@ -1695,12 +1697,12 @@ function warmUp(){if(WARM)return;WARM=true;const hidden=[];scene.traverse(o=>{if
   [sc.left,sc.right,sc.top,sc.bottom,sc.far]=old;sc.updateProjectionMatrix()}catch(e){console.warn('warmUp',e)}
  scene.remove(extra);hidden.forEach(o=>o.visible=false)}
 function start(){gs=RAC.gs;refreshST();TIME=0;
- initPlants();initWorldState();
+ initPlants();initWorldState();MAPC=null;
  const p=gs.pos;if(p&&isFinite(p.x)&&canStand(p.x,p.z,groundAt(p.x,p.z))){placePlayer(p.x,p.z,p.yaw)}else placePlayer(W.start.x*U,W.start.y*U,-Math.PI/2);PL.cy=null;
  ZONE=-1;updatePlayer(0);robZone=-1;setRobZone(ZONE>0&&RAC.zoneOpen(gs,ZONE)?ZONE:1);syncRobots();
  warmUp();plantLOD(PL.x,PL.z);buildVM();hudTools();hudUps();RAC.startSession();initAudio();startMusic();
  // guadagno mentre eri via: metà di quello che facevano i robot, al massimo 8 ore
- const away=(Date.now()-(gs.ts||Date.now()))/1000;if(away>60&&gs.rrate>0){const v=Math.min(away,8*3600)*gs.rrate*.5;gs.r+=v;gs.earned+=v;setTimeout(()=>big('BENTORNATO!','Mentre eri via i robot hanno strappato '+RAC.fmt(v)+' rape'),900)}
+ // niente guadagno mentre sei via: le rape non ricrescono
  checkTrophies(true);RUN=true;document.body.classList.add('v-game');
  if(!gs.cnt.pulled)setTimeout(()=>toast(TOUCH?'Muoviti con la levetta, guarda trascinando a destra. Tieni premuto ✊ guardando una rapa per strapparla.':'Clicca per giocare. WASD per muoverti, mouse per guardare. Tieni premuto il tasto sinistro (o E) guardando una rapa per strapparla.','info'),600);
  if(TOUCH)setPaused(false);else{const h=document.querySelector('#pause h2');if(h)h.textContent='RAPILIARDI';const b=$('pResume');if(b)b.textContent='▶ Clicca per giocare';FIRSTP=true;setPaused(true)}

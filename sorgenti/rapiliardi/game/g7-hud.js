@@ -10,10 +10,10 @@ function thumb(obj,opts){opts=opts||{};if(!TR){TR=new THREE.WebGLRenderer({alpha
 const ICONS={};
 function buildIcons(){ICONS.mani=thumb(itemMesh(1),{rot:[0,0,.5],dir:[.2,.3,1]});
  ICONS.forcone=thumb(pitchforkR(),{rot:[0,0,-.7],dir:[0,.2,1],z:.75});ICONS.rastrello=thumb(rakeR(),{rot:[0,0,-.7],dir:[0,.2,1],z:.75});ICONS.aspira=thumb(vacuumR(),{rot:[0,1.9,0],dir:[.3,.4,1]});ICONS.zolle=thumb(launcherR(),{rot:[0,1.6,0],dir:[.2,.4,1]});ICONS.boomerang=thumb(boomerangR(),{rot:[0,0,0],dir:[0,.2,1]});
- ICONS.rapa=ICONS.mani;ICONS.robot=thumb(robotModel(0),{dir:[.6,.4,1]});const sack=new THREE.Group();const sm=new THREE.Mesh(blob(.4,2,5,.15,true).scale(1,1.3,.9),new THREE.MeshStandardMaterial({color:'#c8a46a',roughness:.95}));sack.add(sm);const lf=new THREE.Mesh(PLANT[1].leaves,PLANT[1].lmat);lf.scale.setScalar(1.3);lf.position.y=.45;sack.add(lf);ICONS.concime=thumb(sack,{dir:[.5,.4,1]});
+ ICONS.rapa=ICONS.mani;ICONS.robot=thumb(robotModel(0),{dir:[.6,.4,1]});const sack=new THREE.Group();const sm=new THREE.Mesh(blob(.4,2,5,.15,true).scale(1,1.3,.9),new THREE.MeshStandardMaterial({color:'#c8a46a',roughness:.95}));sack.add(sm);const lf=new THREE.Mesh(PLANT[1].leaves,PLANT[1].lmat);lf.scale.setScalar(1.3);lf.position.y=.45;sack.add(lf);ICONS.concime=thumb(sack,{dir:[.5,.4,1]});{const tw=new THREE.Group();const a=itemMesh(1),b=itemMesh(1);a.position.x=-.07;a.rotation.z=.3;b.position.x=.07;b.rotation.z=-.3;tw.add(a,b);ICONS.gemelle=thumb(tw,{dir:[.2,.3,1]})}
  const gb=itemMesh(1);gb.traverse(o=>{if(o.isMesh)o.material=goldMat()});ICONS.oro=thumb(gb,{rot:[0,0,.4],dir:[.2,.3,1]});ICONS.chest=thumb(chestModel(),{dir:[.6,.6,1]});ICONS.mand=thumb(mandrakeModel(),{dir:[0,.2,1]});
  const bm=itemMesh(1);bm.add(bombModel());ICONS.bomba=thumb(bm,{dir:[.2,.4,1]});ICONS.biplano=thumb(planeModel(),{rot:[.3,2.4,0],dir:[.3,.5,1]})}
-const UPICON={forza:'forcone',grosse:'rapa',ricresce:'concime',passo:'👢',critico:'⚡',combo:'🎵',robot:'robot',robotv:'💨',portata:'🖐️',bomba:'bomba',fiuto:'mand',richiamo:'📡',biplano:'biplano'};
+const UPICON={forza:'forcone',grosse:'rapa',ricresce:'gemelle',passo:'👢',critico:'⚡',combo:'🎵',robot:'robot',robotv:'💨',portata:'🖐️',bomba:'bomba',fiuto:'mand',richiamo:'📡',biplano:'biplano'};
 const icHTML=k=>ICONS[k]?`<img src="${ICONS[k]}" alt="">`:`<span class="emo">${k}</span>`;
 
 /* --- HUD fisso --- */
@@ -76,7 +76,9 @@ function updateHUD(dt){if(!$('hMoney'))return;
 let MAPC=null;
 function mapCanvas(){if(MAPC)return MAPC;const c=mk(WW,WH),g=c.getContext('2d'),img=g.createImageData(WW,WH);
  const col={0:[86,130,60],1:[120,86,56],2:[196,170,120],3:[110,80,50],4:[46,92,40],5:[120,116,110],6:[70,130,190],7:[50,100,45],8:[60,52,46],9:[160,110,60],10:[190,120,90],11:[140,130,120],12:[200,120,80],13:[150,96,70],14:[110,80,50],15:[34,30,28],16:[160,120,80],17:[70,110,50],18:[150,140,120]};
- for(let k=0;k<WW*WH;k++){const c_=col[W.T[k]]||[90,90,90];img.data[k*4]=c_[0];img.data[k*4+1]=c_[1];img.data[k*4+2]=c_[2];img.data[k*4+3]=255}g.putImageData(img,0,0);return MAPC=c}
+ for(let k=0;k<WW*WH;k++){const c_=W.P[k]&&PS.ripe[k]?LEAFC:col[W.T[k]]||[90,90,90];img.data[k*4]=c_[0];img.data[k*4+1]=c_[1];img.data[k*4+2]=c_[2];img.data[k*4+3]=255}g.putImageData(img,0,0);return MAPC=c}
+/* sulla mappa le zolle con le rape sono verdi, quelle già ripulite marroni */
+const LEAFC=[96,168,64];function mapMark(k){if(!MAPC)return;const g=MAPC.getContext('2d');g.fillStyle='rgb(120,86,56)';g.fillRect(k%WW,Math.floor(k/WW),1,1)}
 function drawMini(){const c=$('mini');if(!c)return;const g=c.getContext('2d'),w=c.width,h=c.height;const s=3;const px=PL.x/U,py=PL.z/U;
  g.save();g.fillStyle='#1a120c';g.fillRect(0,0,w,h);g.translate(w/2,h/2);g.scale(s,s);g.translate(-px,-py);g.imageSmoothingEnabled=false;g.drawImage(mapCanvas(),0,0);markers(g,1/s*1.4);g.restore();
  g.save();g.translate(w/2,h/2);g.rotate(-PL.yaw);g.fillStyle='#fff';g.strokeStyle='#3a2410';g.lineWidth=2;g.beginPath();g.moveTo(0,-8);g.lineTo(5.5,6);g.lineTo(0,3);g.lineTo(-5.5,6);g.closePath();g.stroke();g.fill();g.restore()}
@@ -86,7 +88,7 @@ function markers(g,sc){const dot=(x,y,col,r)=>{g.fillStyle=col;g.beginPath();g.a
  W.stones.forEach((s,i)=>dot(s.x+.5,s.y+.5,gs.stones[i]?'#c070ff':'#5a5068',1));
  W.fountains.forEach(f=>dot(f.x+1,f.y+.5,'#5fd0ff',1.2));
  W.gates.forEach(gt=>{if(!gs.gates[gt.key]&&!gt.auto){g.fillStyle='#e8473a';g.fillRect(gt.x,gt.y,gt.w,gt.h)}});
- if(MAND.active>=0){const x=MAND.active%WW,y=Math.floor(MAND.active/WW);dot(x+.5,y+.5,'#d060ff',2)}
+ for(const[k]of SPECM){if(PS.spec[k]!==2)continue;const x=k%WW,y=Math.floor(k/WW);if(RAC.zoneOpen(gs,W.Z[k]))dot(x+.5,y+.5,'#d060ff',1.8)}
  if(W.juice&&gs.secRw.fin)dot(W.juice.x+2.5,W.juice.y+2,'#b06bd6',2);
  for(const r of ROB)dot(r.x/U,r.z/U,'#ff6a4a',.7)}
 function toggleMap(){if(UI.open==='map'){closePanels();return}openPanel('map');const c=$('bigmap'),g=c.getContext('2d');const s=Math.min((c.parentElement.clientWidth-20)/WW,(innerHeight*.72)/WH);c.width=WW*s;c.height=WH*s;
@@ -110,7 +112,7 @@ function award(id,quiet){if(gs.ach[id])return;gs.ach[id]=Date.now();RAC.save();i
 function nextTrophy(){const t=TQ.shift();if(!t){TON=false;return}TON=true;const el=$('hTrophy');if(!el){TON=false;return}el.innerHTML=`<div class="tc">🏆</div><div><small class="ol">TROFEO SBLOCCATO</small><b class="gold">${esc(t[1])}</b><span class="ol">${esc(t[2])}</span></div>`;
  el.classList.add('on');sfx.trophy();setTimeout(()=>{el.classList.remove('on');setTimeout(nextTrophy,500)},3600)}
 function checkTrophies(quiet){const c=gs.cnt,q=!!quiet;const A=(id,ok)=>{if(ok)award(id,q)};
- A('prima',c.pulled>=1);A('cento',c.pulled>=100);A('diecimila',c.pulled>=1e4);A('centomila',c.pulled>=1e5);A('gruzzolo',gs.earned>=1e3);A('milione',gs.earned>=1e6);A('miliardo',gs.earned>=1e9);A('bilione',gs.earned>=1e12);
+ A('prima',c.pulled>=1);A('cento',c.pulled>=100);A('diecimila',c.pulled>=1e3);A('centomila',c.pulled>=2e4);A('gruzzolo',c.tot>=1e3);A('milione',c.tot>=1e6);A('miliardo',c.tot>=1e9);A('bilione',c.tot>=1e12);
  for(const t of['forcone','rastrello','aspira','zolle','boomerang'])A(t,(gs.tools[t]||0)>0);A('attrezzi',RAC.toolsMax(gs));A('robot1',(gs.up.robot||0)>0);A('robot15',ST.robots>=25);
  A('critico',c.crit>0);A('combo25',c.combo>=25);A('combo60',c.combo>=60);for(let z=2;z<=7;z++)A('z'+z,RAC.zoneOpen(gs,z));A('mandragola',c.mand>0);A('anime',RAC.cnt(gs.stones)>=W.stones.length);
  A('forzieri',RAC.cnt(gs.chests)>=W.chests.length);A('statuine',RAC.cnt(gs.statues)>=W.statues.length);A('bersagli',RAC.cnt(gs.targets)>=W.targets.length);A('fontane',RAC.cnt(gs.founts)>=W.fountains.length);

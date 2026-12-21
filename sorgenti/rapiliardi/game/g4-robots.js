@@ -32,7 +32,7 @@ function updateRobots(dt,t){syncRobots();const spd=2.1*ST.robotSpd*(CALL.on>TIME
     if(r.t>=need){const v=harvest(r.k,'r',near(r.x,r.z,26));RES[r.k]=0;robEarn.push(TIME,v);r.k=-1;r.st='idle';r.wait=.05;if(a)a.forEach(x=>x.rotation.x=0)}}}
   m.position.set(r.x,groundAt(r.x,r.z),r.z);m.rotation.y=r.yaw;m.userData.eyes&&(m.userData.eyes[0].scale.y=m.userData.eyes[1].scale.y=(Math.sin(t*1.3+r.x)>.97)?.15:1)}
  while(robEarn.length&&robEarn[0]<TIME-30)robEarn.splice(0,2);let s=0;for(let i=1;i<robEarn.length;i+=2)s+=robEarn[i];
- if(TIME>30)gs.rrate=s/30;
+
  if(CALL.mesh){CALL.mesh.visible=CALL.on>TIME;if(CALL.mesh.visible){CALL.mesh.rotation.y=t*2;CALL.mesh.children[1].material.opacity=.35+.2*Math.sin(t*6)}}}
 const near=(x,z,d)=>Math.hypot(x-PL.x,z-PL.z)<d;
 function callRobots(){if(!ST.call){toast('Il Richiamo si compra nei Potenziamenti (B).','info');return}if(CALL.cd>TIME){toast('Il Richiamo è pronto tra '+Math.ceil(CALL.cd-TIME)+' s.','info');return}

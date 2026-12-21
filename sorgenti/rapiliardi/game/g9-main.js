@@ -28,12 +28,12 @@ function warmUp(){if(WARM)return;WARM=true;const hidden=[];scene.traverse(o=>{if
   [sc.left,sc.right,sc.top,sc.bottom,sc.far]=old;sc.updateProjectionMatrix()}catch(e){console.warn('warmUp',e)}
  scene.remove(extra);hidden.forEach(o=>o.visible=false)}
 function start(){gs=RAC.gs;refreshST();TIME=0;
- initPlants();initWorldState();
+ initPlants();initWorldState();MAPC=null;
  const p=gs.pos;if(p&&isFinite(p.x)&&canStand(p.x,p.z,groundAt(p.x,p.z))){placePlayer(p.x,p.z,p.yaw)}else placePlayer(W.start.x*U,W.start.y*U,-Math.PI/2);PL.cy=null;
  ZONE=-1;updatePlayer(0);robZone=-1;setRobZone(ZONE>0&&RAC.zoneOpen(gs,ZONE)?ZONE:1);syncRobots();
  warmUp();plantLOD(PL.x,PL.z);buildVM();hudTools();hudUps();RAC.startSession();initAudio();startMusic();
  // guadagno mentre eri via: metà di quello che facevano i robot, al massimo 8 ore
- const away=(Date.now()-(gs.ts||Date.now()))/1000;if(away>60&&gs.rrate>0){const v=Math.min(away,8*3600)*gs.rrate*.5;gs.r+=v;gs.earned+=v;setTimeout(()=>big('BENTORNATO!','Mentre eri via i robot hanno strappato '+RAC.fmt(v)+' rape'),900)}
+ // niente guadagno mentre sei via: le rape non ricrescono
  checkTrophies(true);RUN=true;document.body.classList.add('v-game');
  if(!gs.cnt.pulled)setTimeout(()=>toast(TOUCH?'Muoviti con la levetta, guarda trascinando a destra. Tieni premuto ✊ guardando una rapa per strapparla.':'Clicca per giocare. WASD per muoverti, mouse per guardare. Tieni premuto il tasto sinistro (o E) guardando una rapa per strapparla.','info'),600);
  if(TOUCH)setPaused(false);else{const h=document.querySelector('#pause h2');if(h)h.textContent='RAPILIARDI';const b=$('pResume');if(b)b.textContent='▶ Clicca per giocare';FIRSTP=true;setPaused(true)}

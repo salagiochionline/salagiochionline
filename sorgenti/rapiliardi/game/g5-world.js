@@ -54,7 +54,7 @@ function gateMsg(gt){if(gt.grande){const n=RAC.cnt(gs.stones),need=W.stones.leng
 const cartPrice=c=>Math.round(RAC.ZV[c.z]*2500*Math.pow(1.4,c.z));
 function interact(){if(PAUSED&&!TOUCH)return;const o=nearInter();if(!o)return;
  if(o.k==='chest'){const c=W.chests[o.i],m=SC.chests[o.i];gs.chests[o.i]=1;gs.cnt.chests++;const z=c.z||Math.max(1,RAC.zonesOpen(gs)-1);
-  const zc=Math.max(z,RAC.zonesOpen(gs)-1);const v=RAC.ZV[zc]*ST.V*(120+80*c.lv)*(1+.5*ST.luck)+Math.max(0,gs.rrate)*20;gs.r+=v;gs.earned+=v;RAC.sess().earned+=v;
+  const zc=Math.max(z,RAC.zonesOpen(gs)-1);const v=RAC.ZV[zc]*ST.V*(120+80*c.lv)*(1+.5*ST.luck);gs.r+=v;gs.earned+=v;gs.cnt.tot+=v;RAC.sess().earned+=v;
   chestAnim.push({m,t:0});sfx.chest();coinsFX(m.position,18);floatText('+'+RAC.fmt(v)+' rape','gold');toast('Forziere aperto! '+RAC.cnt(gs.chests)+'/'+W.chests.length,'chest');
   if(RAC.cnt(gs.chests)>=W.chests.length)award('forzieri');RAC.save()}
  else if(o.k==='fount'){const f=W.fountains[o.i];if(FOUNT_CD[o.i]>TIME){toast('La fontana si sta riempiendo: torna tra '+Math.ceil(FOUNT_CD[o.i]-TIME)+' s.','info');return}
@@ -81,11 +81,11 @@ function updateWorld(dt,t){
   if(d<2.6&&FIRE()){const lv=toolLv(gs.tool),tp=toolDef(gs.tool).p*RAC.toolLvMul(lv);ROCK.dmg+=powNow()*tp*2.6*dt;sfx.tug(ROCK.dmg/ROCK.HP);SC.rock.children[1].position.y=SC.rock.children[2].position.y=.95+ROCK.dmg/ROCK.HP*.3+(Math.random()-.5)*.02}
   ROCK.dmg=Math.max(0,ROCK.dmg-ROCK.HP*.08*dt);if(d<2.6)AIM.rock=ROCK.dmg/ROCK.HP;else AIM.rock=-1;if(ROCK.dmg>=ROCK.HP){gs.rock=true;SC.rock.visible=false;startSecret()}}
  // mandragola che urla
- if(MAND.active>=0&&Math.random()<dt*.35){const v=plantPos(MAND.active,_pp);const d=Math.hypot(v.x-PL.x,v.z-PL.z);sfx.scream(Math.max(.05,1-d/40))}
+ if(Math.random()<dt*.35){let bd=1e9;for(const[k]of SPECM){if(PS.spec[k]!==2)continue;const v=plantPos(k,_pp);bd=Math.min(bd,Math.hypot(v.x-PL.x,v.z-PL.z))}if(bd<30)sfx.scream(Math.max(.05,1-bd/30))}
  if(gs.mandBag>0&&Math.random()<dt*.12)sfx.scream(.25)}
 /* bersagli colpiti */
 function hitTargets(p,r){W.targets.forEach((tg,j)=>{if(gs.targets[j])return;const d=SC.targets[j].userData.disc.getWorldPosition(_pp);if(d.distanceTo(p)<=r+.35){gs.targets[j]=1;tgtAnim.push({m:SC.targets[j],t:0});
-  const v=RAC.ZV[Math.max(1,RAC.zonesOpen(gs)-1)]*ST.V*400;gs.r+=v;gs.earned+=v;sfx.ding();floatText('Bersaglio! +'+RAC.fmt(v),'gold');toast('Bersaglio colpito! '+RAC.cnt(gs.targets)+'/'+W.targets.length,'target');if(RAC.cnt(gs.targets)>=W.targets.length)award('bersagli')}})}
+  const v=RAC.ZV[Math.max(1,RAC.zonesOpen(gs)-1)]*ST.V*400*(1+.5*ST.luck);gs.r+=v;gs.earned+=v;gs.cnt.tot+=v;sfx.ding();floatText('Bersaglio! +'+RAC.fmt(v),'gold');toast('Bersaglio colpito! '+RAC.cnt(gs.targets)+'/'+W.targets.length,'target');if(RAC.cnt(gs.targets)>=W.targets.length)award('bersagli')}})}
 const tgtAnim=[];
 function updateTgt(dt){for(let i=tgtAnim.length-1;i>=0;i--){const a=tgtAnim[i];a.t+=dt;a.m.userData.disc.rotation.z=Math.min(1.4,a.t*5);if(a.t>.4)tgtAnim.splice(i,1)}}
 

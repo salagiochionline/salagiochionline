@@ -19,10 +19,10 @@ RAC.fmt=fmt;RAC.fmtTime=fmtTime;
 
 /* ---------- zone ---------- */
 // valore di una rapa e "durezza" (quanta forza serve) zona per zona
-RAC.ZV=[0,1,4,16,64,256,1024,4096];
-RAC.ZH=[0,1,4,16,64,256,1024,4096];
+RAC.ZV=[0,1,6,36,216,1296,7776,46656];
+RAC.ZH=[0,1,3,9,27,81,243,729];
 RAC.ZN=['','Il Cortile','La Radura','Il Labirinto','Le Terrazze','La Grotta',"L'Altopiano",'Il Grande Cancello'];
-RAC.REGROW=30; // secondi per ricrescere, senza potenziamenti
+// le rape NON ricrescono (chiesto da Moira il 21/12): ogni zona si ripulisce una volta per stagione
 
 /* ---------- attrezzi ---------- */
 // p = forza per colpo (in "strappi"), cd = secondi tra un colpo e l'altro, area in metri
@@ -43,15 +43,15 @@ RAC.toolLvArea=l=>1+.12*(Math.max(1,l)-1);
 RAC.UPG=[
  {id:'forza',n:'Forza',d:'Strappi più forte (+40%).',max:20,c0:15,g:3.2,ic:'forza'},
  {id:'grosse',n:'Rape più grosse',d:'Ogni rapa vale il 25% in più.',max:20,c0:30,g:3.3,ic:'rapa'},
- {id:'ricresce',n:'Concime',d:'Le rape ricrescono il 12% più in fretta.',max:12,c0:100,g:4.5,ic:'concime'},
+ {id:'ricresce',n:'Rape gemelle',d:'+6% di probabilità che una rapa valga doppio.',max:12,c0:100,g:4.5,ic:'concime'},
  {id:'passo',n:'Stivali',d:'Cammini il 10% più veloce.',max:8,c0:60,g:5.5,ic:'stivali'},
  {id:'critico',n:'Colpo critico',d:'+2% di strappi critici (valgono x5).',max:10,c0:300,g:4.5,ic:'critico'},
  {id:'combo',n:'Ritmo',d:'La combo dura di più e sale più in alto.',max:8,c0:500,g:5.5,ic:'combo'},
  {id:'robot',n:'Robot strappatore',d:'Un robot in più che raccoglie da solo nella zona dove sei.',max:15,c0:500,g:3.4,ic:'robot'},
  {id:'robotv',n:'Robot veloci',d:'I robot vanno e strappano il 20% più veloce.',max:10,c0:5000,g:4.5,ic:'robotv'},
  {id:'portata',n:'Braccia lunghe',d:'Arrivi più lontano (+0,6 m).',max:5,c0:2000,g:10,ic:'portata'},
- {id:'bomba',n:'Rape-bomba',d:'+0,6% di rape che esplodono e sradicano quelle vicine.',max:5,c0:50000,g:10,ic:'bomba'},
- {id:'fiuto',n:'Fiuto',d:'Mandragole più frequenti e forzieri più ricchi.',max:5,c0:30000,g:12,ic:'fiuto'},
+ {id:'bomba',n:'Rape-bomba',d:'+3% di probabilità che una rapa strappata esploda e sradichi quelle vicine.',max:5,c0:50000,g:10,ic:'bomba'},
+ {id:'fiuto',n:'Fiuto',d:'Forzieri e bersagli più ricchi (+50%).',max:5,c0:30000,g:12,ic:'fiuto'},
  {id:'richiamo',n:'Richiamo',d:'Tasto F: i robot corrono da te e lavorano al doppio.',max:3,c0:100000,g:30,ic:'richiamo'},
  {id:'biplano',n:'Biplano',d:'Tasto Q: un biplano bombarda il campo davanti a te.',max:4,c0:1e06,g:25,ic:'biplano'},
 ];
@@ -66,14 +66,14 @@ function derive(gs){const u=id=>+(gs.up[id]||0),sec=k=>gs.secRw?(gs.secRw[k]||0)
  const st={
   P:Math.pow(1.4,u('forza'))*Math.pow(1.4,sec('pull'))*(gs.oro?5:1)*season,
   V:Math.pow(1.25,u('grosse'))*Math.pow(1.3,sec('inc'))*(1+.05*(gs.statues||[]).filter(Boolean).length)*season,
-  regrow:RAC.REGROW*Math.pow(.88,u('ricresce')),
+  twin:.06*u('ricresce'),
   speed:3.6*Math.pow(1.1,u('passo'))*Math.pow(1.15,sec('spd')),
   crit:.02+.02*u('critico'),
   comboWin:1.3+.2*u('combo'),comboMax:20+10*u('combo'),comboStep:.03+.004*u('combo'),
   robots:u('robot')+2*sec('rob')+2*(gs.carts||[]).filter(Boolean).length,
   robotSpd:Math.pow(1.2,u('robotv')),
   reach:2.6+.6*u('portata')+.5*sec('mag'),
-  bomb:.006*u('bomba'),
+  bomb:.03*u('bomba'),
   luck:u('fiuto'),
   plane:u('biplano'),call:u('richiamo'),
  };
@@ -88,12 +88,12 @@ const SAVE_KEY='rapiliardi-salvataggio-v1',STATS_KEY='ra-stats';
 RAC.SAVE_KEY=SAVE_KEY;RAC.STATS_KEY=STATS_KEY;
 function fresh(){return {ver:1,ep:0,season:1,r:0,earned:0,up:{},tools:{mani:1},tool:'mani',keys:[],gates:{},secDone:{},secRw:{},harv:'',
  stones:[],chests:[],statues:[],targets:[],founts:[],carts:[],rock:false,oro:false,juice:false,fin:{},mandBag:0,
- cnt:{pulled:0,robo:0,crit:0,combo:0,bombs:0,mand:0,plane:0,call:0,walk:0,chests:0,best:0},ach:{},pos:null,play:0,rrate:0,
+ cnt:{tot:0,pulled:0,robo:0,crit:0,combo:0,bombs:0,mand:0,plane:0,call:0,walk:0,chests:0,best:0},ach:{},pos:null,play:0,rrate:0,
  set:{mus:60,sfx:80,qual:0,sens:50,inv:false},ts:0}}
 RAC.fresh=fresh;
 RAC.gs=fresh();
 RAC.applySave=function(d){const f=fresh(),ach=Object.assign({},RAC.gs.ach||{},d.ach||{});const g=Object.assign(f,d);g.ach=ach;
- g.cnt=Object.assign(f.cnt,d.cnt||{});for(const k in g.cnt){const v=+g.cnt[k];g.cnt[k]=isFinite(v)?v:0}
+ g.cnt=Object.assign(f.cnt,d.cnt||{});for(const k in g.cnt){const v=+g.cnt[k];g.cnt[k]=isFinite(v)?v:0}if(g.cnt.tot<(+g.earned||0))g.cnt.tot=+g.earned||0;
  g.set=Object.assign(f.set,d.set||{});g.tools=Object.assign(f.tools,d.tools||{});g.up=Object.assign({},d.up||{});
  for(const k of['r','earned']){if(!isFinite(+g[k]))g[k]=0}RAC.gs=g;return g};
 RAC.load=function(){try{const d=JSON.parse(lsGet(SAVE_KEY)||'null');if(d&&d.ver===1)RAC.applySave(d)}catch(e){console.warn('rapiliardi: salvataggio non letto',e)}return RAC.gs};
@@ -152,12 +152,12 @@ const cnt=(a)=>(a||[]).filter(Boolean).length;RAC.cnt=cnt;
 RAC.TROFEI=[
  ['prima','La prima rapa','Strappa la tua prima rapa.'],
  ['cento','Cento rape','Strappa 100 rape con le tue mani (e i tuoi attrezzi).'],
- ['diecimila','Diecimila rape','Strappa 10.000 rape.'],
- ['centomila','Centomila rape','Strappa 100.000 rape.'],
+ ['diecimila','Mille rape','Strappa 1.000 rape.'],
+ ['centomila','Ventimila rape','Strappa 20.000 rape (anche in più stagioni).'],
  ['gruzzolo','Primo gruzzolo','Guadagna 1.000 rape.'],
  ['milione','Rapionario','Guadagna 1 milione di rape.'],
  ['miliardo','Rapiliardario','Guadagna 1 miliardo di rape.'],
- ['bilione','Re delle rape','Guadagna mille miliardi di rape.'],
+ ['bilione','Re delle rape','Guadagna mille miliardi di rape (contano tutte le stagioni).'],
  ['forcone','Forcone in spalla','Compra il forcone.'],
  ['rastrello','Pettine dell\'orto','Compra il rastrello.'],
  ['aspira','Aspira-rape','Compra l\'aspiratore.'],

@@ -17,19 +17,21 @@ function harvUnpack(str){PS.harv.fill(0);if(!str)return;let s='';try{s=atob(str)
 function initPlants(){PS.ripe.fill(0);PS.dmg.fill(0);PS.spec.fill(0);PS.q.length=0;PS.qi=0;PS.grow.length=0;
  harvUnpack(gs.harv);
  SEC.cnt=new Array(W.secs.length).fill(0);SEC.tot=W.secTot.slice();
- for(const k of W.PL){PS.ripe[k]=1;showPlant(k);if(PS.harv[k])SEC.cnt[W.S[k]]++}
+ for(const k of W.PL){if(PS.harv[k]){PS.ripe[k]=0;hidePlant(k);SEC.cnt[W.S[k]]++}else{PS.ripe[k]=1;showPlant(k)}}
+ for(const[k]of SPECM)clearSpecial(k);
+ // in ogni zona tante mandragole quante pietre spente ci sono ancora
+ for(let z=2;z<=6;z++){let need=W.stones.filter((s,i)=>s.z===z&&!gs.stones[i]).length;for(const k of mandPlaces()){if(need<=0)break;if(W.Z[k]===z&&!PS.harv[k]){setSpecial(k,2);need--}}}
  for(const c of W.chests)if(c.z){const k=c.y*WW+c.x;PS.ripe[k]=0}
  flushPlants()}
 
 /* --- ricrescita --- */
-function scheduleRegrow(k){PS.q.push(k,TIME+ST.regrow*(.85+Math.random()*.3))}
-function updateRegrow(){const q=PS.q;
- while(PS.qi<q.length&&q[PS.qi+1]<=TIME){const k=q[PS.qi];PS.qi+=2;if(PS.ripe[k])continue;PS.ripe[k]=1;PS.dmg[k]=0;
-  if(ST.bomb>0&&Math.random()<ST.bomb&&W.Z[k]>0)setSpecial(k,1);else{PS.grow.push([k,TIME]);showPlant(k,.15)}}
- if(PS.qi>4000){q.splice(0,PS.qi);PS.qi=0}
- for(let i=PS.grow.length-1;i>=0;i--){const[k,t0]=PS.grow[i];const t=(TIME-t0)/.45;if(!PS.ripe[k]){PS.grow.splice(i,1);continue}
-  if(t>=1){showPlant(k);PS.grow.splice(i,1)}else showPlant(k,.15+.85*(1-Math.pow(1-t,3))*(1+Math.sin(t*Math.PI)*.15))}}
-
+/* niente ricrescita: resta solo la piccola animazione delle rape che spuntano (nuova stagione) */
+function updateRegrow(){for(let i=PS.grow.length-1;i>=0;i--){const[k,t0]=PS.grow[i];const t=(TIME-t0)/.45;if(!PS.ripe[k]){PS.grow.splice(i,1);continue}
+  if(t>=1){showPlant(k);PS.grow.splice(i,1)}else showPlant(k,.15+.85*(1-Math.pow(1-t,3)))}}
+/* le 15 mandragole stanno sempre negli stessi posti: 3 per zona dalla Radura all'Altopiano, lontane tra loro */
+let MANDK=null;
+function mandPlaces(){if(MANDK)return MANDK;MANDK=[];for(let z=2;z<=6;z++){const l=W.PL.filter(k=>W.Z[k]===z).sort((a,b)=>hash2(a,777)-hash2(b,777));const got=[];
+  for(const k of l){if(got.length>=3)break;const x=k%WW,y=(k-x)/WW;if(got.every(g=>{const gx=g%WW,gy=(g-gx)/WW;return Math.hypot(gx-x,gy-y)>14}))got.push(k)}MANDK.push(...got)}return MANDK}
 /* --- rape speciali: 1 = rapa-bomba, 2 = mandragola --- */
 const SPECM=new Map();
 function setSpecial(k,t){PS.spec[k]=t;const v=plantPos(k,new THREE.Vector3());let m;
@@ -50,20 +52,20 @@ let combo=0,comboT=-9;
 const MAND={active:-1,carry:false,since:0,zone:0};
 // src: 'p' = te, 'r' = robot, 'b' = esplosione/biplano (conta come te)
 function harvest(k,src,fx){if(!PS.ripe[k])return 0;PS.ripe[k]=0;PS.dmg[k]=0;const sp=PS.spec[k];
- if(sp)clearSpecial(k);hidePlant(k);scheduleRegrow(k);
+ if(sp)clearSpecial(k);hidePlant(k);mapMark(k);
  const z=W.Z[k];let v=valOf(k),crit=false;
  if(src!=='r'){if(TIME-comboT<ST.comboWin)combo=Math.min(ST.comboMax,combo+1);else combo=1;comboT=TIME;
   if(combo>gs.cnt.combo){gs.cnt.combo=combo}
   v*=1+ST.comboStep*(combo-1);if(Math.random()<ST.crit){crit=true;v*=5;gs.cnt.crit++}
   gs.cnt.pulled++;RAC.sess().pulled++}
  else{gs.cnt.robo++;v*=.8}
- if(BUFF.oro>TIME)v*=3;
- gs.r+=v;gs.earned+=v;RAC.sess().earned+=v;earnLog.push(TIME,v);
+ if(BUFF.oro>TIME)v*=3;if(ST.twin&&Math.random()<ST.twin)v*=2;
+ gs.r+=v;gs.earned+=v;gs.cnt.tot+=v;RAC.sess().earned+=v;earnLog.push(TIME,v);
  if(!PS.harv[k]){PS.harv[k]=1;const s=W.S[k];SEC.cnt[s]++;if(SEC.cnt[s]>=SEC.tot[s])sectionDone(s)}
  if(fx!==false)harvestFX(k,src,v,crit);
- if(sp===1){gs.cnt.bombs++;explode(plantPos(k,new THREE.Vector3()),2.6,ST.P*25,'b')}
- if(sp===2){gs.mandBag=(gs.mandBag||0)+1;MAND.active=-1;MAND.zone=z;carryMandrake(true);const nz=nextStoneZone();toast(nz?(nz===ZONE?'Hai strappato la mandragola! Portala su una pietra spenta qui vicino e premi E.':'Hai strappato la mandragola! Le pietre spente più vicine sono in '+RAC.ZN[nz]+': la tieni nel sacco finché non ci arrivi.'):'Hai strappato la mandragola! Tienila nel sacco: le prossime pietre sono in una zona che devi ancora aprire.','mand');RAC.save()}
- if(src!=='r'&&z>=2&&z<=6&&MAND.active<0&&RAC.cnt(gs.stones)+(gs.mandBag||0)<W.stones.length){MAND.since++;if(MAND.since>=Math.round(140/(1+.3*ST.luck)))trySpawnMandrake(z)}
+ if(src!=='b'&&ST.bomb>0&&Math.random()<ST.bomb){gs.cnt.bombs++;explode(plantPos(k,new THREE.Vector3()),2.6,ST.P*25,'b');sfx.boom(src==='r'&&!near(plantPos(k,_pp).x,_pp.z,20)?.2:.7)}
+ if(sp===2){gs.mandBag=(gs.mandBag||0)+1;MAND.zone=z;carryMandrake(true);const nz=nextStoneZone();toast(nz?(nz===ZONE?'Hai strappato la mandragola! Portala su una pietra spenta qui vicino e premi E.':'Hai strappato la mandragola! Le pietre spente più vicine sono in '+RAC.ZN[nz]+': la tieni nel sacco finché non ci arrivi.'):'Hai strappato la mandragola! Tienila nel sacco: le prossime pietre sono in una zona che devi ancora aprire.','mand');RAC.save()}
+
  return v}
 // danno a una pianta: se supera la durezza, si strappa
 function hit(k,amount,src,fx){if(k<0||!PS.ripe[k])return false;if(PS.spec[k]===2&&src==='r')return false;PS.dmg[k]+=amount;if(PS.dmg[k]>=hpOf(k)){harvest(k,src,fx);return true}return false}
@@ -83,9 +85,7 @@ function sectionDone(s){if(gs.secDone[s])return;gs.secDone[s]=1;const sc=W.secs[
 /* --- mandragola --- */
 // zona aperta con pietre spente: prima quella dove sei, poi la più bassa
 function nextStoneZone(){const zs=[];W.stones.forEach((s,i)=>{if(!gs.stones[i]&&RAC.zoneOpen(gs,s.z))zs.push(s.z)});if(!zs.length)return 0;return zs.includes(ZONE)?ZONE:Math.min(...zs)}
-function trySpawnMandrake(z){if(!W.stones.some((s,i)=>!gs.stones[i]))return;const c=[];const px=camera.position.x,pz=camera.position.z;
- for(let i=0;i<300&&c.length<1;i++){const k=W.PL[Math.floor(Math.random()*W.PL.length)];if(W.Z[k]!==z||!PS.ripe[k]||PS.spec[k])continue;const v=plantPos(k,new THREE.Vector3());if(Math.hypot(v.x-px,v.z-pz)<7)continue;c.push(k)}
- if(!c.length)return;MAND.since=0;MAND.active=c[0];setSpecial(c[0],2);sfx.scream(.5);toast('Una mandragola è spuntata nel campo! Segui il lamento (e la luce viola).','mand')}
+function trySpawnMandrake(){}
 
 /* --- guadagno al secondo (media degli ultimi 20 s) --- */
 const earnLog=[];
