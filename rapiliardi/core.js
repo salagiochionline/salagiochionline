@@ -152,6 +152,9 @@ RAC.closeSession=function(){if(!sess.t0)return;const dur=(Date.now()-sess.t0)/10
 RAC.GATEZ=['cortile','radura','bosco','labirinto','palude','filari','dune','grotta','altopiano','frutteto','terrazze','pietre']; // chiave del cancello di ogni zona (1..12)
 RAC.zoneOpen=(g,z)=>z<=1||!!g.gates[RAC.GATEZ[z-1]];
 RAC.zonesOpen=g=>{let n=1;for(let z=2;z<RAC.ZN.length;z++)if(RAC.zoneOpen(g,z))n=z;return n};
+/* a che punto sei per i trofei a numeri (Moira 22/12: aveva 695 Bil e non capiva perché non arrivava «Re delle rape») */
+RAC.trophyProg=(id,g)=>{const c=g.cnt||{},T={cento:['pulled',100],diecimila:['pulled',1e3],centomila:['pulled',1e5],gruzzolo:['tot',1e3],milione:['tot',1e6],miliardo:['tot',1e9],bilione:['tot',1e15]}[id];
+ if(!T)return '';const v=Math.max(0,+c[T[0]]||0);return 'Fin qui: '+RAC.fmt(Math.min(v,T[1]))+' su '+RAC.fmt(T[1])};
 RAC.STONES=30;RAC.CHESTS=21;RAC.STATUES=20;RAC.TARGETS=20;RAC.FOUNTS=6;RAC.CARTS=10;RAC.SECS=34;
 const cnt=(a)=>(a||[]).filter(Boolean).length;RAC.cnt=cnt;
 
@@ -164,7 +167,7 @@ RAC.TROFEI=[
  ['gruzzolo','Primo gruzzolo','Guadagna 1.000 rape.'],
  ['milione','Rapionario','Guadagna 1 milione di rape.'],
  ['miliardo','Rapiliardario','Guadagna 1 miliardo di rape.'],
- ['bilione','Re delle rape','Guadagna un biliardo di rape (contano tutte le stagioni).'],
+ ['bilione','Re delle rape','Guadagna 1 Bld di rape, cioè 1.000 Bil (contano tutte le stagioni).'],
  ['forcone','Forcone in spalla','Compra il forcone.'],
  ['rastrello','Pettine dell\'orto','Compra il rastrello.'],
  ['aspira','Aspira-rape','Compra l\'aspiratore.'],

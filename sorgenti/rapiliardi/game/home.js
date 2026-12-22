@@ -14,7 +14,7 @@ function statsHTML(){const g=RAC.gs,recs=RAC.readRecs().filter(r=>!r.st);
   ['Strappi critici',RAC.fmt(g.cnt.crit)],['Combo migliore','x'+(g.cnt.combo||0)],['Pietre accese',RAC.cnt(g.stones)+'/'+RAC.STONES],['Forzieri',RAC.cnt(g.chests)+'/'+RAC.CHESTS],['Statuine',RAC.cnt(g.statues)+'/'+RAC.STATUES],['Bersagli',RAC.cnt(g.targets)+'/'+RAC.TARGETS],
   ['Metri camminati',RAC.fmt(Math.round(g.cnt.walk))],['Tempo di gioco',RAC.fmtTime(g.play)],['Sessioni',String(recs.length)],['Trofei',RAC.trophyCount(g)+'/'+RAC.TROFEI.length],['Platino',g.plat?'Platinato':'Non ancora']];
  return `<div class="stats">${cells.map(([l,v])=>`<div class="stat"><b ${/[a-z]{3}/i.test(v)?'':'translate="no"'}>${esc(v)}</b><span>${esc(l)}</span></div>`).join('')}</div>`}
-function trofeiHTML(){const g=RAC.gs;return RAC.TROFEI.map(t=>{const ok=!!g.ach[t[0]],sec=t[3]&&!ok;return `<div class="tro ${ok?'ok':''}"><span>${ok?'🏆':sec?'❔':'🔒'}</span><div><b>${esc(sec?'Segreto':t[1])}</b><small>${esc(sec?'Un trofeo segreto...':t[2])}</small></div></div>`}).join('')}
+function trofeiHTML(){const g=RAC.gs;return RAC.TROFEI.map(t=>{const ok=!!g.ach[t[0]],sec=t[3]&&!ok;return `<div class="tro ${ok?'ok':''}"><span>${ok?'🏆':sec?'❔':'🔒'}</span><div><b>${esc(sec?'Segreto':t[1])}</b><small>${esc(sec?'Un trofeo segreto...':t[2])}</small>${!ok&&RAC.trophyProg(t[0],g)?`<small class="prog">${esc(RAC.trophyProg(t[0],g))}</small>`:''}</div></div>`}).join('')}
 function renderHome(){if(screen!=='home')return;const app=$('app');const a=document.activeElement;
  if(a&&a.id==='nm'&&app.contains(a)){const s=$('pstats');if(s)s.innerHTML='<h3>LE TUE STATISTICHE</h3>'+statsHTML();return}
  const g=RAC.gs,has=RAC.hasProgress(),bk=RAC.bkLeggi();
