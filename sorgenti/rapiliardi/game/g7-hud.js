@@ -112,7 +112,7 @@ function award(id,quiet){if(gs.ach[id])return;gs.ach[id]=Date.now();RAC.save();i
 function nextTrophy(){const t=TQ.shift();if(!t){TON=false;return}TON=true;const el=$('hTrophy');if(!el){TON=false;return}el.innerHTML=`<div class="tc">🏆</div><div><small class="ol">TROFEO SBLOCCATO</small><b class="gold">${esc(t[1])}</b><span class="ol">${esc(t[2])}</span></div>`;
  el.classList.add('on');sfx.trophy();setTimeout(()=>{el.classList.remove('on');setTimeout(nextTrophy,500)},3600)}
 function checkTrophies(quiet){const c=gs.cnt,q=!!quiet;const A=(id,ok)=>{if(ok)award(id,q)};
- A('prima',c.pulled>=1);A('cento',c.pulled>=100);A('diecimila',c.pulled>=1e3);A('centomila',c.pulled>=1e5);A('gruzzolo',c.tot>=1e3);A('milione',c.tot>=1e6);A('miliardo',c.tot>=1e9);A('bilione',c.tot>=1e15);
+ A('prima',c.pulled>=1);A('cento',c.pulled>=100);A('diecimila',c.pulled>=1e3);A('centomila',c.pulled>=1e5);A('gruzzolo',c.tot>=1e3);A('milione',c.tot>=1e6);A('miliardo',c.tot>=1e9);A('bilione',c.tot>=5e14);
  for(const t of['forcone','rastrello','aspira','zolle','boomerang'])A(t,(gs.tools[t]||0)>0);A('attrezzi',RAC.toolsMax(gs));A('robot1',(gs.up.robot||0)>0);A('robot15',ST.robots>=25);
  A('critico',c.crit>0);A('combo25',c.combo>=25);A('combo60',c.combo>=60);for(let z=2;z<RAC.ZN.length;z++)A('z_'+RAC.ZID[z],RAC.zoneOpen(gs,z));A('mandragola',c.mand>0);A('anime',RAC.cnt(gs.stones)>=W.stones.length);
  A('forzieri',RAC.cnt(gs.chests)>=W.chests.length);A('statuine',RAC.cnt(gs.statues)>=W.statues.length);A('bersagli',RAC.cnt(gs.targets)>=W.targets.length);A('fontane',RAC.cnt(gs.founts)>=W.fountains.length);
